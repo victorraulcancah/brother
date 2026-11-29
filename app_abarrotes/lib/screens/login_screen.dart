@@ -212,9 +212,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                TextButton(
-                  onPressed: () => Navigator.pushNamed(context, '/register'),
-                  child: const Text('¿No tienes cuenta? Regístrate'),
+                Text(
+                  '¿No tienes cuenta? Pídela a tu administrador.',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 24),
                 const DevelopedBy(),

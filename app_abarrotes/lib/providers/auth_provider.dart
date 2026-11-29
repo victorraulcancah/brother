@@ -62,47 +62,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(
-    String name,
-    String email,
-    String password,
-    String passwordConfirmation, {
-    int? empresaId,
-  }) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      final response = await _authService.register(
-        name,
-        email,
-        password,
-        passwordConfirmation,
-        empresaId: empresaId,
-      );
-      _user = response.user;
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    } on ApiException catch (e) {
-      _error = e.message;
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    } on SocketException {
-      _error = 'No se puede conectar al servidor';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    } catch (e) {
-      _error = 'Error inesperado: $e';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
   Future<void> logout() async {
     await _authService.logout();
     _user = null;

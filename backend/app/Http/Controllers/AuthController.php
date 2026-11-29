@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
 class AuthController extends Controller
@@ -14,16 +12,6 @@ class AuthController extends Controller
         if (!$token = auth('api')->attempt($request->validated())) {
             return response()->json(['error' => 'Credenciales inválidas'], 401);
         }
-
-        return $this->respondWithToken($token);
-    }
-
-    public function register(RegisterRequest $request): JsonResponse
-    {
-        $user = User::create($request->validated());
-        $user->assignRole('user');
-
-        $token = auth('api')->login($user);
 
         return $this->respondWithToken($token);
     }

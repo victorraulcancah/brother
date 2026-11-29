@@ -307,14 +307,8 @@ export default function Login() {
                         </button>
                     </form>
 
-                    <p className="mt-3 flex min-h-11 flex-wrap items-center justify-center gap-x-1 text-center text-[13px] text-slate-500">
-                        ¿No tienes cuenta?
-                        <Link
-                            to="/registro"
-                            className="inline-flex min-h-11 items-center rounded px-0.5 font-semibold text-primary-600 transition hover:text-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-                        >
-                            Regístrate
-                        </Link>
+                    <p className="mt-3 flex min-h-11 items-center justify-center text-center text-[13px] text-slate-500">
+                        ¿No tienes cuenta? Pídela a tu administrador.
                     </p>
                 </div>
             </main>

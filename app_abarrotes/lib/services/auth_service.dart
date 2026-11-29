@@ -17,26 +17,6 @@ class AuthService {
     return LoginResponse.fromJson(data);
   }
 
-  Future<LoginResponse> register(
-    String name,
-    String email,
-    String password,
-    String passwordConfirmation, {
-    int? empresaId,
-  }) async {
-    final body = <String, dynamic>{
-      'name': name,
-      'email': email,
-      'password': password,
-      'password_confirmation': passwordConfirmation,
-    };
-    if (empresaId != null) body['empresa_id'] = empresaId;
-
-    final data = await _api.post(ApiEndpoints.register, body: body);
-    await _api.saveToken(data['access_token']);
-    return LoginResponse.fromJson(data);
-  }
-
   Future<User> getProfile() async {
     final data = await _api.get(ApiEndpoints.me);
     return User.fromJson(data);

@@ -20,7 +20,7 @@ Un sistema hecho a la medida de un negocio de arroz (stock en sacos, kilos y uni
 
 ## Operating Context
 
-Un login de uso diario y repetido, muchas veces con prisa en el mostrador. La sesión es JWT contra la API de Laravel; el formulario tiene "recordar credenciales" y mostrar/ocultar contraseña. Las rutas "¿Olvidaste tu contraseña?" (/recuperar) y "Regístrate" (/registro) existen en el formulario pero todavía no tienen página (caen en "En construcción").
+Un login de uso diario y repetido, muchas veces con prisa en el mostrador. La sesión es JWT contra la API de Laravel; el formulario tiene "recordar credenciales" y mostrar/ocultar contraseña. La ruta "¿Olvidaste tu contraseña?" (/recuperar) existe en el formulario pero todavía no tiene página (cae en "En construcción"). No hay registro público: las cuentas las crea un administrador desde Usuarios.
 
 ## Capabilities and Constraints
 

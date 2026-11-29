@@ -30,7 +30,6 @@ import 'screens/ordenes_compra_screen.dart';
 import 'screens/productos_screen.dart';
 import 'screens/proveedores_screen.dart';
 import 'screens/recepciones_compra_screen.dart';
-import 'screens/register_screen.dart';
 import 'screens/roles_screen.dart';
 import 'screens/solicitudes_compra_screen.dart';
 import 'screens/splash_screen.dart';
@@ -63,7 +62,6 @@ class MyApp extends StatelessWidget {
         routes: {
           AppRoutes.splash: (_) => const SplashScreen(),
           AppRoutes.login: (_) => const LoginScreen(),
-          AppRoutes.register: (_) => const RegisterScreen(),
           AppRoutes.home: (_) => const HomeScreen(),
           AppRoutes.roles: (_) => const RolesScreen(),
           AppRoutes.usuarios: (_) => const UsuariosScreen(),
