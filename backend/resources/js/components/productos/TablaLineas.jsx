@@ -127,7 +127,7 @@ export default function TablaLineas({
     columnas.push({
         key: 'quitar',
         label: '',
-        width: '56px',
+        width: '64px',
         sortable: false,
         searchable: false,
         render: ({ indice }) => (

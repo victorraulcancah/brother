@@ -28,7 +28,7 @@ const ESTADO_STOCK_OPTIONS = [
 ];
 
 const CAMPO =
-    'block w-full rounded-md border-0 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600';
+    'block rounded-md border-0 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600';
 
 /** Opciones únicas para un filtro, a partir de una relación de los productos. */
 const opcionesDe = (productos, clave) => {
@@ -217,7 +217,7 @@ export default function ProductoPickerModal({
                             onChange={(e) => setFiltro({ texto: e.target.value })}
                             placeholder="Nombre, código, marca..."
                             aria-label="Buscar"
-                            className={cn(CAMPO, 'pl-9 pr-3')}
+                            className={cn(CAMPO, 'w-full pl-9 pr-3')}
                         />
                     </div>
                     <button
@@ -299,7 +299,7 @@ export default function ProductoPickerModal({
                                     value={filtros.stockHasta}
                                     onChange={(e) => setFiltro({ stockHasta: e.target.value })}
                                     placeholder="Ej. 10 (de 10 a 0)"
-                                    className={cn(CAMPO, 'px-3')}
+                                    className={cn(CAMPO, 'w-full px-3')}
                                 />
                             </div>
                         </div>
@@ -393,7 +393,7 @@ export default function ProductoPickerModal({
                                                     }
                                                     options={presentaciones.map((p) => ({
                                                         value: String(p.id),
-                                                        label: `${num(enPresentacion(stock, p))} ${p.nombre}`,
+                                                        label: `${p.nombre} (hay ${num(enPresentacion(stock, p))})`,
                                                     }))}
                                                     className={cn('py-1', stock <= 0 && 'text-red-700')}
                                                 />

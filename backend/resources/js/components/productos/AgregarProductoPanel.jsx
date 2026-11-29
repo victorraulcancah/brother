@@ -120,7 +120,7 @@ export default function AgregarProductoPanel({
                     label={stockLabel}
                     value={
                         producto && presentacion
-                            ? `${num(enPresentacion(stock[String(producto.id)], presentacion))} ${presentacion.nombre}`
+                            ? num(enPresentacion(stock[String(producto.id)], presentacion))
                             : ''
                     }
                     placeholder="—"
