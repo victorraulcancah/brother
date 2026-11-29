@@ -152,7 +152,6 @@ export default function PagosCuentaModal({ open, onClose, cuenta, tipo, onSaved 
             onClose={onClose}
             size="xl"
             title={`Pagos — ${nombre ?? (esCobrar ? 'Cliente' : 'Proveedor')}`}
-            description={esCobrar ? 'Cobros del cliente' : 'Pagos al proveedor'}
             footer={<Button variant="secondary" onClick={onClose}>Cerrar</Button>}
         >
             <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-edge bg-gray-50 p-4 sm:grid-cols-4">

@@ -101,7 +101,10 @@ export default function DataTable({
     const campos = [
         ...filtros,
         ...columnasDatos.filter(
-            (c) => c.searchable !== false && c.key !== 'id' && !filtros.some((f) => f.key === c.key),
+            (c) =>
+                c.searchable !== false &&
+                c.key !== 'id' &&
+                !filtros.some((f) => f.key === c.key || f.label === c.label),
         ),
     ];
 
@@ -425,7 +428,7 @@ export default function DataTable({
             {/* Escritorio */}
             <div className="hidden overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-200 md:block">
                 <div className="relative">
-                    <div ref={cabeceraRef} className="overflow-hidden bg-gradient-to-br from-primary-600 to-primary-800">
+                    <div ref={cabeceraRef} className="sys-gradient overflow-hidden">
                         <table
                             className="table-fixed border-collapse text-sm"
                             style={{ width: `calc(100% - ${anchoBarra}px)`, minWidth: anchoMinimo }}
@@ -551,7 +554,7 @@ export default function DataTable({
                                             scope="col"
                                             style={{ right: anchoBarra }}
                                             className={cn(
-                                                'sticky z-20 whitespace-nowrap bg-primary-800 px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider',
+                                                'sticky z-20 whitespace-nowrap bg-(--grad-end) px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider',
                                                 sombra && 'shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.35)]',
                                             )}
                                         >
@@ -566,7 +569,7 @@ export default function DataTable({
                     {anchoBarra > 0 && (
                         <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-y-0 right-0 z-30 bg-primary-800"
+                            className="pointer-events-none absolute inset-y-0 right-0 z-30 bg-(--grad-end)"
                             style={{ width: anchoBarra }}
                         />
                     )}
@@ -622,7 +625,7 @@ export default function DataTable({
                                         className={cn(
                                             'group/fila border-b border-slate-100 transition-colors last:border-b-0',
                                             // Fondo opaco: la celda fija de acciones lo hereda.
-                                            rowClassName?.(fila) || 'bg-white hover:bg-[#f4f7fe]',
+                                            rowClassName?.(fila) || 'bg-white hover:bg-primary-50',
                                             onRowClick && 'cursor-pointer',
                                         )}
                                     >

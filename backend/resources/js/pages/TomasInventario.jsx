@@ -6,6 +6,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = { almacen_id: '', estado: 'en_proceso', observaciones: '' };
 
@@ -167,6 +168,7 @@ export default function TomasInventario() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
@@ -174,14 +176,14 @@ export default function TomasInventario() {
                     <button
                         aria-label="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -194,7 +196,6 @@ export default function TomasInventario() {
         <Layout>
             <PageHeader
                 title="Tomas de inventario"
-                description="Registra y controla los conteos físicos por almacén"
                 actions={<CreateButton onClick={openCreate}>Nueva toma</CreateButton>}
             />
 
@@ -226,7 +227,6 @@ export default function TomasInventario() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar toma' : 'Nueva toma'}
-                description={editing ? `Actualiza la toma #${editing.id}` : 'Registra una toma de inventario'}
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -281,7 +281,7 @@ export default function TomasInventario() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar toma"
-                description={`¿Seguro que deseas eliminar la toma #${deleteTarget?.id}?`}
+                mensaje={`¿Seguro que deseas eliminar la toma #${deleteTarget?.id}?`}
                 size="sm"
                 footer={
                     <>

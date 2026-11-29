@@ -331,7 +331,6 @@ export default function CrearOrdenCompra() {
                     <h1 className="text-xl font-bold tracking-tight text-warm-900">
                         {editando ? `Editar Orden ${codigo}` : 'Crear Orden de Compra'}
                     </h1>
-                    <p className="text-sm text-warm-500">Pedido formal de productos al proveedor</p>
                 </div>
             </div>
 
@@ -451,7 +450,7 @@ export default function CrearOrdenCompra() {
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="px-3 py-2.5 text-center">#</th>
                                 <th className="px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Producto</th>

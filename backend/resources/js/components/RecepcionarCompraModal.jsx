@@ -113,7 +113,6 @@ export default function RecepcionarCompraModal({ open, onClose, compraId, onDone
             open={open}
             onClose={onClose}
             title={`Recepcionar compra ${datos?.compra?.numero_compra ?? ''}`}
-            description="Registra lo que realmente llegó. Puedes recibir por partes."
             size="3xl"
             footer={
                 <>
@@ -165,7 +164,7 @@ export default function RecepcionarCompraModal({ open, onClose, compraId, onDone
                         <div className="overflow-x-auto rounded-lg border border-edge">
                             <table className="w-full min-w-[720px] text-sm">
                                 <thead>
-                                    <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                    <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                         <th className="px-3 py-2.5">Código</th>
                                         <th className="px-3 py-2.5">Producto</th>
                                         <th className="px-3 py-2.5">Unidad</th>

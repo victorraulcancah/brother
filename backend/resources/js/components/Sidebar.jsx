@@ -18,6 +18,7 @@ import {
 import { coincideRuta, navGroups } from '../config/navigation';
 import SubmenuFlotante from './SubmenuFlotante';
 import { cn } from './ui';
+import { IconoModulo } from './iconos';
 
 /** Espera corta antes de desplegar al pasar el cursor: evita que se abra al cruzar el borde sin querer. */
 const ESPERA_HOVER = 140;
@@ -198,14 +199,16 @@ export default function Sidebar({
 
                 {/* Navegación */}
                 <nav className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-2">
-                    <NavButton
-                        icon={<Home size={18} />}
-                        label="Inicio"
-                        active={active === '/dashboard'}
-                        collapsed={contraido}
-                        lado={lado}
-                        onClick={() => onSelect('/dashboard')}
-                    />
+                    <div data-sys="brand">
+                        <NavButton
+                            icon={<IconoModulo icon={Home} size={18} />}
+                            label="Inicio"
+                            active={active === '/dashboard'}
+                            collapsed={contraido}
+                            lado={lado}
+                            onClick={() => onSelect('/dashboard')}
+                        />
+                    </div>
 
                     {navGroups.map((group) => (
                         <NavGroupBlock
@@ -296,9 +299,9 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
 
     if (collapsed) {
         return (
-            <div>
+            <div data-sys={group.sys}>
                 <NavButton
-                    icon={<GroupIcon size={18} />}
+                    icon={<IconoModulo icon={GroupIcon} sys={group.sys} size={18} />}
                     label={group.label}
                     active={hasActive}
                     collapsed
@@ -328,7 +331,7 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
     }
 
     return (
-        <div>
+        <div data-sys={group.sys}>
             <button
                 type="button"
                 onClick={onToggle}
@@ -338,8 +341,10 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
                     hasActive ? 'text-primary-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900',
                 )}
             >
-                <GroupIcon size={18} className="shrink-0 text-primary-600" />
-                <span className="flex-1 truncate text-left">{group.label}</span>
+                <IconoModulo icon={GroupIcon} sys={group.sys} size={18} className="shrink-0" />
+                <span className="flex-1 truncate text-left">
+                    <span className="text-grad">{group.label}</span>
+                </span>
                 <ChevronDown
                     size={15}
                     className={cn('shrink-0 transition-transform duration-200', open && 'rotate-180')}
@@ -362,7 +367,7 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
                         {group.items.map((item) => (
                             <NavButton
                                 key={item.to}
-                                icon={<item.icon size={16} />}
+                                icon={<IconoModulo icon={item.icon} sys={group.sys} size={16} />}
                                 label={item.label}
                                 active={coincideRuta(active, item.to)}
                                 collapsed={false}

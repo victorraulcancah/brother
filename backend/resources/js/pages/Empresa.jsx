@@ -106,7 +106,6 @@ export default function Empresa() {
         <Layout>
             <PageHeader
                 title="Empresa"
-                description="Datos de la empresa y sus usuarios"
             />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}

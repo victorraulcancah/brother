@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import MetodoCajaPicker from '../components/MetodoCajaPicker';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -165,11 +166,11 @@ export default function MovimientosCaja() {
             type: 'actions',
             key: 'actions',
             label: 'Acc.',
-            width: '60px',
+            width: '100px',
             actions: (row) => (
                 <button aria-label="Imprimir" title="Imprimir comprobante"
                     onClick={(e) => { e.stopPropagation(); setPdfTarget(row); }}
-                    className="rounded-md p-1.5 text-warm-600 transition hover:bg-gray-100 hover:text-warm-900">
+                    className={claseAccion('documento')}>
                     <Printer className="h-4 w-4" />
                 </button>
             ),
@@ -180,7 +181,6 @@ export default function MovimientosCaja() {
         <Layout>
             <PageHeader
                 title="Movimientos de Caja"
-                description="Historial de ingresos y egresos por caja"
                 actions={
                     <>
                         <Button variant="success" onClick={() => openCreate('ingreso')}>
@@ -215,7 +215,6 @@ export default function MovimientosCaja() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={form.tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo egreso'}
-                description={form.tipo === 'ingreso' ? 'Registra un ingreso de dinero a la caja' : 'Registra un egreso de dinero de la caja'}
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancelar</Button>

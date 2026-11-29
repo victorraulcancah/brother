@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Package, Store, Warehouse } from 'lucide-react';
+import { Package, Store } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
@@ -101,6 +101,7 @@ export default function Existencias() {
         {
             key: 'producto',
             label: 'Producto',
+            width: '220px',
             getSearchValue: (row) => row.producto?.nombre,
             render: (row) => (
                 <span className="flex items-center gap-2 font-medium text-warm-900">
@@ -356,7 +357,6 @@ export default function Existencias() {
         <Layout>
             <PageHeader
                 title="Existencias"
-                description="Consulta el stock de productos por almacén"
             />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
@@ -402,11 +402,9 @@ export default function Existencias() {
                 }}
             />
             <DetalleSheet
-                icon={Warehouse}
                 open={verDetalle && Boolean(seleccionada)}
                 onClose={() => setVerDetalle(false)}
                 title={seleccionada?.producto?.nombre ?? 'Existencia'}
-                description={'Unidades derivadas'}
                 summary={[
                     { label: 'Almacén', value: seleccionada?.almacen?.nombre },
                     { label: 'Stock base', value: `${num(seleccionada?.stock_actual)} ${seleccionada?.producto?.unidad_base?.abreviatura ?? ''}` },
@@ -417,7 +415,7 @@ export default function Existencias() {
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[720px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-2.5 text-center">#</th>
                                 <th className="px-3 py-2.5">Unidad derivada</th>
                                 <th className="w-32 px-3 py-2.5 text-right">Factor</th>

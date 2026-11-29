@@ -60,13 +60,13 @@ export default function AlertsBell() {
                     if (!open) load();
                 }}
                 aria-label="Alertas"
-                className="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:text-slate-900"
+                className="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:text-slate-900"
             >
-                <Bell size={17} />
+                <Bell size={15} />
                 {total > 0 && (
                     <span
                         className={cn(
-                            'absolute -right-1.5 -top-1.5 flex size-[1.125rem] items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-white',
+                            'absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-white',
                             badgeColor,
                         )}
                     >

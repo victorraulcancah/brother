@@ -85,7 +85,6 @@ export default function CuentasPorCobrar() {
         <Layout>
             <PageHeader
                 title="Cuentas por Cobrar"
-                description="Deudas pendientes de tus clientes (ventas al crédito)"
             />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}

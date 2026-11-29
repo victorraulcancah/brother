@@ -5,6 +5,7 @@ import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import { Alert, Badge, DataTable, DetalleSheet } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -177,11 +178,11 @@ export default function CierresCaja() {
             type: 'actions',
             key: 'actions',
             label: 'Acc.',
-            width: '60px',
+            width: '100px',
             actions: (row) => (
                 <button aria-label="Imprimir" title="Imprimir / PDF"
                     onClick={(e) => { e.stopPropagation(); setPdfTarget(row); }}
-                    className="rounded-md p-1.5 text-warm-600 transition hover:bg-gray-100 hover:text-warm-900">
+                    className={claseAccion('documento')}>
                     <Printer className="h-4 w-4" />
                 </button>
             ),
@@ -243,7 +244,6 @@ export default function CierresCaja() {
         <Layout>
             <PageHeader
                 title="Cierres de Caja"
-                description="Registro de arqueos: lo esperado, lo contado y los movimientos de cada apertura"
             />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
@@ -281,11 +281,15 @@ export default function CierresCaja() {
 
             {/* Movimientos entre la apertura y el cierre elegido */}
             <DetalleSheet
-                icon={Coins}
                 open={verDetalle && Boolean(seleccionado)}
                 onClose={() => setVerDetalle(false)}
-                title={`Movimientos${seleccionado?.apertura?.caja?.nombre ? ` · ${seleccionado.apertura.caja.nombre}` : ''}`}
-                description={seleccionado ? `Cierre del ${fechaCorta(seleccionado.fecha_cierre)}` : ''}
+                title={[
+                    'Movimientos',
+                    seleccionado?.apertura?.caja?.nombre,
+                    seleccionado && fechaCorta(seleccionado.fecha_cierre),
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 summary={[
                     {
                         label: 'Efectivo',

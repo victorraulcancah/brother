@@ -8,6 +8,7 @@ import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ProductoPickerModal from '../components/ProductoPickerModal';
 import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -466,45 +467,45 @@ export default function Transferencias() {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            width: '150px',
+            width: '264px',
             actions: (row) => (
                 <>
                     <button aria-label="Imprimir" title="Imprimir / PDF"
                         onClick={(e) => { e.stopPropagation(); setPdfTarget(row); }}
-                        className="rounded-md p-1.5 text-warm-600 transition hover:bg-gray-100 hover:text-warm-900">
+                        className={claseAccion('documento')}>
                         <Printer className="h-4 w-4" />
                     </button>
 
                     {row.estado === 'pendiente' && (
                         <button aria-label="Enviar" title="Enviar (descuenta stock del origen)" disabled={actionId === row.id}
                             onClick={(e) => { e.stopPropagation(); runAccion(row, 'enviar', 'Guía enviada. Stock descontado del origen.'); }}
-                            className="rounded-md p-1.5 text-blue-600 transition hover:bg-blue-50 disabled:opacity-40">
+                            className={claseAccion('ver')}>
                             <Send className="h-4 w-4" />
                         </button>
                     )}
                     {row.estado === 'en_transito' && (
                         <button aria-label="Recibir" title="Recibir (ingresa stock al destino)" disabled={actionId === row.id}
                             onClick={(e) => { e.stopPropagation(); runAccion(row, 'recibir', 'Guía recibida. Stock ingresado al destino.'); }}
-                            className="rounded-md p-1.5 text-green-600 transition hover:bg-green-50 disabled:opacity-40">
+                            className={claseAccion('confirmar')}>
                             <PackageCheck className="h-4 w-4" />
                         </button>
                     )}
                     {row.estado === 'pendiente' && (
                         <button aria-label="Anular" title="Anular" disabled={actionId === row.id}
                             onClick={(e) => { e.stopPropagation(); runAccion(row, 'anular', 'Guía anulada.'); }}
-                            className="rounded-md p-1.5 text-gray-500 transition hover:bg-gray-100 disabled:opacity-40">
+                            className={claseAccion('anular')}>
                             <Ban className="h-4 w-4" />
                         </button>
                     )}
                     <button aria-label="Editar" title={row.estado === 'pendiente' ? 'Editar datos de transporte' : 'Editar observaciones'}
                         onClick={(e) => { e.stopPropagation(); openEdit(row); }}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50">
+                        className={claseAccion('editar')}>
                         <Edit className="h-4 w-4" />
                     </button>
                     {row.estado === 'pendiente' && (
                         <button aria-label="Eliminar" title="Eliminar"
                             onClick={(e) => { e.stopPropagation(); setDeleteTarget(row); }}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50">
+                            className={claseAccion('eliminar')}>
                             <Trash2 className="h-4 w-4" />
                         </button>
                     )}
@@ -537,16 +538,16 @@ export default function Transferencias() {
             render: (row) => (row.activo ? <Badge variant="green">Activo</Badge> : <Badge variant="red">Inactivo</Badge>),
         },
         {
-            type: 'actions', key: 'actions', label: 'Acciones', width: '110px',
+            type: 'actions', key: 'actions', label: 'Acciones', width: '104px',
             actions: (row) => (
                 <>
                     <button aria-label="Editar" title={row.es_sistema ? 'Activar / desactivar' : 'Editar'} onClick={() => abrirMotivo(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50">
+                        className={claseAccion('editar')}>
                         <Edit className="h-4 w-4" />
                     </button>
                     {!row.es_sistema && (
                         <button aria-label="Eliminar" title="Eliminar" onClick={() => setMotivoDelete(row)}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50">
+                            className={claseAccion('eliminar')}>
                             <Trash2 className="h-4 w-4" />
                         </button>
                     )}
@@ -559,7 +560,6 @@ export default function Transferencias() {
         <Layout>
             <PageHeader
                 title="Guías de Traslado"
-                description={tab === 'guias' ? 'Traslado de mercadería entre almacenes: guía de remisión interna numerada' : 'Catálogo de motivos de traslado de la guía'}
                 actions={
                     tab === 'guias'
                         ? <CreateButton onClick={openCreate}>Nueva guía</CreateButton>
@@ -616,12 +616,12 @@ export default function Transferencias() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? `Editar guía ${editing.documento ?? ''}` : 'Nueva guía de traslado'}
-                description={
+                mensaje={
                     editing
                         ? editing.estado === 'pendiente'
                             ? 'Puedes completar los datos del transporte hasta enviarla.'
                             : 'Una guía enviada solo admite cambios en observaciones.'
-                        : 'Documento interno numerado para mover mercadería entre almacenes.'
+                        : undefined
                 }
                 size="3xl"
                 footer={
@@ -747,7 +747,7 @@ export default function Transferencias() {
                                     <div className="mt-3 overflow-x-auto rounded-lg border border-edge">
                                         <table className="w-full min-w-[560px] text-sm">
                                             <thead>
-                                                <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                                <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                                     <th className="px-3 py-2">Producto</th>
                                                     <th className="w-32 px-3 py-2">Unidad</th>
                                                     <th className="w-24 px-3 py-2 text-right">Disp.</th>
@@ -797,7 +797,7 @@ export default function Transferencias() {
             </Modal>
 
             <Modal open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Eliminar guía"
-                description={`¿Eliminar la guía ${deleteTarget?.documento ?? ''}?`} size="sm"
+                mensaje={`¿Eliminar la guía ${deleteTarget?.documento ?? ''}?`} size="sm"
                 footer={<>
                     <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
                     <Button variant="danger" loading={deleting} onClick={handleDelete}>Eliminar</Button>
@@ -821,7 +821,7 @@ export default function Transferencias() {
             {/* Motivo de traslado: crear / editar */}
             <Modal open={Boolean(motivoModal)} onClose={() => setMotivoModal(null)}
                 title={motivoModal?.editing ? 'Editar motivo' : 'Nuevo motivo de traslado'}
-                description={motivoModal?.editing?.es_sistema ? 'Los motivos del sistema solo se pueden activar o desactivar.' : 'Aparecerá en el selector de la guía.'}
+                mensaje={motivoModal?.editing?.es_sistema ? 'Los motivos del sistema solo se pueden activar o desactivar.' : undefined}
                 size="md"
                 footer={<>
                     <Button variant="secondary" onClick={() => setMotivoModal(null)}>Cancelar</Button>
@@ -841,7 +841,7 @@ export default function Transferencias() {
             </Modal>
 
             <Modal open={Boolean(motivoDelete)} onClose={() => setMotivoDelete(null)} title="Eliminar motivo"
-                description={`¿Eliminar "${motivoDelete?.nombre ?? ''}"?`} size="sm"
+                mensaje={`¿Eliminar "${motivoDelete?.nombre ?? ''}"?`} size="sm"
                 footer={<>
                     <Button variant="secondary" onClick={() => setMotivoDelete(null)}>Cancelar</Button>
                     <Button variant="danger" onClick={eliminarMotivo}>Eliminar</Button>
@@ -858,11 +858,9 @@ export default function Transferencias() {
                 formatos={['a4', 'ticket']}
             />
             <DetalleSheet
-                icon={Repeat}
                 open={verDetalle && Boolean(seleccionada)}
                 onClose={() => setVerDetalle(false)}
                 title={`Guía ${seleccionada?.documento ?? ''}`}
-                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
                 summary={[
                     { label: 'Motivo', value: MOTIVO_LABEL[seleccionada?.motivo_traslado] },
                     { label: 'Transporte', value: seleccionada?.modalidad_transporte === 'publico' ? 'Público' : 'Privado' },
@@ -875,7 +873,7 @@ export default function Transferencias() {
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-2.5 text-center">#</th>
                                 <th className="w-28 px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Producto</th>

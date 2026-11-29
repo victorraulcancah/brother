@@ -518,11 +518,6 @@ export default function CrearVenta() {
                     <h1 className="text-xl font-bold tracking-tight text-warm-900">
                         {editando ? 'Editar Venta' : desdePedido ? 'Convertir pedido en venta' : 'Nueva Venta'}
                     </h1>
-                    <p className="text-sm text-warm-500">
-                        {desdePedido
-                            ? 'Revisa los productos y registra el cobro. La reserva del pedido se libera al guardar.'
-                            : 'Nota de venta y registro del cobro'}
-                    </p>
                 </div>
             </div>
 
@@ -680,7 +675,7 @@ export default function CrearVenta() {
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[880px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-2.5 text-center">#</th>
                                 <th className="w-28 px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Producto</th>

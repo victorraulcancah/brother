@@ -103,7 +103,7 @@ export default function Dashboard() {
 
     return (
         <Layout>
-            <PageHeader title="Escritorio" description="Panel inteligente de tu negocio" />
+            <PageHeader title="Escritorio" />
 
             {/* Selector de rango */}
             <div className="mb-4 flex flex-wrap items-center gap-2">

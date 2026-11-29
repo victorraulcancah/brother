@@ -46,21 +46,21 @@ export default function UserMenu({ formato, onFormato, lado, onLado }) {
                 aria-haspopup="menu"
                 aria-expanded={abierto}
                 aria-label="Mi cuenta"
-                className="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white pl-1 pr-2.5 shadow-sm transition-shadow hover:shadow-md"
+                className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white pl-0.5 pr-2 shadow-sm transition-shadow hover:shadow-md"
             >
-                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">
+                <span className="inline-flex size-[1.375rem] shrink-0 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white">
                     {(user?.name ?? '?').charAt(0).toUpperCase()}
                 </span>
                 <span className="hidden min-w-0 text-left sm:block">
-                    <span className="block max-w-44 truncate text-[13px] font-semibold leading-tight text-slate-900">
+                    <span className="block max-w-44 truncate text-[11px] font-semibold leading-[1.15] text-slate-900">
                         {user?.name}
                     </span>
-                    <span className="block max-w-44 truncate text-[11px] leading-tight text-slate-500">
+                    <span className="block max-w-44 truncate text-[10px] leading-[1.15] text-slate-500">
                         {user?.email}
                     </span>
                 </span>
                 <ChevronDown
-                    size={15}
+                    size={13}
                     className={cn('shrink-0 text-slate-400 transition-transform', abierto && 'rotate-180')}
                 />
             </button>

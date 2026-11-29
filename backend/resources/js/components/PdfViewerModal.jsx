@@ -121,41 +121,22 @@ export default function PdfViewerModal({
                     role="dialog"
                     aria-modal="true"
                     aria-label={titulo}
-                    className={`relative z-10 flex max-h-[92dvh] w-full animate-[sheet-in_0.28s_cubic-bezier(0.22,1,0.36,1)] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl motion-reduce:animate-none sm:animate-none sm:rounded-2xl ${
+                    className={`relative z-10 flex max-h-[92dvh] w-full animate-[sheet-in_0.28s_cubic-bezier(0.22,1,0.36,1)] flex-col overflow-hidden rounded-t-[20px] bg-white shadow-2xl motion-reduce:animate-none sm:animate-none sm:rounded-[20px] ${
                         formato === 'ticket' ? 'sm:max-w-md' : 'sm:max-w-3xl'
                     }`}
                 >
                     {/* Cabecera */}
-                    <div className="flex items-center gap-3 border-b border-edge px-5 py-3">
-                        <div className="min-w-0">
-                            <h2 className="truncate text-base font-semibold text-warm-900">{titulo}</h2>
-                            {nombre && <p className="truncate text-xs text-warm-500">{nombre}</p>}
-                        </div>
-
-                        {formatos.length > 1 && (
-                            <div className="ml-2 flex overflow-hidden rounded-lg border border-edge">
-                                {formatos.map((f) => (
-                                    <button
-                                        key={f}
-                                        onClick={() => setFormato(f)}
-                                        className={`px-3 py-1 text-xs font-medium transition ${
-                                            formato === f
-                                                ? 'bg-primary-600 text-white'
-                                                : 'bg-white text-warm-700 hover:bg-primary-50'
-                                        }`}
-                                    >
-                                        {nombreFmt[f] ?? f}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-
+                    <div className="sys-gradient flex shrink-0 items-center justify-between gap-3 px-4 py-2.5 text-white">
+                        <h2 className="min-w-0 truncate text-sm font-bold leading-6">
+                            {[titulo, nombre].filter(Boolean).join(' · ')}
+                        </h2>
                         <button
+                            type="button"
                             onClick={onClose}
                             aria-label="Cerrar"
-                            className="ml-auto rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800"
+                            className="shrink-0 cursor-pointer rounded-lg p-1 text-white/80 transition hover:bg-white/15 hover:text-white"
                         >
-                            <X className="h-5 w-5" />
+                            <X size={16} />
                         </button>
                     </div>
 
@@ -201,6 +182,24 @@ export default function PdfViewerModal({
 
                     {/* Pie con acciones */}
                     <div className="flex items-center justify-end gap-2 border-t border-edge px-5 py-3">
+                        {formatos.length > 1 && (
+                            <div className="mr-auto flex overflow-hidden rounded-lg border border-edge">
+                                {formatos.map((f) => (
+                                    <button
+                                        key={f}
+                                        onClick={() => setFormato(f)}
+                                        className={`px-3 py-1 text-xs font-medium transition ${
+                                            formato === f
+                                                ? 'bg-primary-600 text-white'
+                                                : 'bg-white text-warm-700 hover:bg-primary-50'
+                                        }`}
+                                    >
+                                        {nombreFmt[f] ?? f}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
                         <button
                             onClick={imprimir}
                             disabled={!url}
@@ -215,7 +214,7 @@ export default function PdfViewerModal({
                         <button
                             onClick={() => descargarPdf(tipo, id, { formato, nombre })}
                             disabled={!url}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-primary-700 disabled:opacity-40"
+                            className="sys-gradient inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white transition hover:brightness-95 disabled:opacity-40"
                         >
                             <Download className="h-4 w-4" /> Descargar
                         </button>

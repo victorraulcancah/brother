@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Ban, Edit, Receipt, User, ClipboardList } from 'lucide-react';
+import { Ban, Edit, Receipt, User } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -91,6 +92,7 @@ export default function Pedidos() {
         {
             key: 'cliente',
             label: 'Cliente',
+            width: '240px',
             getSearchValue: (row) => row.cliente?.nombre ?? 'Clientes varios',
             render: (row) => (
                 <span className="inline-flex items-center gap-2 font-medium text-warm-900">
@@ -127,7 +129,7 @@ export default function Pedidos() {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            width: '130px',
+            width: '144px',
             actions: (row) =>
                 row.estado === 'pendiente' ? (
                     <>
@@ -135,7 +137,7 @@ export default function Pedidos() {
                             aria-label="Convertir en venta"
                             title="Convertir en venta"
                             onClick={() => navigate(`/notas-venta/nueva?pedido=${row.id}`)}
-                            className="rounded-md p-1.5 text-green-600 transition hover:bg-green-50 hover:text-green-700"
+                            className={claseAccion('confirmar')}
                         >
                             <Receipt className="h-4 w-4" />
                         </button>
@@ -143,7 +145,7 @@ export default function Pedidos() {
                             aria-label="Editar"
                             title="Editar pedido"
                             onClick={() => navigate(`/pedidos/${row.id}/editar`)}
-                            className="rounded-md p-1.5 text-amber-600 transition hover:bg-amber-50 hover:text-amber-700"
+                            className={claseAccion('editar')}
                         >
                             <Edit className="h-4 w-4" />
                         </button>
@@ -154,7 +156,7 @@ export default function Pedidos() {
                                 setCancelTarget(row);
                                 setMotivo('');
                             }}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                            className={claseAccion('anular')}
                         >
                             <Ban className="h-4 w-4" />
                         </button>
@@ -173,7 +175,6 @@ export default function Pedidos() {
         <Layout>
             <PageHeader
                 title="Pedidos"
-                description="Pedidos de clientes. Reservan el stock hasta que se vendan o se cancelen"
                 actions={<CreateButton onClick={() => navigate('/pedidos/nuevo')}>Nuevo pedido</CreateButton>}
             />
 
@@ -225,7 +226,7 @@ export default function Pedidos() {
                 open={Boolean(cancelTarget)}
                 onClose={() => setCancelTarget(null)}
                 title="Cancelar pedido"
-                description={`Pedido ${cancelTarget?.serie}-${cancelTarget?.numero}. El stock reservado volverá a estar disponible.`}
+                mensaje={`Pedido ${cancelTarget?.serie}-${cancelTarget?.numero}. El stock reservado volverá a estar disponible.`}
                 size="sm"
                 footer={
                     <>
@@ -246,11 +247,9 @@ export default function Pedidos() {
                 />
             </Modal>
             <DetalleSheet
-                icon={ClipboardList}
                 open={verDetalle && Boolean(seleccionado)}
                 onClose={() => setVerDetalle(false)}
                 title={`Pedido ${seleccionado?.serie}-${seleccionado?.numero}`}
-                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
                 summary={[
                     { label: 'Cliente', value: seleccionado?.cliente?.nombre ?? 'Clientes varios' },
                     { label: 'Fecha', value: fecha(seleccionado?.fecha_pedido) },
@@ -263,7 +262,7 @@ export default function Pedidos() {
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[720px] text-sm">
                         <thead className="sticky top-0 z-10">
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-1.5 text-center">#</th>
                                 <th className="w-28 px-3 py-1.5">Código</th>
                                 <th className="px-3 py-1.5">Producto</th>

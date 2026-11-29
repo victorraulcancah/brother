@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = {
     nombre: '',
@@ -117,6 +118,7 @@ export default function Clientes() {
         {
             key: 'nombre',
             label: 'Cliente',
+            width: '240px',
             render: (row) => (
                 <span className="inline-flex items-center gap-2 font-medium text-warm-900">
                     <User className="h-4 w-4 text-primary-600" />
@@ -171,16 +173,17 @@ export default function Clientes() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
                 <>
                     <button aria-label="Editar" onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700">
+                        className={claseAccion('editar')}>
                         <Edit className="h-4 w-4" />
                     </button>
                     <button aria-label="Eliminar" onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700">
+                        className={claseAccion('eliminar')}>
                         <Trash2 className="h-4 w-4" />
                     </button>
                 </>
@@ -192,7 +195,6 @@ export default function Clientes() {
         <Layout>
             <PageHeader
                 title="Clientes"
-                description="Administra tus clientes"
                 actions={<CreateButton onClick={openCreate}>Crear cliente</CreateButton>}
             />
 
@@ -264,7 +266,7 @@ export default function Clientes() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar cliente"
-                description={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>

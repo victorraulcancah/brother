@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../ui';
+import { IconoModulo } from '../iconos';
 import MenuContextual from './MenuContextual';
 import { idPestana } from './estadoPestanas';
 import { useMenuContextual } from './useMenuContextual';
@@ -27,7 +28,7 @@ const ACTIVA = [
 // Separador fino entre pestañas; se oculta junto a la activa y al pasar el mouse.
 const INACTIVA = [
   'min-w-10 font-medium hover:bg-white/60',
-  "after:absolute after:top-2.5 after:right-0 after:h-4 after:w-px after:bg-slate-400/60 after:content-['']",
+  "after:absolute after:top-1.5 after:right-0 after:h-4 after:w-px after:bg-slate-400/60 after:content-['']",
   "hover:after:opacity-0 has-[+[aria-selected='true']]:after:opacity-0",
 ].join(' ')
 
@@ -42,6 +43,7 @@ function Pestana({ pestana, activa, cerrable, estilo, onElegir, onCerrar, onMenu
   return (
     <div
       role="tab"
+      data-sys={pestana.sys}
       id={idPestana(pestana.clave)}
       aria-selected={activa}
       tabIndex={activa ? 0 : -1}
@@ -59,14 +61,14 @@ function Pestana({ pestana, activa, cerrable, estilo, onElegir, onCerrar, onMenu
       }}
       className={cn(
         // Todas parten del mismo ancho y se encogen juntas cuando no entran; no crecen más allá de 13rem.
-        '@container group relative flex h-8 max-w-[13rem] flex-[0_1_13rem] cursor-pointer items-center rounded-t-xl',
-        'select-none text-[13px] text-primary-700 outline-none',
+        '@container group relative flex h-7 max-w-[13rem] flex-[0_1_13rem] cursor-pointer items-center rounded-t-lg',
+        'select-none text-xs text-primary-700 outline-none',
         'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600',
         activa ? ACTIVA : INACTIVA,
       )}
     >
       {/* barra de color del módulo, arriba de la activa */}
-      {activa && <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary-600" />}
+      {activa && <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full sys-gradient" />}
 
       {/* Al encogerse, como en Chrome: primero se va la X de las inactivas, después el nombre (en la activa antes, para
           que le quede sitio a su X). */}
@@ -78,8 +80,10 @@ function Pestana({ pestana, activa, cerrable, estilo, onElegir, onCerrar, onMenu
             : '@max-[3.5rem]:justify-center @max-[3.5rem]:px-1',
         )}
       >
-        <pestana.icono size={15} className="shrink-0 text-primary-600" />
-        <span className={cn('flex-1 truncate', activa ? '@max-[6rem]:hidden' : '@max-[3.5rem]:hidden')}>{pestana.etiqueta}</span>
+        <IconoModulo icon={pestana.icono} sys={pestana.sys} size={15} className="shrink-0" />
+        <span className={cn('flex-1 truncate', activa ? '@max-[6rem]:hidden' : '@max-[3.5rem]:hidden')}>
+          <span className="text-grad">{pestana.etiqueta}</span>
+        </span>
 
         {cerrable && (
           <button

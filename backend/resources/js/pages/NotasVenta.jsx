@@ -7,6 +7,7 @@ import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import { Alert, Badge, Button, DataTable, Input, Modal, Spinner } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const fecha = (v) => (v ? new Date(v).toLocaleDateString('es-PE') : '—');
 const formaLabel = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta', yape: 'Yape', plin: 'Plin', credito: 'Crédito', otro: 'Otro' };
@@ -92,6 +93,7 @@ export default function NotasVenta() {
         {
             key: 'cliente',
             label: 'Cliente',
+            width: '240px',
             render: (row) => (
                 <span className="inline-flex items-center gap-2 font-medium text-warm-900">
                     <User className="h-4 w-4 text-primary-600" />
@@ -121,14 +123,14 @@ export default function NotasVenta() {
             key: 'actions',
             label: 'Acciones',
             // Cuatro botones no entran en los 120px por defecto.
-            width: '170px',
+            width: '184px',
             actions: (row) => (
                 <>
                     <button
                         aria-label="Ver detalle"
                         title="Ver detalle"
                         onClick={() => verDetalle(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('ver')}
                     >
                         <Eye className="h-4 w-4" />
                     </button>
@@ -136,7 +138,7 @@ export default function NotasVenta() {
                         aria-label="Imprimir"
                         title="Imprimir / PDF"
                         onClick={() => setPdfTarget(row)}
-                        className="rounded-md p-1.5 text-warm-600 transition hover:bg-gray-100 hover:text-warm-900"
+                        className={claseAccion('documento')}
                     >
                         <Printer className="h-4 w-4" />
                     </button>
@@ -145,7 +147,7 @@ export default function NotasVenta() {
                             aria-label="Editar"
                             title="Editar venta"
                             onClick={() => navigate(`/notas-venta/${row.id}/editar`)}
-                            className="rounded-md p-1.5 text-amber-600 transition hover:bg-amber-50 hover:text-amber-700"
+                            className={claseAccion('editar')}
                         >
                             <Edit className="h-4 w-4" />
                         </button>
@@ -155,7 +157,7 @@ export default function NotasVenta() {
                             aria-label="Anular"
                             title="Anular venta"
                             onClick={() => { setAnularTarget(row); setMotivo(''); }}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                            className={claseAccion('anular')}
                         >
                             <Ban className="h-4 w-4" />
                         </button>
@@ -171,7 +173,6 @@ export default function NotasVenta() {
         <Layout>
             <PageHeader
                 title="Notas de Venta"
-                description="Ventas emitidas a clientes"
                 actions={
                     <CreateButton onClick={() => navigate('/notas-venta/nueva')}>Nueva venta</CreateButton>
                 }
@@ -205,7 +206,7 @@ export default function NotasVenta() {
                 open={Boolean(anularTarget)}
                 onClose={() => setAnularTarget(null)}
                 title="Anular venta"
-                description={`Venta ${anularTarget?.serie}-${anularTarget?.numero}. El stock volverá al almacén.`}
+                mensaje={`Venta ${anularTarget?.serie}-${anularTarget?.numero}. El stock volverá al almacén.`}
                 size="sm"
                 footer={
                     <>

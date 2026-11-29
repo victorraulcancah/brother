@@ -4,6 +4,7 @@ import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 export default function Usuarios() {
     const [users, setUsers] = useState([]);
@@ -124,7 +125,7 @@ export default function Usuarios() {
             label: 'Usuario',
             render: (row) => (
                 <span className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white">
+                    <span className="flex shrink-0 h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white">
                         {row.name
                             .split(' ')
                             .map((p) => p[0])
@@ -161,6 +162,7 @@ export default function Usuarios() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
@@ -168,14 +170,14 @@ export default function Usuarios() {
                     <button
                         aria-label="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -188,7 +190,6 @@ export default function Usuarios() {
         <Layout>
             <PageHeader
                 title="Usuarios"
-                description="Gestiona los usuarios y sus roles"
                 actions={<CreateButton onClick={openCreate}>Crear usuario</CreateButton>}
             />
 
@@ -213,9 +214,6 @@ export default function Usuarios() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar usuario' : 'Crear usuario'}
-                description={
-                    editing ? `Modifica "${editing.name}"` : 'Agrega un nuevo usuario al sistema'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -286,7 +284,7 @@ export default function Usuarios() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar usuario"
-                description={`¿Seguro que deseas eliminar a "${deleteTarget?.name}"?`}
+                mensaje={`¿Seguro que deseas eliminar a "${deleteTarget?.name}"?`}
                 size="sm"
                 footer={
                     <>

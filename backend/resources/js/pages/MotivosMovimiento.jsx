@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = { nombre: '', tipo: 'salida', categoria_gasto: 'operativo', activo: true };
 
@@ -168,6 +169,7 @@ export default function MotivosMovimiento() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) =>
@@ -176,14 +178,14 @@ export default function MotivosMovimiento() {
                         <button
                             aria-label="Editar"
                             onClick={() => openEdit(row)}
-                            className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                            className={claseAccion('editar')}
                         >
                             <Edit className="h-4 w-4" />
                         </button>
                         <button
                             aria-label="Eliminar"
                             onClick={() => setDeleteTarget(row)}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                            className={claseAccion('eliminar')}
                         >
                             <Trash2 className="h-4 w-4" />
                         </button>
@@ -196,7 +198,6 @@ export default function MotivosMovimiento() {
         <Layout>
             <PageHeader
                 title="Motivos de Movimiento"
-                description="Crea y administra los motivos de ingresos y egresos de caja"
                 actions={<CreateButton onClick={openCreate}>Crear motivo</CreateButton>}
             />
 
@@ -234,11 +235,6 @@ export default function MotivosMovimiento() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar motivo' : 'Crear motivo'}
-                description={
-                    editing
-                        ? `Modifica "${editing.nombre}"`
-                        : 'Crea un motivo para usarlo en movimientos de caja'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -325,7 +321,7 @@ export default function MotivosMovimiento() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar motivo"
-                description={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>

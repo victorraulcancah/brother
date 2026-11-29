@@ -160,7 +160,7 @@ export default function Compras() {
             type: 'actions',
             key: 'actions',
             label: 'Acc.',
-            width: '70px',
+            width: '264px',
             actions: (row) => (
                 <ActionsMenu
                     items={[
@@ -214,7 +214,6 @@ export default function Compras() {
         <Layout>
             <PageHeader
                 title="Compras"
-                description="Comprobantes de compra a proveedores"
                 actions={<CreateButton onClick={() => navigate('/compras/nueva')}>Nueva compra</CreateButton>}
             />
 
@@ -235,7 +234,7 @@ export default function Compras() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar compra"
-                description={`¿Eliminar la compra ${deleteTarget?.numero_compra ?? `#${deleteTarget?.id}`}?`}
+                mensaje={`¿Eliminar la compra ${deleteTarget?.numero_compra ?? `#${deleteTarget?.id}`}?`}
                 size="sm"
                 footer={
                     <>
@@ -251,7 +250,6 @@ export default function Compras() {
                 open={Boolean(finalizarTarget)}
                 onClose={() => setFinalizarTarget(null)}
                 title={`Finalizar ${finalizarTarget?.numero_compra ?? ''}`}
-                description="Cierra lo que ya no va a llegar del proveedor."
                 size="md"
                 footer={
                     <>
@@ -288,16 +286,14 @@ export default function Compras() {
                 formatos={['a4', 'ticket']}
             />
             <DetalleSheet
-                icon={ShoppingBag}
                 open={verDetalle && Boolean(seleccionada)}
                 onClose={() => setVerDetalle(false)}
                 title={`Compra ${seleccionada?.numero_compra ?? ''}`}
-                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
             >
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[900px] text-sm">
                         <thead className="sticky top-0 z-10">
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-1.5 text-center">#</th>
                                 <th className="w-28 px-3 py-1.5">Código</th>
                                 <th className="px-3 py-1.5">Producto</th>

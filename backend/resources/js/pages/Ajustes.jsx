@@ -7,6 +7,7 @@ import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 
@@ -497,12 +498,12 @@ export default function Ajustes() {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            width: '110px',
+            width: '144px',
             actions: (row) => (
                 <>
                     <button aria-label="Imprimir" title="Imprimir / PDF"
                         onClick={(e) => { e.stopPropagation(); setPdfTarget(row); }}
-                        className="rounded-md p-1.5 text-warm-600 transition hover:bg-gray-100 hover:text-warm-900">
+                        className={claseAccion('documento')}>
                         <Printer className="h-4 w-4" />
                     </button>
 
@@ -512,7 +513,7 @@ export default function Ajustes() {
                             e.stopPropagation();
                             openEdit(row);
                         }}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
@@ -522,7 +523,7 @@ export default function Ajustes() {
                             e.stopPropagation();
                             setDeleteTarget(row);
                         }}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -585,6 +586,7 @@ export default function Ajustes() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) =>
@@ -600,14 +602,14 @@ export default function Ajustes() {
                         <button
                             aria-label="Editar"
                             onClick={() => openMotivoEdit(row)}
-                            className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                            className={claseAccion('editar')}
                         >
                             <Edit className="h-4 w-4" />
                         </button>
                         <button
                             aria-label="Eliminar"
                             onClick={() => setMotivoDeleteTarget(row)}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                            className={claseAccion('eliminar')}
                         >
                             <Trash2 className="h-4 w-4" />
                         </button>
@@ -620,11 +622,6 @@ export default function Ajustes() {
         <Layout>
             <PageHeader
                 title="Ajustes"
-                description={
-                    activeTab === 'ajustes'
-                        ? 'Corrige diferencias de stock con entradas o salidas manuales'
-                        : 'Administra los motivos de los movimientos de inventario'
-                }
                 actions={
                     activeTab === 'ajustes' ? (
                         <CreateButton onClick={openCreate}>Nuevo ajuste</CreateButton>
@@ -705,11 +702,6 @@ export default function Ajustes() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar ajuste' : 'Nuevo ajuste'}
-                description={
-                    editing
-                        ? `Actualiza el estado del ajuste #${editing.id}`
-                        : 'Corrige el stock de un almacén: la cantidad se indica en la unidad del producto'
-                }
                 size={editing ? 'md' : '2xl'}
                 footer={
                     <>
@@ -820,7 +812,7 @@ export default function Ajustes() {
                                     <div className="overflow-x-auto rounded-lg border border-edge">
                                         <table className="w-full min-w-[760px] text-sm">
                                             <thead>
-                                                <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                                <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                                     <th className="px-3 py-2.5">Producto</th>
                                                     <th className="w-48 px-3 py-2.5">Unidad derivada</th>
                                                     <th className="w-32 px-3 py-2.5 text-right">Disponible</th>
@@ -950,7 +942,7 @@ export default function Ajustes() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar ajuste"
-                description={`¿Seguro que deseas eliminar el ajuste #${deleteTarget?.id}?`}
+                mensaje={`¿Seguro que deseas eliminar el ajuste #${deleteTarget?.id}?`}
                 size="sm"
                 footer={
                     <>
@@ -973,11 +965,6 @@ export default function Ajustes() {
                 open={motivoModalOpen}
                 onClose={() => setMotivoModalOpen(false)}
                 title={editingMotivo ? 'Editar motivo' : 'Nuevo motivo'}
-                description={
-                    editingMotivo
-                        ? `Actualiza el motivo #${editingMotivo.id}`
-                        : 'Agrega un motivo para los movimientos de inventario'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setMotivoModalOpen(false)}>
@@ -1034,7 +1021,7 @@ export default function Ajustes() {
                 open={Boolean(motivoDeleteTarget)}
                 onClose={() => setMotivoDeleteTarget(null)}
                 title="Eliminar motivo"
-                description={`¿Seguro que deseas eliminar el motivo "${motivoDeleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar el motivo "${motivoDeleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>
@@ -1061,17 +1048,15 @@ export default function Ajustes() {
                 formatos={['a4', 'ticket']}
             />
             <DetalleSheet
-                icon={Scale}
                 open={verDetalle && Boolean(seleccionado)}
                 onClose={() => setVerDetalle(false)}
                 title={`Ajuste ${seleccionado?.documento ?? ''}`}
-                description={`${detalleSeleccionado.length} ${detalleSeleccionado.length === 1 ? 'producto' : 'productos'}`}
                 summary={[{ label: 'Total', value: money(seleccionado?.total) }]}
             >
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-2.5 text-center">#</th>
                                 <th className="w-28 px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Descripción</th>

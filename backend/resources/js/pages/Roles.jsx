@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 export default function Roles() {
     const toast = useToast();
@@ -121,6 +122,7 @@ export default function Roles() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
@@ -128,14 +130,14 @@ export default function Roles() {
                     <button
                         aria-label="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => confirmDelete(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -148,7 +150,6 @@ export default function Roles() {
         <Layout>
             <PageHeader
                 title="Roles"
-                description="Gestiona los roles del sistema"
                 actions={<CreateButton onClick={openCreate}>Crear rol</CreateButton>}
             />
 
@@ -173,11 +174,6 @@ export default function Roles() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar rol' : 'Crear rol'}
-                description={
-                    editing
-                        ? `Edita el rol "${editing.name}"`
-                        : 'Agrega un nuevo rol al sistema'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -214,7 +210,7 @@ export default function Roles() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar rol"
-                description={`¿Seguro que deseas eliminar el rol "${deleteTarget?.name}"? Esta acción no se puede deshacer.`}
+                mensaje={`¿Seguro que deseas eliminar el rol "${deleteTarget?.name}"? Esta acción no se puede deshacer.`}
                 size="sm"
                 footer={
                     <>

@@ -42,6 +42,7 @@ export const navigation = [
     { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
     {
         label: 'Ventas',
+        sys: 'ventas',
         icon: ShoppingBag,
         children: [
             { label: 'Clientes', icon: Contact, to: '/clientes' },
@@ -51,6 +52,7 @@ export const navigation = [
     },
     {
         label: 'Catálogo',
+        sys: 'catalogo',
         icon: BookOpen,
         children: [
             { label: 'Productos', icon: Package, to: '/productos' },
@@ -61,6 +63,7 @@ export const navigation = [
     },
     {
         label: 'Compras',
+        sys: 'compras',
         icon: ShoppingCart,
         children: [
             { label: 'Proveedores', icon: Truck, to: '/proveedores' },
@@ -71,6 +74,7 @@ export const navigation = [
     },
     {
         label: 'Inventario',
+        sys: 'inventario',
         icon: Warehouse,
         children: [
             { label: 'Almacenes', icon: Store, to: '/almacenes' },
@@ -84,6 +88,7 @@ export const navigation = [
     },
     {
         label: 'Tesorería',
+        sys: 'tesoreria',
         icon: Wallet,
         children: [
             { label: 'Mi Caja', icon: Wallet, to: '/mi-caja' },
@@ -98,6 +103,7 @@ export const navigation = [
     },
     {
         label: 'Reportes',
+        sys: 'reportes',
         icon: BarChart3,
         children: [
             { label: 'Ganancias', icon: TrendingUp, to: '/reportes/ganancias' },
@@ -106,6 +112,7 @@ export const navigation = [
     },
     {
         label: 'Gestión',
+        sys: 'gestion',
         icon: SlidersHorizontal,
         children: [
             { label: 'Roles', icon: Shield, to: '/roles' },
@@ -128,6 +135,7 @@ export const navGroups = navigation
         id: item.label,
         label: item.label,
         icon: item.icon,
+        sys: item.sys,
         items: item.children ?? [{ label: item.label, icon: item.icon, to: item.to }],
     }));
 
@@ -140,6 +148,9 @@ export function resolverRuta(pathname) {
     }
     return { group: null, item: null };
 }
+
+/** El color (data-sys) de la vista abierta. */
+export const sistemaDeRuta = (pathname) => resolverRuta(pathname).group?.sys ?? 'brand';
 
 /** La clave de pestaña de una ruta: la vista del menú a la que pertenece. */
 export function claveDeRuta(pathname) {

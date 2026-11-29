@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Printer, Truck, Undo2, PackageCheck } from 'lucide-react';
+import { Printer, Truck, Undo2 } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
@@ -134,7 +134,7 @@ export default function RecepcionesCompra() {
             type: 'actions',
             key: 'actions',
             label: 'Acc.',
-            width: '70px',
+            width: '104px',
             actions: (row) => (
                 <ActionsMenu
                     items={[
@@ -170,7 +170,6 @@ export default function RecepcionesCompra() {
         <Layout>
             <PageHeader
                 title="Recepciones de Compra"
-                description="Registro formal del ingreso de mercadería. Se generan desde cada compra."
             />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
@@ -191,7 +190,6 @@ export default function RecepcionesCompra() {
                 open={Boolean(deshacerTarget)}
                 onClose={() => setDeshacerTarget(null)}
                 title={`Deshacer ${deshacerTarget?.documento ?? ''}`}
-                description="La recepción quedará inactiva."
                 size="sm"
                 footer={
                     <>
@@ -215,16 +213,14 @@ export default function RecepcionesCompra() {
                 formatos={['a4', 'ticket']}
             />
             <DetalleSheet
-                icon={PackageCheck}
                 open={verDetalle && Boolean(seleccionada)}
                 onClose={() => setVerDetalle(false)}
                 title={`Recepción ${seleccionada?.documento ?? ''}`}
-                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
             >
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[1080px] text-sm">
                         <thead className="sticky top-0 z-10">
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="px-3 py-1.5 text-center">#</th>
                                 <th className="px-3 py-1.5">Cod. Producto</th>
                                 <th className="px-3 py-1.5">Producto</th>

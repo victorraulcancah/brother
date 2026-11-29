@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './ui';
+import { IconoModulo } from './iconos';
 
 const ANCHO = 224; // w-56
 
@@ -89,6 +90,7 @@ export default function SubmenuFlotante({
         <div
             ref={ref}
             role="menu"
+            data-sys={group.sys}
             style={{ top: pos.top, bottom: pos.bottom, left: pos.left }}
             className={cn(
                 'fixed z-50 max-h-[70vh] w-56 overflow-y-auto rounded-[20px] border border-slate-200 bg-white p-1.5 shadow-[0_18px_45px_-18px_rgb(15_23_42/0.25)] transition-all duration-150',
@@ -133,10 +135,7 @@ export default function SubmenuFlotante({
                                 : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-900',
                         )}
                     >
-                        <item.icon
-                            size={15}
-                            className={cn('shrink-0', activo && 'text-primary-600')}
-                        />
+                        <IconoModulo icon={item.icon} sys={group.sys} size={15} className="shrink-0" />
                         <span className="flex-1 truncate text-left">{item.label}</span>
                     </button>
                 );

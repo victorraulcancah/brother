@@ -6,6 +6,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 /** Soles con hasta 4 decimales: el costo por gramo puede ser S/ 0.0028. */
 const money = (n) =>
@@ -359,9 +360,10 @@ export default function Productos() {
         {
             key: 'nombre',
             label: 'Producto',
+            width: '280px',
             render: (row) => (
                 <span className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-100 text-primary-700">
+                    <span className="flex shrink-0 h-8 w-8 items-center justify-center rounded-lg bg-primary-100 text-primary-700">
                         <Package className="h-4 w-4" />
                     </span>
                     <span>
@@ -422,6 +424,7 @@ export default function Productos() {
         },
         {
             type: 'actions',
+            width: '144px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
@@ -430,21 +433,21 @@ export default function Productos() {
                         aria-label="Ver detalle"
                         title="Ver detalle"
                         onClick={() => setDetalle(row)}
-                        className="rounded-md p-1.5 text-blue-600 transition hover:bg-blue-50 hover:text-blue-700"
+                        className={claseAccion('ver')}
                     >
                         <Eye className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -458,7 +461,6 @@ export default function Productos() {
         <Layout>
             <PageHeader
                 title="Productos"
-                description="Administra el catálogo, sus unidades derivadas y precios"
                 actions={<CreateButton onClick={openCreate}>Crear producto</CreateButton>}
             />
 
@@ -487,7 +489,6 @@ export default function Productos() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar producto' : 'Agregar producto'}
-                description={editing ? `Modifica "${editing.nombre}"` : 'Completa los datos del producto'}
                 size="3xl"
                 footer={
                     <>
@@ -710,7 +711,7 @@ export default function Productos() {
                         <div className="overflow-x-auto rounded-lg border border-edge">
                             <table className="w-full min-w-[640px] text-sm">
                                 <thead>
-                                    <tr className="bg-primary-600 text-left text-xs text-white">
+                                    <tr className="sys-gradient text-left text-xs text-white">
                                         <th className="px-2 py-2 font-medium">Vendo por</th>
                                         <th className="px-2 py-2 font-medium">Me cuesta</th>
                                         <th className="px-2 py-2 font-medium">% ganancia</th>
@@ -833,7 +834,7 @@ export default function Productos() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar producto"
-                description={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>
@@ -854,7 +855,6 @@ export default function Productos() {
                 open={Boolean(detalle)}
                 onClose={() => setDetalle(null)}
                 title={detalle?.nombre ?? 'Detalle del producto'}
-                description={detalle?.codigo ? `Código ${detalle.codigo}` : undefined}
                 size="lg"
                 footer={
                     <Button variant="secondary" onClick={() => setDetalle(null)}>Cerrar</Button>
@@ -900,7 +900,7 @@ export default function Productos() {
                             <div className="overflow-x-auto rounded-lg border border-edge">
                                 <table className="w-full min-w-[420px] text-sm">
                                     <thead>
-                                        <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                        <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                             <th className="px-3 py-2">Unidad</th>
                                             <th className="px-3 py-2 text-right">Factor</th>
                                             <th className="px-3 py-2 text-right">P. compra</th>

@@ -427,7 +427,6 @@ export default function CrearPedido() {
                     <h1 className="text-xl font-bold tracking-tight text-warm-900">
                         {editando ? 'Editar Pedido' : 'Nuevo Pedido'}
                     </h1>
-                    <p className="text-sm text-warm-500">Reserva productos para un cliente sin descontar el stock</p>
                 </div>
             </div>
 
@@ -573,7 +572,7 @@ export default function CrearPedido() {
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[880px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-2.5 text-center">#</th>
                                 <th className="w-28 px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Producto</th>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FileText, Home, Menu, PanelLeftOpen, PanelRightOpen } from 'lucide-react';
-import { claveDeRuta, resolverRuta } from '../config/navigation';
+import { claveDeRuta, resolverRuta, sistemaDeRuta } from '../config/navigation';
 import { useAuth } from '../lib/auth';
 import { useFormatoNavegacion, useLadoNavegacion } from '../lib/formatoNavegacion';
 import AlertsBell from './AlertsBell';
 import BarraNavegacion from './BarraNavegacion';
+import { DegradadosIconos } from './iconos';
 import { BarraPestanas, usePestanasTrabajo } from './pestanas';
 import Sidebar from './Sidebar';
 import UserMenu from './UserMenu';
@@ -16,7 +17,7 @@ const COLLAPSE_STORAGE = 'sidebar_collapsed';
 /** Lo que la barra de pestañas necesita saber de una vista. */
 function datosPestana(clave) {
     if (clave === '/dashboard') {
-        return { clave, etiqueta: 'Inicio', titulo: 'Inicio', icono: Home };
+        return { clave, etiqueta: 'Inicio', titulo: 'Inicio', icono: Home, sys: 'brand' };
     }
 
     const { group, item } = resolverRuta(clave);
@@ -26,6 +27,7 @@ function datosPestana(clave) {
             etiqueta: item.label,
             titulo: group ? `${group.label} › ${item.label}` : item.label,
             icono: item.icon,
+            sys: group?.sys ?? 'brand',
         };
     }
 
@@ -35,6 +37,7 @@ function datosPestana(clave) {
         etiqueta: nombre.charAt(0).toUpperCase() + nombre.slice(1).replace(/-/g, ' '),
         titulo: clave,
         icono: FileText,
+        sys: 'brand',
     };
 }
 
@@ -61,6 +64,15 @@ export default function Layout({ children }) {
     });
     const [mobileOpen, setMobileOpen] = useState(false);
     const [oculto, setOculto] = useState(false);
+
+    // El color del módulo abierto. También en <body>: las ventanas y menús se pintan allí.
+    const sys = sistemaDeRuta(pathname);
+    useEffect(() => {
+        document.body.dataset.sys = sys;
+        return () => {
+            delete document.body.dataset.sys;
+        };
+    }, [sys]);
 
     const lateral = formato === 'lateral';
     const barra = formato === 'barra';
@@ -158,14 +170,15 @@ export default function Layout({ children }) {
             onClick={() => setOculto(false)}
             aria-label="Mostrar menú"
             title="Mostrar menú"
-            className="hidden cursor-pointer rounded-lg p-2 text-slate-500 transition-colors hover:bg-white hover:text-slate-900 lg:block"
+            className="hidden cursor-pointer rounded-lg p-1 text-slate-500 transition-colors hover:bg-white hover:text-slate-900 lg:block"
         >
             {derecha ? <PanelRightOpen size={20} /> : <PanelLeftOpen size={20} />}
         </button>
     );
 
     return (
-        <div className="min-h-screen bg-cream">
+        <div data-sys={sys} className="min-h-screen bg-cream">
+            <DegradadosIconos />
             {lateral && (
                 <Sidebar
                     active={pathname}
@@ -188,28 +201,28 @@ export default function Layout({ children }) {
                     las pestañas, pegadas al contenido (la activa se funde con la página). */}
                 {superior ? (
                     <header className="sticky top-0 z-30">
-                        <div className="flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-3 sm:px-5">
+                        <div className="flex h-11 items-center gap-3 border-b border-slate-200 bg-white px-3 sm:px-5">
                             <BarraNavegacion colocacion="superior" active={pathname} onSelect={abrir} />
                             <div className="flex shrink-0 items-center gap-2">
                                 {cuenta}
                                 <AlertsBell />
                             </div>
                         </div>
-                        <div className="bg-slate-300/60 pl-1 pr-3 pt-1.5 backdrop-blur sm:pr-5">
+                        <div className="bg-slate-300/60 pl-1 pr-3 pt-1 backdrop-blur sm:pr-5">
                             {barraPestanas}
                         </div>
                     </header>
                 ) : (
                     /* Una sola franja: las pestañas a la izquierda; la cuenta y la campana a la derecha. */
-                    <header className="sticky top-0 z-30 bg-slate-300/60 pl-1 pr-3 pt-1.5 backdrop-blur sm:pr-5">
+                    <header className="sticky top-0 z-30 bg-slate-300/60 pl-1 pr-3 pt-1 backdrop-blur sm:pr-5">
                         <div className="flex items-end gap-2">
                             {lateral && (
-                                <div className="mb-1 flex shrink-0 items-center">
+                                <div className="mb-0.5 flex shrink-0 items-center">
                                     <button
                                         type="button"
                                         onClick={() => setMobileOpen(true)}
                                         aria-label="Abrir menú"
-                                        className="cursor-pointer rounded-lg p-2 text-slate-500 transition-colors hover:bg-white lg:hidden"
+                                        className="cursor-pointer rounded-lg p-1 text-slate-500 transition-colors hover:bg-white lg:hidden"
                                     >
                                         <Menu size={20} />
                                     </button>
@@ -219,7 +232,7 @@ export default function Layout({ children }) {
 
                             <div className="min-w-0 flex-1">{barraPestanas}</div>
 
-                            <div className="mb-1 flex shrink-0 items-center gap-2">
+                            <div className="mb-0.5 flex shrink-0 items-center gap-2">
                                 {lateral && oculto && derecha && mostrarMenu}
                                 {cuenta}
                                 <AlertsBell />
@@ -228,7 +241,7 @@ export default function Layout({ children }) {
                     </header>
                 )}
 
-                <main className={cn('flex-1 px-4 pt-4 sm:px-6', barra ? 'pb-24' : 'pb-4 sm:pb-6')}>
+                <main className={cn('flex-1 px-4 pt-3 sm:px-6', barra ? 'pb-[3.75rem]' : 'pb-3 sm:pb-4')}>
                     {children}
                 </main>
             </div>

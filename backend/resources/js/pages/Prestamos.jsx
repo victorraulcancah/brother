@@ -385,7 +385,7 @@ export default function Prestamos() {
             },
         },
         {
-            type: 'actions', key: 'actions', label: 'Acc.', width: '70px',
+            type: 'actions', key: 'actions', label: 'Acc.', width: '184px',
             actions: (row) => (
                 <ActionsMenu
                     items={[
@@ -412,7 +412,6 @@ export default function Prestamos() {
         <Layout>
             <PageHeader
                 title="Préstamos"
-                description={tab === 'prestado' ? 'Mercadería que la tienda presta a terceros y su devolución' : 'Mercadería que terceros prestan a la tienda y su devolución'}
                 actions={<CreateButton onClick={openCreate}>Nuevo préstamo</CreateButton>}
             />
 
@@ -459,7 +458,7 @@ export default function Prestamos() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? `Editar préstamo ${editing.documento ?? ''}` : 'Nuevo préstamo'}
-                description={
+                mensaje={
                     editing
                         ? terceroBloqueado ? 'Con devoluciones registradas solo se cambia la fecha esperada y las observaciones.' : 'Los artículos no se modifican; para corregirlos elimina y vuelve a registrar.'
                         : esPrestado ? 'La tienda presta mercadería a un tercero: sale del almacén elegido.' : 'Un tercero presta mercadería a la tienda: entra al almacén elegido.'
@@ -540,7 +539,7 @@ export default function Prestamos() {
                                     <div className="mt-3 overflow-x-auto rounded-lg border border-edge">
                                         <table className="w-full min-w-[560px] text-sm">
                                             <thead>
-                                                <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                                <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                                     <th className="px-3 py-2">Producto</th>
                                                     <th className="w-32 px-3 py-2">Unidad</th>
                                                     {esPrestado && <th className="w-24 px-3 py-2 text-right">Disp.</th>}
@@ -594,7 +593,7 @@ export default function Prestamos() {
                 open={Boolean(devTarget)}
                 onClose={() => setDevTarget(null)}
                 title={`Registrar devolución ${devTarget?.documento ?? ''}`}
-                description={devTarget ? `${devTarget.tercero} — ${devTarget.tipo === 'prestado' ? 'me devuelve mercadería (entra al almacén)' : 'devuelvo la mercadería (sale del almacén)'}` : ''}
+                mensaje={devTarget ? `${devTarget.tercero} — ${devTarget.tipo === 'prestado' ? 'me devuelve mercadería (entra al almacén)' : 'devuelvo la mercadería (sale del almacén)'}` : ''}
                 size="2xl"
                 footer={
                     <>
@@ -615,7 +614,7 @@ export default function Prestamos() {
                             <div className="overflow-x-auto rounded-lg border border-edge">
                                 <table className="w-full min-w-[560px] text-sm">
                                     <thead>
-                                        <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                        <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                             <th className="px-3 py-2">Producto</th>
                                             <th className="w-28 px-3 py-2">Unidad</th>
                                             <th className="w-24 px-3 py-2 text-right">Prestado</th>
@@ -651,7 +650,7 @@ export default function Prestamos() {
 
             {/* Modal eliminar */}
             <Modal open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Eliminar préstamo"
-                description={`¿Eliminar el préstamo ${deleteTarget?.documento ?? ''} con "${deleteTarget?.tercero ?? ''}"?`} size="sm"
+                mensaje={`¿Eliminar el préstamo ${deleteTarget?.documento ?? ''} con "${deleteTarget?.tercero ?? ''}"?`} size="sm"
                 footer={<>
                     <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
                     <Button variant="danger" loading={deleting} onClick={handleDelete}>Eliminar</Button>
@@ -681,11 +680,9 @@ export default function Prestamos() {
                 formatos={['a4', 'ticket']}
             />
             <DetalleSheet
-                icon={Handshake}
                 open={verDetalle && Boolean(seleccionado)}
                 onClose={() => setVerDetalle(false)}
                 title={`Préstamo ${seleccionado?.documento ?? ''}`}
-                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
                 summary={[
                     { label: seleccionado?.tipo === 'prestado' ? 'Presté a' : 'Me prestó', value: seleccionado?.tercero },
                     ...(seleccionado?.tercero_documento ? [{ label: 'Doc.', value: seleccionado.tercero_documento }] : []),
@@ -698,7 +695,7 @@ export default function Prestamos() {
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-2.5 text-center">#</th>
                                 <th className="w-28 px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Producto</th>

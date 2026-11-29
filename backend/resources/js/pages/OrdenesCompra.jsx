@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileDown, Pencil, Printer, ShoppingCart, Trash2, FileText } from 'lucide-react';
+import { FileDown, Pencil, Printer, ShoppingCart, Trash2 } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) => new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -107,7 +108,7 @@ export default function OrdenesCompra() {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            width: '140px',
+            width: '184px',
             actions: (row) => {
                 // Una orden ya transformada en compra queda congelada.
                 const bloqueada = row.compras_count > 0;
@@ -118,7 +119,7 @@ export default function OrdenesCompra() {
                             aria-label="Imprimir"
                             title="Imprimir / PDF"
                             onClick={() => setPdfTarget(row)}
-                            className="rounded-md p-1.5 text-warm-600 transition hover:bg-gray-100 hover:text-warm-900"
+                            className={claseAccion('documento')}
                         >
                             <Printer className="h-4 w-4" />
                         </button>
@@ -127,7 +128,7 @@ export default function OrdenesCompra() {
                             title={bloqueada ? 'Ya se transformó en compra' : 'Transformar a compra'}
                             disabled={bloqueada}
                             onClick={(e) => { e.stopPropagation(); navigate(`/compras/nueva?orden=${row.id}`); }}
-                            className="rounded-md p-1.5 text-green-600 transition hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                            className={claseAccion('documento')}
                         >
                             <FileDown className="h-4 w-4" />
                         </button>
@@ -136,7 +137,7 @@ export default function OrdenesCompra() {
                             title={bloqueada ? 'No se puede editar: ya tiene compra' : 'Editar'}
                             disabled={bloqueada}
                             onClick={(e) => { e.stopPropagation(); navigate(`/ordenes-compra/${row.id}/editar`); }}
-                            className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                            className={claseAccion('editar')}
                         >
                             <Pencil className="h-4 w-4" />
                         </button>
@@ -145,7 +146,7 @@ export default function OrdenesCompra() {
                             title={bloqueada ? 'No se puede eliminar: ya tiene compra' : 'Eliminar'}
                             disabled={bloqueada}
                             onClick={(e) => { e.stopPropagation(); setDeleteTarget(row); }}
-                            className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                            className={claseAccion('eliminar')}
                         >
                             <Trash2 className="h-4 w-4" />
                         </button>
@@ -159,7 +160,6 @@ export default function OrdenesCompra() {
         <Layout>
             <PageHeader
                 title="Órdenes de Compra"
-                description="Pedidos formales de compra a proveedores"
                 actions={<CreateButton onClick={() => navigate('/ordenes-compra/nueva')}>Nueva orden</CreateButton>}
             />
 
@@ -200,7 +200,7 @@ export default function OrdenesCompra() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar orden"
-                description={`¿Eliminar la orden ${deleteTarget?.codigo}?`}
+                mensaje={`¿Eliminar la orden ${deleteTarget?.codigo}?`}
                 size="sm"
                 footer={
                     <>
@@ -221,11 +221,9 @@ export default function OrdenesCompra() {
                 formatos={['a4', 'ticket']}
             />
             <DetalleSheet
-                icon={FileText}
                 open={verDetalle && Boolean(seleccionada)}
                 onClose={() => setVerDetalle(false)}
                 title={`Orden ${seleccionada?.codigo ?? ''}`}
-                description={`${(seleccionada?.detalles ?? []).length} ${(seleccionada?.detalles ?? []).length === 1 ? 'producto' : 'productos'}`}
                 summary={[
                     { label: 'Proveedor', value: seleccionada?.proveedor?.nombre },
                     { label: 'Emisión', value: fecha(seleccionada?.fecha_emision) },
@@ -239,7 +237,7 @@ export default function OrdenesCompra() {
                 <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead className="sticky top-0 z-10">
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="w-12 px-3 py-1.5 text-center">#</th>
                                 <th className="w-28 px-3 py-1.5">Código</th>
                                 <th className="px-3 py-1.5">Producto</th>

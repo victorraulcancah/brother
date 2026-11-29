@@ -270,7 +270,6 @@ export default function ProductoPickerModal({
             open={open}
             onClose={onClose}
             title={title}
-            description="Filtra por categoría, sub-categoría, marca o sub-marca; ajusta unidad y cantidad."
             size="3xl"
             footer={
                 <>

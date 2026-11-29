@@ -50,18 +50,15 @@ const ICONOS = {
  * Detalle de un documento: se abre al tocar una fila de la lista. En el celular
  * sube como hoja inferior y muestra tarjetas; desde `md`, una ventana con la tabla.
  *
- * icon:     ícono (lucide-react) del documento, en la cabecera
  * summary:  [{ label, value }] — datos de cabecera del documento (opcional)
  * children: las líneas (tabla desde `md` y <LineCards /> en el celular)
  */
-export default function DetalleSheet({ open, onClose, title, description, icon = FileText, summary, children }) {
+export default function DetalleSheet({ open, onClose, title, summary, children }) {
     return (
         <Modal
             open={open}
             onClose={onClose}
             title={title}
-            description={description}
-            icon={icon}
             size="3xl"
             footer={
                 <Button variant="secondary" onClick={onClose}>

@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const emptySubMarca = { marca_id: '', nombre: '', activo: true };
 
@@ -228,20 +229,20 @@ export default function Marcas() {
             key: 'actions',
             label: 'Acciones',
             // Cuatro botones no entran en los 120px por defecto.
-            width: '170px',
+            width: '104px',
             actions: (row) => (
                 <>
                     <button
                         aria-label="Editar"
                         onClick={() => openEditMarca(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget({ ...row, tipo: 'marca' })}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -281,20 +282,20 @@ export default function Marcas() {
             key: 'actions',
             label: 'Acciones',
             // Cuatro botones no entran en los 120px por defecto.
-            width: '170px',
+            width: '104px',
             actions: (row) => (
                 <>
                     <button
                         aria-label="Editar"
                         onClick={() => openEditSub(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget({ ...row, tipo: 'submarca' })}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -307,7 +308,6 @@ export default function Marcas() {
         <Layout>
             <PageHeader
                 title="Marcas"
-                description="Administra las marcas y sub-marcas de tus productos"
                 actions={
                     tab === 'marcas' ? (
                         <CreateButton onClick={openCreateMarca}>Crear marca</CreateButton>
@@ -369,9 +369,6 @@ export default function Marcas() {
                 open={marcaModalOpen}
                 onClose={() => setMarcaModalOpen(false)}
                 title={editingMarca ? 'Editar marca' : 'Crear marca'}
-                description={
-                    editingMarca ? `Modifica "${editingMarca.nombre}"` : 'Agrega una nueva marca'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setMarcaModalOpen(false)}>
@@ -425,9 +422,6 @@ export default function Marcas() {
                 open={subModalOpen}
                 onClose={() => setSubModalOpen(false)}
                 title={editingSub ? 'Editar sub-marca' : 'Crear sub-marca'}
-                description={
-                    editingSub ? `Modifica "${editingSub.nombre}"` : 'Agrega una nueva sub-marca'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setSubModalOpen(false)}>
@@ -480,7 +474,7 @@ export default function Marcas() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title={deleteTarget?.tipo === 'marca' ? 'Eliminar marca' : 'Eliminar sub-marca'}
-                description={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>

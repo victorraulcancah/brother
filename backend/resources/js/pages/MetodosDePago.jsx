@@ -13,6 +13,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const TABS = [
     { key: 'bancos', label: 'Bancos', icon: Landmark },
@@ -232,7 +233,6 @@ export default function MetodosDePago() {
         <Layout>
             <PageHeader
                 title="Cuentas y Medios de Pago"
-                description="Bancos, cuentas, tarjetas y billeteras digitales del negocio"
                 actions={<CreateButton onClick={openCreate}>{createLabels[tab]}</CreateButton>}
             />
 
@@ -499,7 +499,7 @@ export default function MetodosDePago() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title={`Eliminar ${SINGULAR[tab]}`}
-                description="Esta acción no se puede deshacer."
+                mensaje="Esta acción no se puede deshacer."
                 size="sm"
                 footer={
                     <>
@@ -578,6 +578,7 @@ function normalizeForm(tab, row) {
 function buildColumns(tab, { openEdit, setDeleteTarget }) {
     const actions = {
         type: 'actions',
+            width: '104px',
         key: 'actions',
         label: 'Acciones',
         actions: (row) => (
@@ -585,14 +586,14 @@ function buildColumns(tab, { openEdit, setDeleteTarget }) {
                 <button
                     aria-label="Editar"
                     onClick={() => openEdit(row)}
-                    className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                    className={claseAccion('editar')}
                 >
                     <Edit className="h-4 w-4" />
                 </button>
                 <button
                     aria-label="Eliminar"
                     onClick={() => setDeleteTarget(row)}
-                    className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                    className={claseAccion('eliminar')}
                 >
                     <Trash2 className="h-4 w-4" />
                 </button>

@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 export default function UnidadesMedida() {
     const toast = useToast();
@@ -113,6 +114,7 @@ export default function UnidadesMedida() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
@@ -120,14 +122,14 @@ export default function UnidadesMedida() {
                     <button
                         aria-label="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -140,7 +142,6 @@ export default function UnidadesMedida() {
         <Layout>
             <PageHeader
                 title="Unidades de medida"
-                description="Administra las unidades de medida de tus productos"
                 actions={<CreateButton onClick={openCreate}>Crear unidad</CreateButton>}
             />
 
@@ -168,9 +169,6 @@ export default function UnidadesMedida() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar unidad' : 'Crear unidad'}
-                description={
-                    editing ? `Modifica "${editing.nombre}"` : 'Agrega una nueva unidad de medida'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -229,7 +227,7 @@ export default function UnidadesMedida() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar unidad"
-                description={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>

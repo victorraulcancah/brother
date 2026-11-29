@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = { nombre: '', codigo: '', tipo: 'principal', direccion: '', activo: true };
 
@@ -224,14 +225,14 @@ export default function Almacenes() {
             key: 'actions',
             label: 'Acciones',
             // Tres botones no entran en los 120px por defecto.
-            width: '150px',
+            width: '144px',
             actions: (row) => (
                 <>
                     <button
                         aria-label="Editar"
                         title="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
@@ -242,11 +243,7 @@ export default function Almacenes() {
                         title={row.activo ? 'Desactivar' : 'Activar'}
                         disabled={toggling === row.id}
                         onClick={() => toggleActivo(row)}
-                        className={
-                            row.activo
-                                ? 'rounded-md p-1.5 text-amber-600 transition hover:bg-amber-50 hover:text-amber-700 disabled:opacity-40'
-                                : 'rounded-md p-1.5 text-green-600 transition hover:bg-green-50 hover:text-green-700 disabled:opacity-40'
-                        }
+                        className={claseAccion(row.activo ? 'anular' : 'confirmar')}
                     >
                         {row.activo ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
                     </button>
@@ -254,7 +251,7 @@ export default function Almacenes() {
                         aria-label="Eliminar"
                         title="Eliminar"
                         onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -267,7 +264,6 @@ export default function Almacenes() {
         <Layout>
             <PageHeader
                 title="Almacenes"
-                description="Administra los almacenes o puntos de venta de tu negocio"
                 actions={<CreateButton onClick={openCreate}>Crear almacén</CreateButton>}
             />
 
@@ -293,9 +289,6 @@ export default function Almacenes() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar almacén' : 'Crear almacén'}
-                description={
-                    editing ? `Modifica "${editing.nombre}"` : 'Agrega un nuevo almacén'
-                }
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -373,7 +366,7 @@ export default function Almacenes() {
                 open={Boolean(deleteTarget)}
                 onClose={cerrarEliminar}
                 title={bloqueo ? 'No se puede eliminar' : 'Eliminar almacén'}
-                description={
+                mensaje={
                     bloqueo
                         ? `"${deleteTarget?.nombre}" ya tiene historial en el sistema.`
                         : `¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`

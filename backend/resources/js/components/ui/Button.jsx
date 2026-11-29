@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 const variants = {
     primary:
-        'bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500 disabled:hover:bg-primary-600',
+        'sys-gradient text-white hover:brightness-95 focus-visible:ring-primary-500 disabled:hover:brightness-100',
     secondary:
         'bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus-visible:ring-primary-500',
     danger:

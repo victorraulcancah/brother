@@ -146,7 +146,6 @@ export default function Utilidades() {
         <Layout>
             <PageHeader
                 title="Utilidades"
-                description="Estado de resultados: ventas − costo − gastos operativos (solo soles, sin IGV)"
                 actions={
                     <>
                         {loading && data && <Spinner size="sm" className="text-primary-600" />}

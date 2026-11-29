@@ -191,7 +191,7 @@ export default function MiCaja() {
 
     return (
         <Layout>
-            <PageHeader title="Mi Caja" description="Abre tu caja, registra ingresos y gastos, y ciérrala con arqueo" />
+            <PageHeader title="Mi Caja" />
 
             {!caja ? (
                 <Alert variant="warning">
@@ -266,13 +266,13 @@ export default function MiCaja() {
             )}
 
             {/* Modal abrir */}
-            <Modal open={abrirOpen} onClose={() => setAbrirOpen(false)} title="Abrir caja" description="Ingresa el monto en efectivo con el que inicias." size="sm"
+            <Modal open={abrirOpen} onClose={() => setAbrirOpen(false)} title="Abrir caja" size="sm"
                 footer={<><Button variant="secondary" onClick={() => setAbrirOpen(false)}>Cancelar</Button><Button loading={saving} onClick={abrir}>Abrir caja</Button></>}>
                 <Input label="Monto inicial (S/)" type="number" min="0" step="0.01" placeholder="0.00" value={montoInicial} onChange={(e) => setMontoInicial(e.target.value)} />
             </Modal>
 
             {/* Modal cerrar */}
-            <Modal open={cerrarOpen} onClose={() => setCerrarOpen(false)} title="Cerrar caja (arqueo)" description="Cuenta el efectivo físico y regístralo." size="sm"
+            <Modal open={cerrarOpen} onClose={() => setCerrarOpen(false)} title="Cerrar caja (arqueo)" size="sm"
                 footer={<><Button variant="secondary" onClick={() => setCerrarOpen(false)}>Cancelar</Button><Button variant="danger" loading={saving} onClick={cerrar}>Cerrar caja</Button></>}>
                 <div className="space-y-3">
                     <div className="flex justify-between rounded-lg bg-gray-50 px-3 py-2 text-sm">

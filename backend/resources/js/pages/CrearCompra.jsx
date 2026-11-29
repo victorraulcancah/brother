@@ -431,12 +431,8 @@ export default function CrearCompra() {
                 <div>
                     <h1 className="text-xl font-bold tracking-tight text-warm-900">
                         {editando ? `Editar Compra ${numeroCompra}` : 'Crear Compra'}
+                        {ordenCodigo ? ` · Orden ${ordenCodigo}` : ''}
                     </h1>
-                    <p className="text-sm text-warm-500">
-                        {ordenCodigo
-                            ? `Generada desde la orden ${ordenCodigo}`
-                            : 'Comprobante del proveedor y registro de pago'}
-                    </p>
                 </div>
             </div>
 
@@ -569,7 +565,7 @@ export default function CrearCompra() {
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                            <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                                 <th className="px-3 py-2.5 text-center">#</th>
                                 <th className="px-3 py-2.5">Código</th>
                                 <th className="px-3 py-2.5">Producto</th>

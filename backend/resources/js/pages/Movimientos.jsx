@@ -130,6 +130,7 @@ export default function Movimientos() {
         {
             key: 'producto',
             label: 'Producto',
+            width: '220px',
             mobileTitle: true,
             getSearchValue: (row) => row.producto?.nombre,
             render: (row) => (
@@ -293,7 +294,6 @@ export default function Movimientos() {
         <Layout>
             <PageHeader
                 title="Kardex"
-                description="Historial de entradas y salidas de inventario por producto"
             />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}

@@ -5,6 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { claseAccion } from '../components/ui/acciones';
 
 export default function Categorias() {
     const toast = useToast();
@@ -154,6 +155,7 @@ export default function Categorias() {
         },
         {
             type: 'actions',
+            width: '104px',
             key: 'actions',
             label: 'Acciones',
             actions: (row) => (
@@ -161,14 +163,14 @@ export default function Categorias() {
                     <button
                         aria-label="Editar"
                         onClick={() => openEdit(row)}
-                        className="rounded-md p-1.5 text-primary-600 transition hover:bg-primary-50 hover:text-primary-700"
+                        className={claseAccion('editar')}
                     >
                         <Edit className="h-4 w-4" />
                     </button>
                     <button
                         aria-label="Eliminar"
                         onClick={() => setDeleteTarget(row)}
-                        className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                        className={claseAccion('eliminar')}
                     >
                         <Trash2 className="h-4 w-4" />
                     </button>
@@ -181,7 +183,6 @@ export default function Categorias() {
         <Layout>
             <PageHeader
                 title="Categorías"
-                description="Organiza tus productos por categorías y sub-categorías"
                 actions={<CreateButton onClick={openCreate}>Crear categoría</CreateButton>}
             />
 
@@ -220,7 +221,6 @@ export default function Categorias() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editing ? 'Editar categoría' : 'Crear categoría'}
-                description={editing ? `Modifica "${editing.nombre}"` : 'Agrega una nueva categoría'}
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
@@ -275,7 +275,7 @@ export default function Categorias() {
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}
                 title="Eliminar categoría"
-                description={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
+                mensaje={`¿Seguro que deseas eliminar "${deleteTarget?.nombre}"?`}
                 size="sm"
                 footer={
                     <>

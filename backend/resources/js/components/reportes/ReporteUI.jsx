@@ -540,7 +540,7 @@ export function ReportTable({
             >
                 <table className="w-full min-w-[720px] text-sm">
                     <thead className="sticky top-0 z-10">
-                        <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                        <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
                             {columns.map((c) => {
                                 const ordenable = c.sortable !== false;
                                 const activo = sort?.key === c.key;

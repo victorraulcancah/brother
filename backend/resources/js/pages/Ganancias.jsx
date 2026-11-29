@@ -104,7 +104,6 @@ export default function Ganancias() {
         <Layout>
             <PageHeader
                 title="Ganancias"
-                description="Cuánto ganas en lo que vendes: precio de venta − costo del producto (sin gastos, solo soles, sin IGV)"
                 actions={
                     <Button variant="secondary" onClick={exportCsv} disabled={!filas.length}>
                         <Download className="h-4 w-4" /> Exportar CSV
