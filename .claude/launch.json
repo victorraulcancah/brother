@@ -6,6 +6,12 @@
       "runtimeExecutable": "php",
       "runtimeArgs": ["backend/artisan", "serve", "--port=8000"],
       "port": 8000
+    },
+    {
+      "name": "prueba-productos",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-d", "extension=pdo_sqlite", "-d", "extension=sqlite3", "-S", "127.0.0.1:8123", "-t", "backend/public", "C:/Users/vctr/AppData/Local/Temp/claude/d904e804e1c90a82/06842bc4-2034-4903-a94e-2a489dbeec41/scratchpad/router_prueba.php"],
+      "port": 8123
     }
   ]
 }

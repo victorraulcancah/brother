@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, BadgeCheck, Edit, Lock, Plus, Printer, Scale, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BadgeCheck, Edit, Lock, Printer, Scale, Trash2 } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
+import FormularioDocumento, { Observaciones } from '../components/productos/FormularioDocumento';
+import TablaLineas from '../components/productos/TablaLineas';
+import { sumarLineas } from '../components/productos/lineas';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Seccion, Select, Tabs } from '../components/ui';
 import { claseAccion } from '../components/ui/acciones';
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -16,7 +20,6 @@ const money = (n) =>
 
 const emptyForm = { almacen_id: '', proveedor_id: '', tipo: 'entrada', motivo: '', observaciones: '' };
 const emptyMotivoForm = { nombre: '', tipo: 'entrada', activo: true };
-const emptyDetalle = { producto_id: '', producto_presentacion_id: '', cantidad: '' };
 
 const estadoInfo = {
     pendiente: { label: 'Pendiente', variant: 'amber' },
@@ -43,10 +46,12 @@ export default function Ajustes() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    /** El alta ocupa la pantalla; editar, que no toca los productos, va en un modal. */
+    const [creando, setCreando] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState(emptyForm);
-    const [detalles, setDetalles] = useState([{ ...emptyDetalle }]);
+    const [detalles, setDetalles] = useState([]);
     const [formErrors, setFormErrors] = useState({});
     const [saving, setSaving] = useState(false);
 
@@ -145,27 +150,16 @@ export default function Ajustes() {
     }, [existencias, form.almacen_id]);
 
     /**
-     * Solo los productos que existen en el almacén elegido. En una salida además
-     * se exige stock disponible: no se puede restar de lo que no hay.
+     * En una entrada vale cualquier producto del catálogo, aunque nunca haya
+     * estado en el almacén: justamente se está cargando por primera vez. En una
+     * salida se exige stock: no se puede restar de lo que no hay.
      */
-    /** Productos presentes en el almacén elegido. */
-    const productosOptions = useMemo(() => {
+    const productosDisponibles = useMemo(() => {
         if (!stockDelAlmacen) return [];
 
-        return productos
-            .filter((p) => {
-                // En una entrada vale cualquier producto del catálogo, aunque
-                // nunca haya estado en este almacén: justamente se está
-                // cargando por primera vez. En una salida sí se exige stock.
-                if (form.tipo !== 'salida') return p.activo !== false;
-
-                return (stockDelAlmacen[String(p.id)] ?? 0) > 0;
-            })
-            .map((p) => ({
-                value: String(p.id),
-                label: p.nombre,
-                keywords: `${p.codigo ?? ''} ${p.codigo_barras ?? ''}`,
-            }));
+        return productos.filter((p) =>
+            form.tipo === 'salida' ? (stockDelAlmacen[String(p.id)] ?? 0) > 0 : p.activo !== false,
+        );
     }, [productos, stockDelAlmacen, form.tipo]);
 
     const productoDe = (productoId) =>
@@ -211,16 +205,19 @@ export default function Ajustes() {
     const setDetalle = (index, patch) => {
         setDetalles((prev) => prev.map((d, i) => (i === index ? { ...d, ...patch } : d)));
     };
-    const addDetalle = () => setDetalles((prev) => [...prev, { ...emptyDetalle }]);
-    const removeDetalle = (index) =>
-        setDetalles((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
+    const quitarDetalle = (index) => setDetalles((prev) => prev.filter((_, i) => i !== index));
+    const agregarLineas = (elegidas) => {
+        setDetalles((prev) => sumarLineas(prev, elegidas));
+        setFormErrors((prev) => ({ ...prev, detalles: undefined }));
+    };
 
     const openCreate = () => {
         setEditing(null);
         setForm(emptyForm);
-        setDetalles([{ ...emptyDetalle }]);
+        setDetalles([]);
         setFormErrors({});
-        setModalOpen(true);
+        setCreando(true);
+        window.scrollTo(0, 0);
     };
 
     const openEdit = (ajuste) => {
@@ -237,7 +234,7 @@ export default function Ajustes() {
     };
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
+        e?.preventDefault();
         setSaving(true);
         setFormErrors({});
 
@@ -288,6 +285,7 @@ export default function Ajustes() {
                 toast.success('Ajuste creado y stock actualizado.');
             }
             setModalOpen(false);
+            setCreando(false);
             await load();
         } catch (err) {
             if (err.response?.status === 422) {
@@ -620,6 +618,115 @@ export default function Ajustes() {
 
     return (
         <Layout>
+            {creando ? (
+                <FormularioDocumento
+                    titulo="Nuevo ajuste"
+                    cantidad={detalles.length}
+                    onVolver={() => setCreando(false)}
+                    onGuardar={handleSubmit}
+                    guardando={saving}
+                    textoGuardar="Crear ajuste"
+                    productos={
+                        <>
+                            {!form.almacen_id ? (
+                                <Alert variant="info">Elige un almacén para ver sus productos disponibles.</Alert>
+                            ) : productosDisponibles.length === 0 ? (
+                                <Alert variant="warning">
+                                    {form.tipo === 'salida'
+                                        ? 'Este almacén no tiene productos con stock para restar.'
+                                        : 'No hay productos activos en el catálogo.'}
+                                </Alert>
+                            ) : (
+                                <AgregarProductoPanel
+                                    key={`${form.almacen_id}-${form.tipo}`}
+                                    productos={productosDisponibles}
+                                    stock={stockDelAlmacen}
+                                    lineas={detalles}
+                                    onAgregar={agregarLineas}
+                                />
+                            )}
+                            <TablaLineas
+                                items={detalles}
+                                productoDe={productoDe}
+                                onUnidad={(i, producto_presentacion_id) => setDetalle(i, { producto_presentacion_id })}
+                                onCantidad={(i, cantidad) => setDetalle(i, { cantidad })}
+                                disponible={(d) => unidadDe(d)?.disponible}
+                                // En una salida no se puede pedir más de lo que hay.
+                                errorDe={(d) => {
+                                    const op = unidadDe(d);
+                                    return form.tipo === 'salida' && op && Number(d.cantidad) > op.disponible
+                                        ? 'Supera el stock'
+                                        : undefined;
+                                }}
+                                onQuitar={quitarDetalle}
+                            />
+                            {formErrors.detalles && <p className="text-xs text-red-600">{formErrors.detalles}</p>}
+                        </>
+                    }
+                >
+                    <Seccion title="Ajuste">
+                        <div className="flex flex-col gap-3">
+                            <Select
+                                label="Almacén"
+                                name="almacen_id"
+                                value={form.almacen_id}
+                                // Cambiar de almacén invalida los productos ya elegidos.
+                                onChange={(e) => {
+                                    setForm((prev) => ({ ...prev, almacen_id: e.target.value }));
+                                    setDetalles([]);
+                                }}
+                                options={[
+                                    { value: '', label: 'Seleccione un almacén' },
+                                    ...opcionesAlmacen(almacenes, form.almacen_id),
+                                ]}
+                                error={formErrors.almacen_id}
+                            />
+                            <Select
+                                label="Tipo"
+                                name="tipo"
+                                value={form.tipo}
+                                // El tipo cambia qué productos y motivos aplican.
+                                onChange={(e) => {
+                                    setForm((prev) => ({ ...prev, tipo: e.target.value, motivo: '' }));
+                                    setDetalles([]);
+                                }}
+                                options={[
+                                    { value: 'entrada', label: 'Entrada (suma stock)' },
+                                    { value: 'salida', label: 'Salida (resta stock)' },
+                                ]}
+                                error={formErrors.tipo}
+                            />
+                            <Select
+                                label="Motivo"
+                                name="motivo"
+                                value={form.motivo}
+                                onChange={(e) => {
+                                    setForm((prev) => ({ ...prev, motivo: e.target.value }));
+                                    if (formErrors.motivo) {
+                                        setFormErrors((prev) => ({ ...prev, motivo: undefined }));
+                                    }
+                                }}
+                                options={[{ value: '', label: 'Seleccione un motivo' }, ...motivosOptions]}
+                                error={formErrors.motivo}
+                            />
+                            <SearchSelect
+                                label="Proveedor (opcional)"
+                                value={form.proveedor_id}
+                                onChange={(v) => setForm((prev) => ({ ...prev, proveedor_id: v }))}
+                                options={proveedores.map((p) => ({ value: String(p.id), label: p.nombre }))}
+                                placeholder="Sin proveedor"
+                                emptyText="Sin coincidencias"
+                            />
+                            <Observaciones
+                                value={form.observaciones}
+                                onChange={(v) => setForm((prev) => ({ ...prev, observaciones: v }))}
+                                placeholder="Opcional"
+                            />
+                        </div>
+                    </Seccion>
+                </FormularioDocumento>
+            ) : (
+            <>
             <PageHeader
                 title="Ajustes"
                 actions={
@@ -697,236 +804,37 @@ export default function Ajustes() {
                 </>
             )}
 
-            {/* Modal crear/editar ajuste */}
+            </>
+            )}
+
+            {/* Modal editar ajuste */}
             <Modal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
-                title={editing ? 'Editar ajuste' : 'Nuevo ajuste'}
-                size={editing ? 'md' : '2xl'}
+                title="Editar ajuste"
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>
                             Cancelar
                         </Button>
                         <Button type="submit" form="ajuste-form" loading={saving}>
-                            {editing ? 'Guardar cambios' : 'Crear ajuste'}
+                            Guardar cambios
                         </Button>
                     </>
                 }
             >
                 <form id="ajuste-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
-                    {editing ? (
-                        <Select
-                            label="Estado"
-                            name="estado"
-                            value={form.estado}
-                            onChange={(e) => setForm((prev) => ({ ...prev, estado: e.target.value }))}
-                            options={Object.entries(estadoInfo).map(([value, info]) => ({
-                                value,
-                                label: info.label,
-                            }))}
-                            error={formErrors.estado}
-                        />
-                    ) : (
-                        <>
-                            <Select
-                                label="Almacén"
-                                name="almacen_id"
-                                value={form.almacen_id}
-                                // Cambiar de almacén invalida los productos ya elegidos.
-                                onChange={(e) => {
-                                    setForm((prev) => ({ ...prev, almacen_id: e.target.value }));
-                                    setDetalles([{ ...emptyDetalle }]);
-                                }}
-                                options={[
-                                    { value: '', label: 'Seleccione un almacén' },
-                                    ...opcionesAlmacen(almacenes, form.almacen_id),
-                                ]}
-                                error={formErrors.almacen_id}
-                            />
-                            <SearchSelect
-                                label="Proveedor (opcional)"
-                                value={form.proveedor_id}
-                                onChange={(v) => setForm((prev) => ({ ...prev, proveedor_id: v }))}
-                                options={proveedores.map((p) => ({ value: String(p.id), label: p.nombre }))}
-                                placeholder="Sin proveedor"
-                                emptyText="Sin coincidencias"
-                            />
-                            <Select
-                                label="Tipo"
-                                name="tipo"
-                                value={form.tipo}
-                                // El tipo cambia qué productos y motivos aplican.
-                                onChange={(e) => {
-                                    setForm((prev) => ({ ...prev, tipo: e.target.value, motivo: '' }));
-                                    setDetalles([{ ...emptyDetalle }]);
-                                }}
-                                options={[
-                                    { value: 'entrada', label: 'Entrada' },
-                                    { value: 'salida', label: 'Salida' },
-                                ]}
-                                error={formErrors.tipo}
-                            />
-                            <Select
-                                label="Motivo"
-                                name="motivo"
-                                value={form.motivo}
-                                onChange={(e) => {
-                                    setForm((prev) => ({ ...prev, motivo: e.target.value }));
-                                    if (formErrors.motivo) {
-                                        setFormErrors((prev) => ({ ...prev, motivo: undefined }));
-                                    }
-                                }}
-                                options={[{ value: '', label: 'Seleccione un motivo' }, ...motivosOptions]}
-                                error={formErrors.motivo}
-                            />
-
-                            <div>
-                                <div className="mb-2 flex items-center justify-between">
-                                    <span className="text-sm font-medium text-gray-700">
-                                        Productos ({form.tipo === 'salida' ? 'a restar' : 'a sumar'})
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={addDetalle}
-                                        disabled={!form.almacen_id}
-                                    >
-                                        <Plus className="h-4 w-4" />
-                                        Agregar línea
-                                    </Button>
-                                </div>
-
-                                {!form.almacen_id ? (
-                                    <Alert variant="info">
-                                        Elige un almacén para ver sus productos disponibles.
-                                    </Alert>
-                                ) : productosOptions.length === 0 ? (
-                                    <Alert variant="warning">
-                                        {form.tipo === 'salida'
-                                            ? 'Este almacén no tiene productos con stock para restar.'
-                                            : 'Este almacén no tiene productos registrados.'}
-                                    </Alert>
-                                ) : (
-                                    <div className="overflow-x-auto rounded-lg border border-edge">
-                                        <table className="w-full min-w-[760px] text-sm">
-                                            <thead>
-                                                <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                                    <th className="px-3 py-2.5">Producto</th>
-                                                    <th className="w-48 px-3 py-2.5">Unidad derivada</th>
-                                                    <th className="w-32 px-3 py-2.5 text-right">Disponible</th>
-                                                    <th className="w-28 px-3 py-2.5 text-right">Cantidad</th>
-                                                    <th className="w-14 px-3 py-2.5" />
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-gray-100">
-                                                {detalles.map((d, index) => {
-                                                    const unidades = unidadesDe(d.producto_id);
-                                                    const op = unidadDe(d);
-                                                    // En una salida no se puede pedir más de lo que hay.
-                                                    const excede =
-                                                        form.tipo === 'salida' &&
-                                                        op &&
-                                                        Number(d.cantidad) > op.disponible;
-
-                                                    return (
-                                                        <tr key={index}>
-                                                            <td className="px-3 py-2">
-                                                                <SearchSelect
-                                                                    value={d.producto_id}
-                                                                    onChange={(v) => {
-                                                                        // Si solo hay una unidad, se elige sola.
-                                                                        const us = unidadesDe(v);
-                                                                        setDetalle(index, {
-                                                                            producto_id: v,
-                                                                            producto_presentacion_id:
-                                                                                us.length === 1 ? us[0].value : '',
-                                                                        });
-                                                                        if (formErrors.detalles) {
-                                                                            setFormErrors((prev) => ({
-                                                                                ...prev,
-                                                                                detalles: undefined,
-                                                                            }));
-                                                                        }
-                                                                    }}
-                                                                    options={productosOptions}
-                                                                    placeholder="Buscar producto…"
-                                                                    emptyText="Sin coincidencias"
-                                                                />
-                                                            </td>
-                                                            <td className="px-3 py-2">
-                                                                <Select
-                                                                    value={d.producto_presentacion_id}
-                                                                    disabled={!d.producto_id}
-                                                                    onChange={(e) =>
-                                                                        setDetalle(index, {
-                                                                            producto_presentacion_id: e.target.value,
-                                                                        })
-                                                                    }
-                                                                    aria-label="Unidad derivada"
-                                                                    options={[
-                                                                        {
-                                                                            value: '',
-                                                                            label: d.producto_id ? 'Unidad…' : '—',
-                                                                        },
-                                                                        ...unidades,
-                                                                    ]}
-                                                                />
-                                                            </td>
-                                                            <td className="px-3 py-2 text-right">
-                                                                {op ? (
-                                                                    <div className="leading-tight">
-                                                                        <div className="font-semibold text-warm-900">
-                                                                            {num(op.disponible)} {op.unidad}
-                                                                        </div>
-                                                                        <div className="text-xs text-warm-500">
-                                                                            {num(op.stockBase)} {op.abrev}
-                                                                        </div>
-                                                                    </div>
-                                                                ) : (
-                                                                    <span className="text-warm-500">—</span>
-                                                                )}
-                                                            </td>
-                                                            <td className="px-3 py-2">
-                                                                <Input
-                                                                    type="number"
-                                                                    min="0"
-                                                                    step="any"
-                                                                    placeholder="0"
-                                                                    value={d.cantidad}
-                                                                    onChange={(e) =>
-                                                                        setDetalle(index, { cantidad: e.target.value })
-                                                                    }
-                                                                    error={excede ? 'Supera el stock' : undefined}
-                                                                    className="text-right"
-                                                                />
-                                                            </td>
-                                                            <td className="px-3 py-2 text-center">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => removeDetalle(index)}
-                                                                    disabled={detalles.length === 1}
-                                                                    aria-label="Quitar"
-                                                                    className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50 disabled:opacity-40"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )}
-
-                                {formErrors.detalles && (
-                                    <p className="mt-1 text-xs text-red-600">{formErrors.detalles}</p>
-                                )}
-                            </div>
-                        </>
-                    )}
+                    <Select
+                        label="Estado"
+                        name="estado"
+                        value={form.estado}
+                        onChange={(e) => setForm((prev) => ({ ...prev, estado: e.target.value }))}
+                        options={Object.entries(estadoInfo).map(([value, info]) => ({
+                            value,
+                            label: info.label,
+                        }))}
+                        error={formErrors.estado}
+                    />
                     <Input
                         label="Observaciones"
                         name="observaciones"

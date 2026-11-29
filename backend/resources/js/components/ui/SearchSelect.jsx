@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, ListFilter, Search, X } from 'lucide-react';
 import { cn } from './cn';
 
 /** Minúsculas y sin tildes, para que "nunez" encuentre "Nuñez". */
@@ -34,7 +34,7 @@ function Coincidencia({ texto, busqueda, activo }) {
  * Select con buscador integrado: se escribe para filtrar la lista.
  *
  * Props principales:
- *   options   — [{ value, label, keywords?, disabled? }]
+ *   options   — [{ value, label, detalle?, keywords?, disabled? }]
  *   value     — value de la opción elegida ('' si ninguna)
  *   onChange  — (value, option) => void
  */
@@ -51,6 +51,8 @@ const SearchSelect = function SearchSelect({
     /** Si se pasa, aparece una lupa que entrega lo escrito (p.ej. para abrir un buscador avanzado). */
     onSearch,
     searchTitle = 'Búsqueda avanzada',
+    /** Fondo ámbar: para el buscador que se usa todo el tiempo, que se encuentre de un vistazo. */
+    destacado = false,
     className,
     id: idProp,
 }) {
@@ -246,8 +248,20 @@ const SearchSelect = function SearchSelect({
                                       opcion.disabled && 'cursor-not-allowed opacity-40',
                                   )}
                               >
-                                  <span className="truncate">
-                                      <Coincidencia texto={opcion.label} busqueda={busqueda} activo={esActiva} />
+                                  <span className="min-w-0">
+                                      <span className="block truncate">
+                                          <Coincidencia texto={opcion.label} busqueda={busqueda} activo={esActiva} />
+                                      </span>
+                                      {opcion.detalle && (
+                                          <span
+                                              className={cn(
+                                                  'block truncate text-[11px]',
+                                                  esActiva ? 'text-white/80' : 'text-warm-500',
+                                              )}
+                                          >
+                                              {opcion.detalle}
+                                          </span>
+                                      )}
                                   </span>
                                   {esElegida && <Check className="h-4 w-4 shrink-0" />}
                               </div>
@@ -267,6 +281,9 @@ const SearchSelect = function SearchSelect({
             )}
 
             <div ref={anchorRef} className="relative">
+                {destacado && (
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-600" />
+                )}
                 <input
                     id={id}
                     ref={inputRef}
@@ -291,12 +308,18 @@ const SearchSelect = function SearchSelect({
                         onSearch ? 'pr-[5.25rem]' : 'pr-14',
                         'placeholder:text-gray-400 focus:cursor-text focus:ring-2 focus:ring-inset focus:ring-primary-600',
                         'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500',
+                        destacado && 'bg-amber-50 pl-9 ring-amber-300 focus:ring-amber-500',
                         error && 'ring-red-500 focus:ring-red-500',
                         className,
                     )}
                 />
 
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
+                <div
+                    className={cn(
+                        'pointer-events-none absolute inset-y-0 right-0 flex items-center gap-1',
+                        destacado ? 'pr-1' : 'pr-2',
+                    )}
+                >
                     {onSearch && !disabled && (
                         <button
                             type="button"
@@ -309,9 +332,14 @@ const SearchSelect = function SearchSelect({
                                 cerrar();
                                 onSearch(q);
                             }}
-                            className="pointer-events-auto rounded p-1 text-primary-600 transition hover:bg-primary-50"
+                            className={cn(
+                                'pointer-events-auto cursor-pointer transition',
+                                destacado
+                                    ? 'sys-gradient order-last grid h-7 w-7 place-items-center rounded-md text-white hover:brightness-95'
+                                    : 'rounded p-1 text-primary-600 hover:bg-primary-50',
+                            )}
                         >
-                            <Search className="h-4 w-4" />
+                            {destacado ? <ListFilter className="h-4 w-4" /> : <Search className="h-4 w-4" />}
                         </button>
                     )}
                     {clearable && seleccionada && !disabled && (
@@ -326,12 +354,14 @@ const SearchSelect = function SearchSelect({
                             <X className="h-3.5 w-3.5" />
                         </button>
                     )}
-                    <ChevronDown
-                        className={cn(
-                            'h-4 w-4 text-gray-400 transition-transform',
-                            abierto && 'rotate-180 text-primary-600',
-                        )}
-                    />
+                    {!destacado && (
+                        <ChevronDown
+                            className={cn(
+                                'h-4 w-4 text-gray-400 transition-transform',
+                                abierto && 'rotate-180 text-primary-600',
+                            )}
+                        />
+                    )}
                 </div>
             </div>
 

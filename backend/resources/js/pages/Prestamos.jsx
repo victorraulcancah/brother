@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Edit, HandCoins, Handshake, Plus, Printer, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, Edit, HandCoins, Handshake, Printer, Trash2, Undo2 } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
@@ -7,8 +7,11 @@ import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ActionsMenu from '../components/ActionsMenu';
-import ProductoPickerModal from '../components/ProductoPickerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
+import FormularioDocumento, { Observaciones } from '../components/productos/FormularioDocumento';
+import TablaLineas from '../components/productos/TablaLineas';
+import { sumarLineas } from '../components/productos/lineas';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs } from '../components/ui';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -22,8 +25,6 @@ const emptyForm = {
     fecha_devolucion_esperada: '',
     observaciones: '',
 };
-
-const panelVacio = { producto_id: '', producto_presentacion_id: '', cantidad: '1' };
 
 const estadoInfo = {
     prestado: { label: 'Prestado', variant: 'blue' },
@@ -47,14 +48,14 @@ export default function Prestamos() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    /** El alta ocupa la pantalla; editar, que no toca los productos, va en un modal. */
+    const [creando, setCreando] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState(emptyForm);
-    const [panel, setPanel] = useState({ ...panelVacio });
     const [items, setItems] = useState([]);
     const [formErrors, setFormErrors] = useState({});
     const [saving, setSaving] = useState(false);
-    const [picker, setPicker] = useState({ open: false, query: '' });
 
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [pdfTarget, setPdfTarget] = useState(null);
@@ -121,11 +122,6 @@ export default function Prestamos() {
         [productos, stockAlmacen, esPrestado],
     );
 
-    const productosOptions = useMemo(
-        () => productosDisponibles.map((p) => ({ value: String(p.id), label: p.nombre, keywords: `${p.codigo ?? ''} ${p.codigo_barras ?? ''}` })),
-        [productosDisponibles],
-    );
-
     /** Unidades del producto; con "presté" incluye el disponible convertido. */
     const unidadesDe = useCallback(
         (productoId) => {
@@ -149,44 +145,18 @@ export default function Prestamos() {
         if (formErrors[name]) setFormErrors((prev) => ({ ...prev, [name]: undefined }));
     };
 
-    // ── Panel de alta de artículos ──
-    const elegirProducto = (productoId) => {
-        const us = unidadesDe(productoId);
-        setPanel({ producto_id: productoId, producto_presentacion_id: us.length === 1 ? us[0].value : '', cantidad: '1' });
-    };
-
-    const agregarProducto = () => {
-        if (!form.almacen_id) return toast.error('Elige primero el almacén.');
-        if (!panel.producto_id) return toast.error('Busca y elige un producto.');
-        if (!panel.producto_presentacion_id) return toast.error('Elige la unidad.');
-        const cant = Number(panel.cantidad) || 0;
-        if (cant <= 0) return toast.error('La cantidad debe ser mayor a 0.');
-        if (esPrestado) {
-            const disp = disponibleDe(panel.producto_id, panel.producto_presentacion_id);
-            if (cant > disp) return toast.error(`Solo hay ${num(disp)} disponibles en el almacén.`);
+    const agregarLineas = (elegidas, origen) => {
+        // Solo limita cuando la tienda presta: lo recibido no depende del stock.
+        if (esPrestado && origen === 'panel') {
+            const [{ producto, presentacion, cantidad }] = elegidas;
+            const disp = disponibleDe(producto.id, presentacion.id);
+            if (cantidad > disp) {
+                toast.error(`Solo hay ${num(disp)} disponibles en el almacén.`);
+                return false;
+            }
         }
-        setItems((prev) => {
-            const i = prev.findIndex((it) => it.producto_presentacion_id === panel.producto_presentacion_id);
-            if (i !== -1) return prev.map((it, idx) => (idx === i ? { ...it, cantidad: String((Number(it.cantidad) || 0) + cant) } : it));
-            return [...prev, { producto_id: panel.producto_id, producto_presentacion_id: panel.producto_presentacion_id, cantidad: String(cant) }];
-        });
-        setPanel({ ...panelVacio });
-    };
-
-    const agregarDesdePicker = (seleccionados) => {
-        const utiles = seleccionados.filter((sel) => sel.presentacion && sel.cantidad > 0);
-        if (utiles.length === 0) return;
-        setItems((prev) => {
-            const next = [...prev];
-            utiles.forEach(({ producto, presentacion, cantidad }) => {
-                const i = next.findIndex((it) => it.producto_presentacion_id === String(presentacion.id));
-                if (i !== -1) next[i] = { ...next[i], cantidad: String((Number(next[i].cantidad) || 0) + cantidad) };
-                else next.push({ producto_id: String(producto.id), producto_presentacion_id: String(presentacion.id), cantidad: String(cantidad) });
-            });
-            return next;
-        });
-        toast.success(utiles.length === 1 ? 'Producto agregado.' : `${utiles.length} productos agregados.`);
-        setPanel({ ...panelVacio });
+        setItems((prev) => sumarLineas(prev, elegidas));
+        return true;
     };
 
     const setItem = (i, patch) => setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -196,10 +166,10 @@ export default function Prestamos() {
     const openCreate = () => {
         setEditing(null);
         setForm({ ...emptyForm, tipo: tab, fecha_prestamo: hoy() });
-        setPanel({ ...panelVacio });
         setItems([]);
         setFormErrors({});
-        setModalOpen(true);
+        setCreando(true);
+        window.scrollTo(0, 0);
     };
 
     const openEdit = (p) => {
@@ -223,7 +193,7 @@ export default function Prestamos() {
     const terceroBloqueado = Boolean(editing) && (editing.devoluciones?.length ?? 0) > 0;
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
+        e?.preventDefault();
         setSaving(true);
         setFormErrors({});
 
@@ -268,6 +238,7 @@ export default function Prestamos() {
                 toast.success(esPrestado ? 'Préstamo registrado. Stock descontado del almacén.' : 'Préstamo registrado. Stock ingresado al almacén.');
             }
             setModalOpen(false);
+            setCreando(false);
             await load();
         } catch (err) {
             if (err.response?.status === 422) {
@@ -327,6 +298,35 @@ export default function Prestamos() {
             setSavingDev(false);
         }
     };
+
+    const camposPrestamo = (
+        <>
+            <Select label="Dirección" value={form.tipo} disabled={Boolean(editing)}
+                onChange={(e) => { setField('tipo', e.target.value); setItems([]); }}
+                options={[{ value: 'prestado', label: 'Presté (la tienda presta)' }, { value: 'recibido', label: 'Me prestaron (la tienda recibe)' }]} />
+            <Select label={esPrestado ? 'Sale del almacén' : 'Entra al almacén'} value={form.almacen_id} disabled={Boolean(editing)}
+                onChange={(e) => { setField('almacen_id', e.target.value); setItems([]); }}
+                options={[{ value: '', label: 'Selecciona…' }, ...opcionesAlmacen(almacenes, form.almacen_id)]}
+                error={formErrors.almacen_id} />
+            <Input label="Fecha del préstamo" type="date" value={form.fecha_prestamo} disabled={Boolean(editing)}
+                onChange={(e) => setField('fecha_prestamo', e.target.value)} error={formErrors.fecha_prestamo} />
+            <Input label="Devolución esperada" type="date" value={form.fecha_devolucion_esperada} min={form.fecha_prestamo || undefined}
+                onChange={(e) => setField('fecha_devolucion_esperada', e.target.value)} error={formErrors.fecha_devolucion_esperada} />
+        </>
+    );
+
+    const camposTercero = (
+        <>
+            <div className="sm:col-span-2">
+                <Input label="Nombre / razón social *" placeholder="Ej: Bodega Los Andes" value={form.tercero} disabled={terceroBloqueado}
+                    onChange={(e) => setField('tercero', e.target.value)} error={formErrors.tercero} />
+            </div>
+            <Input label="DNI / RUC" value={form.tercero_documento} maxLength={15} disabled={terceroBloqueado}
+                onChange={(e) => setField('tercero_documento', e.target.value.replace(/\D/g, ''))} error={formErrors.tercero_documento} />
+            <Input label="Teléfono" value={form.tercero_telefono} maxLength={20} disabled={terceroBloqueado}
+                onChange={(e) => setField('tercero_telefono', e.target.value)} error={formErrors.tercero_telefono} />
+        </>
+    );
 
     // ── Columnas ──
     const columns = [
@@ -410,6 +410,70 @@ export default function Prestamos() {
 
     return (
         <Layout>
+            {creando ? (
+                <FormularioDocumento
+                    titulo="Nuevo préstamo"
+                    cantidad={items.length}
+                    onVolver={() => setCreando(false)}
+                    onGuardar={handleSubmit}
+                    guardando={saving}
+                    textoGuardar="Registrar préstamo"
+                    productos={
+                        <>
+                            {!form.almacen_id ? (
+                                <Alert variant="info">
+                                    {esPrestado
+                                        ? 'Elige el almacén para ver sus productos con stock.'
+                                        : 'Elige el almacén al que ingresará la mercadería.'}
+                                </Alert>
+                            ) : (
+                                <AgregarProductoPanel
+                                    key={`${form.tipo}-${form.almacen_id}`}
+                                    productos={productosDisponibles}
+                                    stock={stockAlmacen}
+                                    stockLabel={esPrestado ? 'Disponible' : 'Stock'}
+                                    lineas={items}
+                                    vacio={esPrestado ? 'Sin productos con stock en este almacén' : 'Ningún producto coincide'}
+                                    onAgregar={agregarLineas}
+                                />
+                            )}
+                            <TablaLineas
+                                items={items}
+                                productoDe={productoDe}
+                                onCantidad={(i, cantidad) => setItem(i, { cantidad })}
+                                disponible={
+                                    esPrestado
+                                        ? (it) => disponibleDe(it.producto_id, it.producto_presentacion_id)
+                                        : undefined
+                                }
+                                errorDe={(it) =>
+                                    esPrestado &&
+                                    Number(it.cantidad) > disponibleDe(it.producto_id, it.producto_presentacion_id)
+                                        ? 'Supera el stock'
+                                        : undefined
+                                }
+                                onQuitar={quitarItem}
+                            />
+                            {formErrors.detalles && <p className="text-xs text-red-600">{formErrors.detalles}</p>}
+                        </>
+                    }
+                >
+                    <Seccion title="Préstamo">
+                        <div className="flex flex-col gap-3">
+                            {camposPrestamo}
+                            <Observaciones
+                                value={form.observaciones}
+                                onChange={(v) => setField('observaciones', v)}
+                                placeholder="Opcional"
+                            />
+                        </div>
+                    </Seccion>
+                    <Seccion title={esPrestado ? 'A quién se presta' : 'Quién presta'}>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{camposTercero}</div>
+                    </Seccion>
+                </FormularioDocumento>
+            ) : (
+            <>
             <PageHeader
                 title="Préstamos"
                 actions={<CreateButton onClick={openCreate}>Nuevo préstamo</CreateButton>}
@@ -453,136 +517,30 @@ export default function Prestamos() {
                 }}
             />
 
-            {/* Modal crear / editar */}
+            </>
+            )}
+
+            {/* Modal editar préstamo */}
             <Modal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
-                title={editing ? `Editar préstamo ${editing.documento ?? ''}` : 'Nuevo préstamo'}
+                title={`Editar préstamo ${editing?.documento ?? ''}`}
                 mensaje={
-                    editing
-                        ? terceroBloqueado ? 'Con devoluciones registradas solo se cambia la fecha esperada y las observaciones.' : 'Los artículos no se modifican; para corregirlos elimina y vuelve a registrar.'
-                        : esPrestado ? 'La tienda presta mercadería a un tercero: sale del almacén elegido.' : 'Un tercero presta mercadería a la tienda: entra al almacén elegido.'
+                    terceroBloqueado
+                        ? 'Con devoluciones registradas solo se cambia la fecha esperada y las observaciones.'
+                        : 'Los artículos no se modifican; para corregirlos elimina y vuelve a registrar.'
                 }
-                size={editing ? 'lg' : '3xl'}
+                size="lg"
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancelar</Button>
-                        <Button type="submit" form="prestamo-form" loading={saving}>{editing ? 'Guardar' : 'Registrar préstamo'}</Button>
+                        <Button type="submit" form="prestamo-form" loading={saving}>Guardar</Button>
                     </>
                 }
             >
                 <form id="prestamo-form" onSubmit={handleSubmit} noValidate className="space-y-5">
-                    <section>
-                        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-warm-500">Préstamo</h3>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <Select label="Dirección" value={form.tipo} disabled={Boolean(editing)}
-                                onChange={(e) => { setField('tipo', e.target.value); setItems([]); setPanel({ ...panelVacio }); }}
-                                options={[{ value: 'prestado', label: 'Presté (la tienda presta)' }, { value: 'recibido', label: 'Me prestaron (la tienda recibe)' }]} />
-                            <Select label="Almacén" value={form.almacen_id} disabled={Boolean(editing)}
-                                onChange={(e) => { setField('almacen_id', e.target.value); setItems([]); setPanel({ ...panelVacio }); }}
-                                options={[{ value: '', label: 'Selecciona…' }, ...opcionesAlmacen(almacenes, form.almacen_id)]}
-                                error={formErrors.almacen_id} />
-                            <Input label="Fecha del préstamo" type="date" value={form.fecha_prestamo} disabled={Boolean(editing)}
-                                onChange={(e) => setField('fecha_prestamo', e.target.value)} error={formErrors.fecha_prestamo} />
-                            <Input label="Devolución esperada" type="date" value={form.fecha_devolucion_esperada} min={form.fecha_prestamo || undefined}
-                                onChange={(e) => setField('fecha_devolucion_esperada', e.target.value)} error={formErrors.fecha_devolucion_esperada} />
-                        </div>
-                    </section>
-
-                    <section>
-                        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-warm-500">{esPrestado ? 'A quién se presta' : 'Quién presta'}</h3>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <Input label="Nombre / razón social *" placeholder="Ej: Bodega Los Andes" value={form.tercero} disabled={terceroBloqueado}
-                                onChange={(e) => setField('tercero', e.target.value)} error={formErrors.tercero} className="lg:col-span-2" />
-                            <Input label="DNI / RUC" value={form.tercero_documento} maxLength={15} disabled={terceroBloqueado}
-                                onChange={(e) => setField('tercero_documento', e.target.value.replace(/\D/g, ''))} error={formErrors.tercero_documento} />
-                            <Input label="Teléfono" value={form.tercero_telefono} maxLength={20} disabled={terceroBloqueado}
-                                onChange={(e) => setField('tercero_telefono', e.target.value)} error={formErrors.tercero_telefono} />
-                        </div>
-                    </section>
-
-                    {!editing && (
-                        <section>
-                            <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-warm-500">Artículos</h3>
-                            {!form.almacen_id ? (
-                                <Alert variant="info">{esPrestado ? 'Elige el almacén para ver sus productos con stock.' : 'Elige el almacén al que ingresará la mercadería.'}</Alert>
-                            ) : (
-                                <>
-                                    <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_180px_120px_auto] md:items-end">
-                                        <SearchSelect
-                                            label="Producto"
-                                            value={panel.producto_id}
-                                            onChange={elegirProducto}
-                                            options={productosOptions}
-                                            placeholder={esPrestado ? 'Buscar producto con stock en el almacén…' : 'Buscar producto…'}
-                                            emptyText={esPrestado ? 'Sin productos con stock en este almacén' : 'Sin resultados'}
-                                            searchTitle="Buscador avanzado con filtros"
-                                            onSearch={(q) => setPicker({ open: true, query: q })}
-                                        />
-                                        <Select
-                                            label="Unidad"
-                                            value={panel.producto_presentacion_id}
-                                            disabled={!panel.producto_id}
-                                            onChange={(e) => setPanel((p) => ({ ...p, producto_presentacion_id: e.target.value }))}
-                                            options={[
-                                                { value: '', label: panel.producto_id ? 'Unidad…' : '—' },
-                                                ...unidadesDe(panel.producto_id).map((u) => ({ value: u.value, label: esPrestado ? `${u.label} (disp. ${num(u.disponible)})` : u.label })),
-                                            ]}
-                                        />
-                                        <Input label="Cantidad" type="number" min="0" step="any" value={panel.cantidad}
-                                            onChange={(e) => setPanel((p) => ({ ...p, cantidad: e.target.value }))} className="text-right" />
-                                        <Button type="button" onClick={agregarProducto} className="justify-center">
-                                            <Plus className="h-4 w-4" /> Agregar
-                                        </Button>
-                                    </div>
-
-                                    <div className="mt-3 overflow-x-auto rounded-lg border border-edge">
-                                        <table className="w-full min-w-[560px] text-sm">
-                                            <thead>
-                                                <tr className="sys-gradient text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                                    <th className="px-3 py-2">Producto</th>
-                                                    <th className="w-32 px-3 py-2">Unidad</th>
-                                                    {esPrestado && <th className="w-24 px-3 py-2 text-right">Disp.</th>}
-                                                    <th className="w-28 px-3 py-2 text-right">Cantidad</th>
-                                                    <th className="w-12 px-3 py-2" />
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-gray-100">
-                                                {items.length === 0 && (
-                                                    <tr><td colSpan={esPrestado ? 5 : 4} className="px-3 py-6 text-center text-warm-500">Agrega artículos arriba</td></tr>
-                                                )}
-                                                {items.map((it, i) => {
-                                                    const p = productoDe(it.producto_id);
-                                                    const u = unidadesDe(it.producto_id).find((x) => x.value === it.producto_presentacion_id);
-                                                    const excede = esPrestado && u && Number(it.cantidad) > u.disponible;
-                                                    return (
-                                                        <tr key={i}>
-                                                            <td className="px-3 py-2 font-medium text-warm-900">{p?.nombre ?? '—'}</td>
-                                                            <td className="px-3 py-2 text-warm-500">{u?.label ?? '—'}</td>
-                                                            {esPrestado && <td className="px-3 py-2 text-right text-warm-500">{u ? num(u.disponible) : '—'}</td>}
-                                                            <td className="px-3 py-2">
-                                                                <Input type="number" min="0" step="any" value={it.cantidad}
-                                                                    onChange={(e) => setItem(i, { cantidad: e.target.value })}
-                                                                    error={excede ? 'Supera el stock' : undefined} className="text-right" />
-                                                            </td>
-                                                            <td className="px-3 py-2 text-center">
-                                                                <button type="button" onClick={() => quitarItem(i)} aria-label="Quitar"
-                                                                    className="rounded-md p-1.5 text-red-600 transition hover:bg-red-50">
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    {formErrors.detalles && <p className="mt-1 text-xs text-red-600">{formErrors.detalles}</p>}
-                                </>
-                            )}
-                        </section>
-                    )}
-
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{camposPrestamo}</div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{camposTercero}</div>
                     <Input label="Observaciones" placeholder="Opcional" value={form.observaciones}
                         onChange={(e) => setField('observaciones', e.target.value)} />
                 </form>
@@ -659,17 +617,6 @@ export default function Prestamos() {
             </Modal>
 
             {/* Buscador avanzado (con "presté" solo los productos con stock en el almacén) */}
-            <ProductoPickerModal
-                open={picker.open}
-                onClose={() => setPicker((p) => ({ ...p, open: false }))}
-                onSelect={agregarDesdePicker}
-                initialQuery={picker.query}
-                multiple
-                stockFilter={esPrestado}
-                productos={productosDisponibles}
-                stockPorProducto={esPrestado ? stockAlmacen : undefined}
-                title="Buscar productos"
-            />
                     <PdfViewerModal
                 open={Boolean(pdfTarget)}
                 onClose={() => setPdfTarget(null)}

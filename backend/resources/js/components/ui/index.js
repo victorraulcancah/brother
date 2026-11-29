@@ -11,5 +11,6 @@ export { default as Modal } from './Modal';
 export { default as LineCards } from './LineCards';
 export { default as DetalleSheet } from './DetalleSheet';
 export { default as Tabs } from './Tabs';
+export { default as Seccion } from './Seccion';
 export { Table, THead, TBody, TR, TH, TD, TableEmpty } from './Table';
 export { cn } from './cn';

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Package, PackageSearch, Plus, RotateCcw, Search, X } from 'lucide-react';
-import api, { asList } from '../lib/api';
-import { Button, Modal, SearchSelect, Select, Spinner } from './ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PackageSearch, Plus, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { enPresentacion, money, num, presentacionesDe } from './productos/lineas';
+import { Button, Modal, SearchSelect, Select, cn } from './ui';
 
 /** Minúsculas y sin tildes, para que "nunez" encuentre "Nuñez". */
 const normalize = (texto) =>
@@ -10,12 +10,7 @@ const normalize = (texto) =>
         .replace(/\p{M}/gu, '')
         .toLowerCase();
 
-const money = (n) =>
-    new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
-
-const numero = (n) => new Intl.NumberFormat('es-PE').format(Number(n) || 0);
-
-const filtrosVacios = {
+const FILTROS_VACIOS = {
     texto: '',
     categoria: '',
     subCategoria: '',
@@ -32,6 +27,9 @@ const ESTADO_STOCK_OPTIONS = [
     { value: 'sobre', label: 'Sobre el máximo' },
 ];
 
+const CAMPO =
+    'block w-full rounded-md border-0 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600';
+
 /** Opciones únicas para un filtro, a partir de una relación de los productos. */
 const opcionesDe = (productos, clave) => {
     const mapa = new Map();
@@ -45,72 +43,51 @@ const opcionesDe = (productos, clave) => {
 };
 
 /**
- * Buscador de productos en modal, con filtros por categoría, marca y sub-marca.
- * Compartido entre órdenes de compra, compras, ventas, etc.
+ * Búsqueda avanzada de productos: se marcan varios, cada uno con su unidad y
+ * cantidad, y se agregan todos juntos.
  *
- *   multiple = false → onSelect(producto, presentacion, cantidad)
- *   multiple = true  → onSelect([{ producto, presentacion, cantidad }, …]) al pulsar "Agregar"
- *
- * productos / stockPorProducto son opcionales; si no se pasan, el modal los carga solo.
+ *   onSelect    — ([{ producto, presentacion, cantidad }, …])
+ *   campoPrecio — qué precio de la presentación mostrar (ninguno si falta)
  */
 export default function ProductoPickerModal({
     open,
     onClose,
     onSelect,
     initialQuery = '',
-    multiple = false,
-    /** Muestra los filtros de stock mín./máx. (útil en compras, no en ventas). */
-    stockFilter = false,
-    productos: productosProp,
+    productos = [],
     stockPorProducto = {},
-    title = 'Buscar producto',
+    campoPrecio,
 }) {
-    const [filtros, setFiltros] = useState(filtrosVacios);
+    const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+    /** Plegados al abrir: la lista es a lo que se viene. */
+    const [verFiltros, setVerFiltros] = useState(false);
     /** Unidad elegida por fila: { [productoId]: presentacionId } */
     const [unidades, setUnidades] = useState({});
-    /** Marcados en modo múltiple: { [productoId]: true } */
+    /** Marcados: { [productoId]: true } */
     const [marcados, setMarcados] = useState({});
     /** Cantidad escrita por fila: { [productoId]: '3' } */
     const [cantidades, setCantidades] = useState({});
-    const [productosPropios, setProductosPropios] = useState(null);
-    const [cargando, setCargando] = useState(false);
     const inputRef = useRef(null);
 
-    const productos = productosProp ?? productosPropios ?? [];
-    const debeCargar = !productosProp && productosPropios === null;
-
-    // Carga propia solo si el padre no entregó el catálogo.
+    // Cada apertura arranca con el texto que traiga el panel y el foco en el buscador.
     useEffect(() => {
-        if (!open || !debeCargar) return;
-        let vivo = true;
-        setCargando(true);
-        api.get('/productos', { params: { per_page: 500 } })
-            .then((res) => vivo && setProductosPropios(asList(res)))
-            .catch(() => vivo && setProductosPropios([]))
-            .finally(() => vivo && setCargando(false));
-        return () => {
-            vivo = false;
-        };
-    }, [open, debeCargar]);
-
-    // Cada apertura arranca con el texto que traiga el padre y el foco en el buscador.
-    useEffect(() => {
-        if (!open) return;
-        setFiltros({ ...filtrosVacios, texto: initialQuery });
+        if (!open) return undefined;
+        setFiltros({ ...FILTROS_VACIOS, texto: initialQuery });
+        setVerFiltros(false);
         setUnidades({});
         setMarcados({});
         setCantidades({});
-        const t = setTimeout(() => inputRef.current?.focus(), 50);
-        return () => clearTimeout(t);
+        const espera = setTimeout(() => inputRef.current?.focus(), 50);
+        return () => clearTimeout(espera);
     }, [open, initialQuery]);
 
     const setFiltro = (patch) => setFiltros((prev) => ({ ...prev, ...patch }));
 
-    const categoriaOptions = useMemo(() => opcionesDe(productos, 'categoria'), [productos]);
-    const marcaOptions = useMemo(() => opcionesDe(productos, 'marca'), [productos]);
+    const categorias = useMemo(() => opcionesDe(productos, 'categoria'), [productos]);
+    const marcas = useMemo(() => opcionesDe(productos, 'marca'), [productos]);
 
     // Sub-categoría y sub-marca se acotan a lo elegido en su filtro padre.
-    const subCategoriaOptions = useMemo(
+    const subCategorias = useMemo(
         () =>
             opcionesDe(
                 filtros.categoria
@@ -121,7 +98,7 @@ export default function ProductoPickerModal({
         [productos, filtros.categoria],
     );
 
-    const subMarcaOptions = useMemo(
+    const subMarcas = useMemo(
         () =>
             opcionesDe(
                 filtros.marca ? productos.filter((p) => String(p.marca?.id) === filtros.marca) : productos,
@@ -130,20 +107,12 @@ export default function ProductoPickerModal({
         [productos, filtros.marca],
     );
 
-    const presentacionesDe = useCallback(
-        (producto) => (producto?.presentaciones ?? []).filter((pres) => pres.activo !== false),
-        [],
-    );
-
     /** Unidad activa de una fila (la elegida o la primera disponible). */
-    const unidadDe = useCallback(
-        (producto) => {
-            const presentaciones = presentacionesDe(producto);
-            const id = unidades[String(producto.id)] ?? String(presentaciones[0]?.id ?? '');
-            return presentaciones.find((pres) => String(pres.id) === String(id)) ?? null;
-        },
-        [presentacionesDe, unidades],
-    );
+    const unidadDe = (producto) => {
+        const presentaciones = presentacionesDe(producto);
+        const id = unidades[String(producto.id)] ?? String(presentaciones[0]?.id ?? '');
+        return presentaciones.find((p) => String(p.id) === String(id)) ?? null;
+    };
 
     const resultados = useMemo(() => {
         const q = normalize(filtros.texto);
@@ -154,7 +123,7 @@ export default function ProductoPickerModal({
             if (filtros.marca && String(p.marca?.id) !== filtros.marca) return false;
             if (filtros.subMarca && String(p.sub_marca?.id) !== filtros.subMarca) return false;
 
-            if (stockFilter && (filtros.stockEstado || filtros.stockHasta !== '')) {
+            if (filtros.stockEstado || filtros.stockHasta !== '') {
                 const stock = Number(stockPorProducto[String(p.id)] ?? 0);
                 const minimo = Number(p.stock_minimo) || 0;
                 const maximo = Number(p.stock_maximo) || 0;
@@ -171,7 +140,7 @@ export default function ProductoPickerModal({
 
             if (!q) return true;
 
-            const heno = normalize(
+            return normalize(
                 [
                     p.nombre,
                     p.codigo,
@@ -184,30 +153,22 @@ export default function ProductoPickerModal({
                 ]
                     .filter(Boolean)
                     .join(' '),
-            );
-            return heno.includes(q);
+            ).includes(q);
         });
-    }, [productos, filtros, stockFilter, stockPorProducto]);
+    }, [productos, filtros, stockPorProducto]);
 
-    const filtrosActivos = Object.values(filtros).filter(Boolean).length;
+    /** Los del panel plegado: el texto no cuenta, que ya se ve escrito. */
+    const filtrosPuestos = Object.entries(filtros).filter(([clave, valor]) => clave !== 'texto' && valor).length;
 
-    /**
-     * Seleccionados en modo múltiple. Se resuelven contra `productos` (no contra
-     * `resultados`) para que no se pierdan al cambiar los filtros.
-     */
-    const seleccionados = useMemo(
-        () =>
-            Object.keys(marcados)
-                .filter((id) => marcados[id])
-                .map((id) => productos.find((p) => String(p.id) === id))
-                .filter(Boolean)
-                .map((producto) => ({
-                    producto,
-                    presentacion: unidadDe(producto),
-                    cantidad: Number(cantidades[String(producto.id)] ?? 1) || 1,
-                })),
-        [marcados, productos, unidadDe, cantidades],
-    );
+    // Contra `productos` (no `resultados`) para que lo marcado no se pierda al filtrar.
+    const seleccionados = Object.keys(marcados)
+        .map((id) => productos.find((p) => String(p.id) === id))
+        .filter(Boolean)
+        .map((producto) => ({
+            producto,
+            presentacion: unidadDe(producto),
+            cantidad: Number(cantidades[String(producto.id)] ?? 1) || 0,
+        }));
 
     const alternar = (producto) => {
         if (presentacionesDe(producto).length === 0) return;
@@ -220,326 +181,261 @@ export default function ProductoPickerModal({
         });
     };
 
-    const desmarcar = (productoId) =>
-        setMarcados((prev) => {
-            const next = { ...prev };
-            delete next[String(productoId)];
-            return next;
-        });
-
-    const confirmarMultiple = () => {
+    const confirmar = () => {
         const utiles = seleccionados.filter((s) => s.cantidad > 0);
         if (utiles.length === 0) return;
         onSelect?.(utiles);
         onClose?.();
     };
 
-    const elegirUno = (producto) => {
-        onSelect?.(producto, unidadDe(producto), Number(cantidades[String(producto.id)] ?? 1) || 1);
-        onClose?.();
-    };
-
-    /** Escribir una cantidad marca la fila automáticamente. */
-    const setCantidad = (producto, valor) => {
-        setCantidades((prev) => ({ ...prev, [String(producto.id)]: valor }));
-        if (multiple && !marcados[String(producto.id)] && presentacionesDe(producto).length > 0) {
-            setMarcados((prev) => ({ ...prev, [String(producto.id)]: true }));
-        }
-    };
-
-    /** Texto y color del badge de stock según los umbrales del producto. */
-    const stockDe = (producto) => {
-        const cantidad = stockPorProducto[String(producto.id)];
-        if (cantidad == null) return null;
-
-        const valor = Number(cantidad) || 0;
-        const minimo = Number(producto.stock_minimo) || 0;
-        const maximo = Number(producto.stock_maximo) || 0;
-        const abrev = producto.unidad_medida?.abreviatura ?? '';
-
-        let tono = 'bg-green-50 text-green-700';
-        if (valor <= 0) tono = 'bg-red-50 text-red-700';
-        else if (minimo > 0 && valor < minimo) tono = 'bg-amber-50 text-amber-700';
-        else if (maximo > 0 && valor > maximo) tono = 'bg-blue-50 text-blue-700';
-
-        return { texto: `${numero(valor)}${abrev ? ` ${abrev}` : ''}`, tono };
-    };
-
     return (
         <Modal
             open={open}
             onClose={onClose}
-            title={title}
-            size="3xl"
+            title="Buscar producto"
+            size="xl"
             footer={
                 <>
-                    <span className="mr-auto text-xs text-warm-500">
-                        {resultados.length} {resultados.length === 1 ? 'producto' : 'productos'}
-                        {filtrosActivos > 0 && ` · ${filtrosActivos} filtro(s) activo(s)`}
-                    </span>
                     <Button variant="secondary" onClick={onClose}>
                         Cerrar
                     </Button>
-                    {multiple && (
-                        <Button onClick={confirmarMultiple} disabled={seleccionados.length === 0}>
-                            <Plus className="h-4 w-4" />
-                            Agregar{seleccionados.length > 0 ? ` (${seleccionados.length})` : ''}
-                        </Button>
-                    )}
+                    <Button onClick={confirmar} disabled={seleccionados.length === 0}>
+                        <Plus className="h-4 w-4" />
+                        Agregar{seleccionados.length > 0 ? ` (${seleccionados.length})` : ''}
+                    </Button>
                 </>
             }
         >
-            {/* Buscador, filtros y marcados quedan fijos mientras se recorre la lista. */}
-            <div className="sticky -top-4 z-10 -mx-6 space-y-3 bg-white px-6 pb-4 pt-1">
-                {/* Buscador y rango de stock comparten fila: el texto ocupa la mitad. */}
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <div className={stockFilter ? 'col-span-2' : 'col-span-2 lg:col-span-4'}>
-                        <label className="mb-1 block text-xs font-medium text-gray-700">Buscar</label>
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                            <input
-                                ref={inputRef}
-                                type="text"
-                                value={filtros.texto}
-                                onChange={(e) => setFiltro({ texto: e.target.value })}
-                                placeholder="Nombre, código o código de barras…"
-                                className="block w-full rounded-md border-0 py-2 pl-9 pr-3 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600"
-                            />
-                        </div>
+            <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary-600" />
+                        <input
+                            ref={inputRef}
+                            type="text"
+                            value={filtros.texto}
+                            onChange={(e) => setFiltro({ texto: e.target.value })}
+                            placeholder="Nombre, código, marca..."
+                            aria-label="Buscar"
+                            className={cn(CAMPO, 'pl-9 pr-3')}
+                        />
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setVerFiltros((v) => !v)}
+                        aria-label="Filtros"
+                        aria-expanded={verFiltros}
+                        className={cn(
+                            'relative grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-md border transition',
+                            verFiltros || filtrosPuestos > 0
+                                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                                : 'border-gray-300 bg-white text-gray-500 hover:text-gray-800',
+                        )}
+                    >
+                        <SlidersHorizontal className="h-4 w-4" />
+                        {filtrosPuestos > 0 && (
+                            <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary-600 px-1 text-[10px] font-bold text-white">
+                                {filtrosPuestos}
+                            </span>
+                        )}
+                    </button>
+                </div>
 
-                    {stockFilter && (
-                        <>
+                {verFiltros && (
+                    <div className="flex flex-col gap-3 rounded-lg border border-edge bg-gray-50 p-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <SearchSelect
+                                label="Categoría"
+                                value={filtros.categoria}
+                                // Cambiar de categoría invalida la sub-categoría elegida.
+                                onChange={(v) => setFiltro({ categoria: v, subCategoria: '' })}
+                                options={categorias}
+                                placeholder="Todas las categorías"
+                                emptyText="Sin coincidencias"
+                                className="bg-white"
+                            />
+                            <SearchSelect
+                                label="Sub-categoría"
+                                value={filtros.subCategoria}
+                                onChange={(v) => setFiltro({ subCategoria: v })}
+                                options={subCategorias}
+                                placeholder="Todas las sub-categorías"
+                                emptyText="Sin coincidencias"
+                                className="bg-white"
+                            />
+                            <SearchSelect
+                                label="Marca"
+                                value={filtros.marca}
+                                onChange={(v) => setFiltro({ marca: v, subMarca: '' })}
+                                options={marcas}
+                                placeholder="Todas las marcas"
+                                emptyText="Sin coincidencias"
+                                className="bg-white"
+                            />
+                            <SearchSelect
+                                label="Sub-marca"
+                                value={filtros.subMarca}
+                                onChange={(v) => setFiltro({ subMarca: v })}
+                                options={subMarcas}
+                                placeholder="Todas las sub-marcas"
+                                emptyText="Sin coincidencias"
+                                className="bg-white"
+                            />
+                            <SearchSelect
+                                label="Stock"
+                                value={filtros.stockEstado}
+                                onChange={(v) => setFiltro({ stockEstado: v })}
+                                options={ESTADO_STOCK_OPTIONS}
+                                placeholder="Todo el stock"
+                                emptyText="Sin coincidencias"
+                                className="bg-white"
+                            />
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700">Stock</label>
-                                <SearchSelect
-                                    value={filtros.stockEstado}
-                                    onChange={(v) => setFiltro({ stockEstado: v })}
-                                    options={ESTADO_STOCK_OPTIONS}
-                                    placeholder="Todo el stock"
-                                    emptyText="Sin coincidencias"
-                                />
-                            </div>
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700">Stock hasta</label>
+                                <label className="mb-1 block text-sm font-medium text-gray-700">Stock hasta</label>
                                 <input
                                     type="number"
+                                    min="0"
                                     step="any"
                                     value={filtros.stockHasta}
                                     onChange={(e) => setFiltro({ stockHasta: e.target.value })}
                                     placeholder="Ej. 10 (de 10 a 0)"
-                                    className="block w-full rounded-md border-0 px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600"
+                                    className={cn(CAMPO, 'px-3')}
                                 />
                             </div>
-                        </>
+                        </div>
+
+                        {filtrosPuestos > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setFiltros({ ...FILTROS_VACIOS, texto: filtros.texto })}
+                                className="inline-flex cursor-pointer items-center gap-1.5 self-end text-xs font-semibold text-primary-600 transition hover:text-primary-700"
+                            >
+                                <RotateCcw className="h-3.5 w-3.5" /> Limpiar filtros
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                <div className="flex items-center justify-between text-xs">
+                    <span className="text-warm-500">
+                        {resultados.length} {resultados.length === 1 ? 'producto' : 'productos'}
+                    </span>
+                    {seleccionados.length > 0 && (
+                        <span className="font-semibold text-primary-700">
+                            {seleccionados.length} {seleccionados.length === 1 ? 'seleccionado' : 'seleccionados'}
+                        </span>
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <SearchSelect
-                        value={filtros.categoria}
-                        // Cambiar de categoría invalida la sub-categoría elegida.
-                        onChange={(v) => setFiltro({ categoria: v, subCategoria: '' })}
-                        options={categoriaOptions}
-                        placeholder="Todas las categorías"
-                        emptyText="Sin coincidencias"
-                    />
-                    <SearchSelect
-                        value={filtros.subCategoria}
-                        onChange={(v) => setFiltro({ subCategoria: v })}
-                        options={subCategoriaOptions}
-                        placeholder="Todas las sub-categorías"
-                        emptyText="Sin coincidencias"
-                    />
-                    <SearchSelect
-                        value={filtros.marca}
-                        onChange={(v) => setFiltro({ marca: v, subMarca: '' })}
-                        options={marcaOptions}
-                        placeholder="Todas las marcas"
-                        emptyText="Sin coincidencias"
-                    />
-                    <SearchSelect
-                        value={filtros.subMarca}
-                        onChange={(v) => setFiltro({ subMarca: v })}
-                        options={subMarcaOptions}
-                        placeholder="Todas las sub-marcas"
-                        emptyText="Sin coincidencias"
-                    />
-                </div>
+                {resultados.length === 0 ? (
+                    <div className="flex flex-col items-center gap-2 py-14 text-center">
+                        <PackageSearch className="h-8 w-8 text-warm-500" />
+                        <p className="text-sm text-warm-500">Ningún producto coincide con la búsqueda.</p>
+                    </div>
+                ) : (
+                    <div className="flex max-h-[22rem] flex-col gap-2 overflow-y-auto overflow-x-hidden p-0.5">
+                        {resultados.map((producto) => {
+                            const id = String(producto.id);
+                            const presentaciones = presentacionesDe(producto);
+                            const sinUnidades = presentaciones.length === 0;
+                            const presentacion = unidadDe(producto);
+                            const marcado = Boolean(marcados[id]);
+                            const stock = Number(stockPorProducto[id]) || 0;
 
-                {filtrosActivos > 0 && (
-                    <button
-                        type="button"
-                        onClick={() => setFiltros(filtrosVacios)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-600 transition hover:text-primary-700"
-                    >
-                        <RotateCcw className="h-3.5 w-3.5" /> Limpiar filtros
-                    </button>
-                )}
-
-                {/* Resumen de lo marcado: sobrevive a los cambios de filtro */}
-                {multiple && seleccionados.length > 0 && (
-                    <div className="max-h-28 overflow-y-auto rounded-xl bg-primary-50 p-3">
-                        <p className="mb-2 text-sm font-semibold text-primary-700">
-                            Productos seleccionados: {seleccionados.length}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {seleccionados.map(({ producto, presentacion, cantidad }) => (
-                                <span
-                                    key={producto.id}
-                                    className="inline-flex items-center gap-2 rounded-full border border-edge bg-white py-1 pl-3 pr-2 text-sm text-warm-900"
+                            return (
+                                <div
+                                    key={id}
+                                    onClick={() => alternar(producto)}
+                                    className={cn(
+                                        'shrink-0 rounded-lg border px-3 py-2.5 transition',
+                                        marcado
+                                            ? 'border-primary-600 bg-primary-50'
+                                            : 'border-edge bg-white hover:border-gray-300',
+                                        sinUnidades ? 'opacity-60' : 'cursor-pointer',
+                                    )}
                                 >
-                                    <span className="max-w-[260px] truncate">
-                                        <span className="font-semibold text-primary-600">{cantidad}×</span>{' '}
-                                        {producto.nombre}
-                                        {presentacion && presentacionesDe(producto).length > 1 && (
-                                            <span className="text-warm-500"> · {presentacion.nombre}</span>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <input
+                                            type="checkbox"
+                                            checked={marcado}
+                                            disabled={sinUnidades}
+                                            onChange={() => alternar(producto)}
+                                            onClick={(e) => e.stopPropagation()}
+                                            aria-label={`Seleccionar ${producto.nombre}`}
+                                            className="h-4 w-4 shrink-0 cursor-pointer accent-primary-600"
+                                        />
+
+                                        <span className="min-w-0 flex-1 basis-40">
+                                            <span className="block truncate text-sm font-semibold text-warm-900">
+                                                {producto.nombre}
+                                            </span>
+                                            <span className="block truncate text-xs text-warm-500">
+                                                {[producto.codigo, producto.marca?.nombre, producto.categoria?.nombre]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </span>
+                                        </span>
+
+                                        {sinUnidades ? (
+                                            <span className="text-xs font-medium text-red-600">Sin unidades</span>
+                                        ) : (
+                                            // Cada opción muestra el stock convertido a esa unidad, que es
+                                            // además la que lleva la línea.
+                                            <div
+                                                className="flex w-44 shrink-0 flex-col gap-0.5"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <Select
+                                                    aria-label={`Unidad de ${producto.nombre}`}
+                                                    value={presentacion ? String(presentacion.id) : ''}
+                                                    onChange={(e) =>
+                                                        setUnidades((prev) => ({ ...prev, [id]: e.target.value }))
+                                                    }
+                                                    options={presentaciones.map((p) => ({
+                                                        value: String(p.id),
+                                                        label: `${num(enPresentacion(stock, p))} ${p.nombre}`,
+                                                    }))}
+                                                    className={cn('py-1', stock <= 0 && 'text-red-700')}
+                                                />
+                                                <span className="flex justify-between gap-2 text-[11px]">
+                                                    <span className="font-medium text-red-600">
+                                                        {stock <= 0 ? 'Sin stock' : ''}
+                                                    </span>
+                                                    {campoPrecio && (
+                                                        <span className="font-semibold text-primary-700">
+                                                            {money(presentacion?.[campoPrecio])}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </div>
                                         )}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => desmarcar(producto.id)}
-                                        aria-label={`Quitar ${producto.nombre}`}
-                                        className="rounded-full p-0.5 text-primary-600 transition hover:bg-primary-50"
-                                    >
-                                        <X className="h-3.5 w-3.5" />
-                                    </button>
-                                </span>
-                            ))}
-                        </div>
+                                    </div>
+
+                                    {marcado && (
+                                        <label
+                                            className="mt-2 flex items-center gap-2 pl-7 text-xs font-medium text-warm-500"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            Cantidad
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="any"
+                                                value={cantidades[id] ?? '1'}
+                                                onChange={(e) =>
+                                                    setCantidades((prev) => ({ ...prev, [id]: e.target.value }))
+                                                }
+                                                aria-label={`Cantidad de ${producto.nombre}`}
+                                                className={cn(CAMPO, 'w-24 px-2 py-1 text-center')}
+                                            />
+                                        </label>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>
-
-            {/* Resultados */}
-            {cargando ? (
-                <div className="flex items-center justify-center py-16">
-                    <Spinner size="lg" className="text-primary-600" />
-                </div>
-            ) : resultados.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-16 text-center">
-                    <PackageSearch className="h-8 w-8 text-warm-500" />
-                    <p className="text-sm text-warm-500">Ningún producto coincide con la búsqueda.</p>
-                </div>
-            ) : (
-                <div className="divide-y divide-gray-100 overflow-hidden rounded-lg border border-edge">
-                    {resultados.map((producto) => {
-                        const presentaciones = presentacionesDe(producto);
-                        const sinUnidades = presentaciones.length === 0;
-                        const presentacion = unidadDe(producto);
-                        const marcado = Boolean(marcados[String(producto.id)]);
-                        const stock = stockDe(producto);
-
-                        return (
-                            <div
-                                key={producto.id}
-                                onClick={() => multiple && alternar(producto)}
-                                className={[
-                                    'flex flex-wrap items-center gap-x-3 gap-y-2 border-l-4 px-3 py-2.5 transition',
-                                    marcado
-                                        ? 'border-l-primary-600 bg-primary-50/70'
-                                        : 'border-l-transparent hover:bg-primary-50/40',
-                                    multiple && !sinUnidades ? 'cursor-pointer' : '',
-                                    sinUnidades ? 'opacity-60' : '',
-                                ].join(' ')}
-                            >
-                                {multiple && (
-                                    <input
-                                        type="checkbox"
-                                        checked={marcado}
-                                        disabled={sinUnidades}
-                                        onChange={() => alternar(producto)}
-                                        onClick={(e) => e.stopPropagation()}
-                                        aria-label={`Seleccionar ${producto.nombre}`}
-                                        className="h-4 w-4 shrink-0 cursor-pointer rounded accent-primary-600"
-                                    />
-                                )}
-
-                                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-warm-500">
-                                    <Package className="h-4 w-4" />
-                                </div>
-
-                                <div className="min-w-0 flex-1 basis-40">
-                                    <p className="truncate font-semibold text-warm-900">{producto.nombre}</p>
-                                    <p className="truncate text-xs text-warm-500">
-                                        Código: {producto.codigo ?? '—'}
-                                        {producto.marca?.nombre && ` · ${producto.marca.nombre}`}
-                                        {producto.categoria?.nombre && ` · ${producto.categoria.nombre}`}
-                                    </p>
-                                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                                        {stock && (
-                                            <span
-                                                className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${stock.tono}`}
-                                            >
-                                                Stock: {stock.texto}
-                                            </span>
-                                        )}
-                                        <span className="text-sm font-semibold text-primary-600">
-                                            {money(presentacion?.precio_compra ?? producto.precio_base)}
-                                        </span>
-                                        {sinUnidades && (
-                                            <span className="text-[11px] font-medium text-red-600">Sin unidades</span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {!sinUnidades && (
-                                  <div
-                                    className="flex w-full shrink-0 items-end gap-3 sm:w-auto"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <div className="w-20 shrink-0">
-                                        <label className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-warm-500">
-                                            Cant.
-                                        </label>
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="any"
-                                            value={cantidades[String(producto.id)] ?? '1'}
-                                            onChange={(e) => setCantidad(producto, e.target.value)}
-                                            aria-label={`Cantidad de ${producto.nombre}`}
-                                            // Mismo alto que el Select de al lado.
-                                            className="block w-full rounded-md border-0 px-3 py-2 text-center text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600"
-                                        />
-                                    </div>
-
-                                    <div className="min-w-0 flex-1 sm:w-36 sm:flex-none">
-                                        <label className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-warm-500">
-                                            Unidad
-                                        </label>
-                                        <Select
-                                            value={presentacion ? String(presentacion.id) : ''}
-                                            onChange={(e) =>
-                                                setUnidades((prev) => ({
-                                                    ...prev,
-                                                    [String(producto.id)]: e.target.value,
-                                                }))
-                                            }
-                                            options={presentaciones.map((pres) => ({
-                                                value: String(pres.id),
-                                                label: pres.nombre,
-                                            }))}
-                                        />
-                                    </div>
-                                  </div>
-                                )}
-
-                                {!multiple && (
-                                    <Button
-                                        size="sm"
-                                        type="button"
-                                        disabled={sinUnidades}
-                                        onClick={() => elegirUno(producto)}
-                                    >
-                                        Elegir
-                                    </Button>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
         </Modal>
     );
 }
