@@ -1,340 +1,411 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { NavLink } from 'react-router-dom';
-import { ChevronDown, ChevronsLeft, ChevronsRight, Menu, X } from 'lucide-react';
-import { navigation } from '../config/navigation';
+import { useEffect, useRef, useState } from 'react';
+import {
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+    EyeOff,
+    Home,
+    PanelLeft,
+    PanelLeftClose,
+    PanelLeftOpen,
+    PanelRight,
+    PanelRightClose,
+    PanelRightOpen,
+    X,
+} from 'lucide-react';
+import { coincideRuta, navGroups } from '../config/navigation';
+import SubmenuFlotante from './SubmenuFlotante';
 import { cn } from './ui';
 
-const GROUPS_STORAGE = 'sidebar_groups';
-const GROUP_LABELS = navigation.filter((i) => i.children).map((i) => i.label);
+/** Espera corta antes de desplegar al pasar el cursor: evita que se abra al cruzar el borde sin querer. */
+const ESPERA_HOVER = 140;
 
-// Estado inicial de los grupos: contraídos por defecto (o lo guardado en localStorage).
-function initGroups() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(GROUPS_STORAGE));
-        if (saved && typeof saved === 'object') return saved;
-    } catch {
-        /* localStorage no disponible o corrupto */
-    }
-    return Object.fromEntries(GROUP_LABELS.map((label) => [label, true]));
-}
+/**
+ * Menú lateral. Se puede contraer a iconos, desplegar al pasar el cursor,
+ * cambiar de lado (izquierda/derecha) y ocultar. En móvil entra como panel
+ * deslizante.
+ */
+export default function Sidebar({
+    active,
+    onSelect,
+    collapsed,
+    onToggleCollapsed,
+    mobileOpen,
+    onCloseMobile,
+    oculto,
+    onOcultar,
+    lado,
+    onLado,
+}) {
+    const derecha = lado === 'derecha';
 
-function persistGroups(groups) {
-    try {
-        localStorage.setItem(GROUPS_STORAGE, JSON.stringify(groups));
-    } catch {
-        /* ignorar */
-    }
-}
-
-export default function Sidebar({ collapsed = false, onToggleCollapse }) {
-    const [collapsedGroups, setCollapsedGroups] = useState(initGroups);
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [isDesktop, setIsDesktop] = useState(
+    // Contraído, el sider se despliega solo al pasar el cursor y vuelve a su
+    // ancho de iconos al salir.
+    const [desplegadoAlPasar, setDesplegadoAlPasar] = useState(false);
+    const [escritorio, setEscritorio] = useState(
         () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
     );
+    const temporizador = useRef(undefined);
+    const cancelarEspera = () => window.clearTimeout(temporizador.current);
 
-    // Detecta escritorio para saber si el modo "rail" (barra de iconos) aplica.
+    useEffect(() => () => window.clearTimeout(temporizador.current), []);
+
     useEffect(() => {
         const mq = window.matchMedia('(min-width: 1024px)');
-        const handler = (e) => setIsDesktop(e.matches);
-        mq.addEventListener('change', handler);
-        return () => mq.removeEventListener('change', handler);
+        const cambio = () => {
+            setEscritorio(mq.matches);
+            if (!mq.matches) setDesplegadoAlPasar(false);
+        };
+        mq.addEventListener('change', cambio);
+        return () => mq.removeEventListener('change', cambio);
     }, []);
 
-    // El sidebar se contrae a iconos solo en escritorio; en móvil siempre es el drawer completo.
-    const rail = collapsed && isDesktop;
+    // `contraido` es lo que se ve: contraído de verdad o desplegado solo por el cursor.
+    const contraido = escritorio && collapsed && !desplegadoAlPasar;
 
-    /** Submenú flotante del modo rail: { label, top, children }. */
-    const [flyout, setFlyout] = useState(null);
-    const flyoutRef = useRef(null);
+    // Empieza abierto el grupo que contiene la vista activa.
+    const [open, setOpen] = useState(() => {
+        const group = navGroups.find((g) => g.items.some((i) => coincideRuta(active, i.to)));
+        return group ? [group.id] : [];
+    });
 
-    const cerrarFlyout = useCallback(() => setFlyout(null), []);
-
-    // Al desplegar el sidebar el flyout deja de tener sentido.
+    // Al navegar a otro módulo se abre su grupo (si el sider está desplegado).
     useEffect(() => {
-        if (!rail) cerrarFlyout();
-    }, [rail, cerrarFlyout]);
+        const group = navGroups.find((g) => g.items.some((i) => coincideRuta(active, i.to)));
+        if (!group) return;
+        setOpen((prev) => (prev.includes(group.id) ? prev : [...prev, group.id]));
+    }, [active]);
 
-    // Se cierra al hacer clic fuera, con Escape o si cambia el tamaño de la ventana.
-    useEffect(() => {
-        if (!flyout) return undefined;
-
-        const alClic = (e) => {
-            if (flyoutRef.current?.contains(e.target)) return;
-            if (e.target.closest?.('[data-rail-group]')) return;
-            cerrarFlyout();
-        };
-        const alTeclado = (e) => e.key === 'Escape' && cerrarFlyout();
-
-        document.addEventListener('mousedown', alClic);
-        document.addEventListener('keydown', alTeclado);
-        window.addEventListener('resize', cerrarFlyout);
-        return () => {
-            document.removeEventListener('mousedown', alClic);
-            document.removeEventListener('keydown', alTeclado);
-            window.removeEventListener('resize', cerrarFlyout);
-        };
-    }, [flyout, cerrarFlyout]);
-
-    /** Abre el submenú junto al icono, sin salirse de la pantalla. */
-    const abrirFlyout = (item, e) => {
-        if (flyout?.label === item.label) return cerrarFlyout();
-
-        const r = e.currentTarget.getBoundingClientRect();
-        const alto = 52 + item.children.length * 40;
-        const top = Math.max(8, Math.min(r.top, window.innerHeight - alto - 8));
-
-        setFlyout({ label: item.label, top, children: item.children, icon: item.icon });
+    const entrar = () => {
+        if (!collapsed || oculto || !escritorio) return;
+        cancelarEspera();
+        temporizador.current = window.setTimeout(() => setDesplegadoAlPasar(true), ESPERA_HOVER);
     };
 
-    const toggleGroup = (label) => {
-        setCollapsedGroups((prev) => {
-            const next = { ...prev, [label]: !prev[label] };
-            persistGroups(next);
-            return next;
+    const salir = () => {
+        cancelarEspera();
+        setDesplegadoAlPasar(false);
+        if (collapsed) setOpen([]);
+    };
+
+    // El tirador y el botón del pie fijan el estado: si el cursor lo desplegó,
+    // al pulsar queda desplegado.
+    const alternar = () => {
+        cancelarEspera();
+        setDesplegadoAlPasar(false);
+        setOpen([]);
+        onToggleCollapsed();
+    };
+
+    const toggleGroup = (id) =>
+        setOpen((prev) => {
+            if (prev.includes(id)) return prev.filter((g) => g !== id);
+            // Expandido pueden quedar varios grupos abiertos; contraído no,
+            // porque los paneles flotantes se montarían uno sobre otro.
+            return contraido ? [id] : [...prev, id];
         });
-    };
 
     return (
         <>
-            <button
-                onClick={() => setMobileOpen(true)}
-                aria-label="Abrir menú"
-                className="fixed left-4 top-4 z-40 rounded-md p-2 text-gray-600 hover:bg-gray-100 lg:hidden"
-            >
-                <Menu className="h-5 w-5" />
-            </button>
-
             {mobileOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-                    onClick={() => setMobileOpen(false)}
+                    className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px] lg:hidden"
+                    onClick={onCloseMobile}
+                    aria-hidden="true"
                 />
             )}
 
             <aside
+                aria-label="Menú principal"
+                onMouseEnter={entrar}
+                onMouseLeave={salir}
                 className={cn(
-                    'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-edge bg-white transition-[transform,width] lg:translate-x-0',
-                    mobileOpen ? 'translate-x-0' : '-translate-x-full',
-                    collapsed ? 'lg:w-16' : 'lg:w-64',
+                    'fixed inset-y-0 z-40 flex w-64 flex-col border-edge bg-white transition-[width,transform] duration-200',
+                    derecha ? 'right-0 border-l' : 'left-0 border-r',
+                    contraido ? 'lg:w-[72px]' : 'lg:w-64',
+                    mobileOpen ? 'translate-x-0' : derecha ? 'translate-x-full' : '-translate-x-full',
+                    // Oculto se sale de pantalla deslizándose; la franja superior
+                    // deja un botón para traerlo de vuelta.
+                    oculto ? (derecha ? 'lg:translate-x-full' : 'lg:-translate-x-full') : 'lg:translate-x-0',
+                    // La vista previa del cursor flota sobre el contenido: se separa con sombra.
+                    desplegadoAlPasar && 'lg:shadow-2xl',
                 )}
             >
+                {/* Tirador en el borde: contrae o expande sin buscar el pie. */}
+                {!oculto && (
+                    <button
+                        type="button"
+                        onClick={alternar}
+                        aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
+                        title={collapsed ? 'Fijar menú expandido' : 'Contraer menú'}
+                        className={cn(
+                            'absolute top-1/2 z-50 hidden size-6 -translate-y-1/2 cursor-pointer items-center justify-center',
+                            'rounded-full border border-edge bg-white text-gray-500 shadow-sm transition-colors',
+                            'hover:border-gray-400 hover:text-gray-900 lg:flex',
+                            derecha ? '-left-3' : '-right-3',
+                        )}
+                    >
+                        {collapsed ? (
+                            derecha ? (
+                                <ChevronLeft size={14} />
+                            ) : (
+                                <ChevronRight size={14} />
+                            )
+                        ) : derecha ? (
+                            <ChevronRight size={14} />
+                        ) : (
+                            <ChevronLeft size={14} />
+                        )}
+                    </button>
+                )}
+
+                {/* Cabecera: logo o botón para desplegar. */}
                 <div
                     className={cn(
-                        'flex h-16 items-center border-b border-edge',
-                        rail ? 'justify-center px-2' : 'justify-between px-4',
+                        'flex h-16 shrink-0 items-center border-b border-edge px-3',
+                        contraido ? 'justify-center' : 'justify-between',
                     )}
                 >
-                    {rail ? (
+                    {contraido ? (
                         <button
-                            onClick={onToggleCollapse}
+                            type="button"
+                            onClick={alternar}
                             aria-label="Desplegar menú"
                             title="Desplegar menú"
-                            className="rounded-md p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+                            className="rounded-md p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
                         >
-                            <ChevronsRight className="h-5 w-5" />
+                            {derecha ? <ChevronsLeft size={20} /> : <ChevronsRight size={20} />}
                         </button>
                     ) : (
-                        <>
-                            <img
-                                src="/images/brava-horizontal.png"
-                                alt="BRAVA"
-                                className="h-14 w-auto"
-                            />
-                            <div className="flex items-center gap-1">
-                                <button
-                                    onClick={onToggleCollapse}
-                                    aria-label="Contraer menú"
-                                    title="Contraer menú"
-                                    className="hidden rounded-md p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 lg:inline-flex"
-                                >
-                                    <ChevronsLeft className="h-5 w-5" />
-                                </button>
-                                <button
-                                    onClick={() => setMobileOpen(false)}
-                                    aria-label="Cerrar menú"
-                                    className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 lg:hidden"
-                                >
-                                    <X className="h-5 w-5" />
-                                </button>
-                            </div>
-                        </>
+                        <img
+                            src="/images/brava-horizontal.png"
+                            alt="BRAVA"
+                            className="h-12 w-auto"
+                        />
                     )}
+
+                    <button
+                        type="button"
+                        onClick={onCloseMobile}
+                        aria-label="Cerrar menú"
+                        className="rounded-md p-1 text-gray-500 hover:bg-gray-100 lg:hidden"
+                    >
+                        <X size={18} />
+                    </button>
                 </div>
 
-                <nav className={cn('flex-1 overflow-y-auto py-4', rail ? 'px-2' : 'px-3')}>
-                    {rail ? (
-                        navigation.map((item) => {
-                            const Icon = item.icon;
-                            if (!item.children) {
-                                return (
-                                    <NavLink
-                                        key={item.to}
-                                        to={item.to}
-                                        title={item.label}
-                                        className={({ isActive }) =>
-                                            cn(
-                                                'mb-1 flex items-center justify-center rounded-lg p-2.5 transition',
-                                                isActive
-                                                    ? 'bg-primary-50 text-primary-700'
-                                                    : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900',
-                                            )
-                                        }
-                                    >
-                                        <Icon className="h-5 w-5" />
-                                    </NavLink>
-                                );
-                            }
-                            // Grupo en modo rail: despliega sus submódulos al costado.
-                            const activo = flyout?.label === item.label;
-                            return (
-                                <button
-                                    key={item.label}
-                                    data-rail-group
-                                    onClick={(e) => abrirFlyout(item, e)}
-                                    title={item.label}
-                                    aria-expanded={activo}
-                                    className={cn(
-                                        'mb-1 flex w-full items-center justify-center rounded-lg p-2.5 transition',
-                                        activo
-                                            ? 'bg-primary-50 text-primary-700'
-                                            : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900',
-                                    )}
-                                >
-                                    <Icon className="h-5 w-5" />
-                                </button>
-                            );
-                        })
-                    ) : (
-                        <>
-                            <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                                Principal
-                            </div>
-                            {navigation.map((item) => {
-                                if (!item.children) {
-                                    return (
-                                        <NavLink
-                                            key={item.to}
-                                            to={item.to}
-                                            onClick={() => setMobileOpen(false)}
-                                            className={({ isActive }) =>
-                                                cn(
-                                                    'mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
-                                                    isActive
-                                                        ? 'bg-primary-50 text-primary-700'
-                                                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-                                                )
-                                            }
-                                        >
-                                            <item.icon className="h-5 w-5 shrink-0" />
-                                            {item.label}
-                                        </NavLink>
-                                    );
-                                }
+                {/* Navegación */}
+                <nav className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-2">
+                    <NavButton
+                        icon={<Home size={18} />}
+                        label="Inicio"
+                        active={active === '/dashboard'}
+                        collapsed={contraido}
+                        lado={lado}
+                        onClick={() => onSelect('/dashboard')}
+                    />
 
-                                const open = !collapsedGroups[item.label];
-                                return (
-                                    <div key={item.label} className="mb-1">
-                                        <button
-                                            onClick={() => toggleGroup(item.label)}
-                                            className="mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-                                        >
-                                            <item.icon className="h-4 w-4 shrink-0" />
-                                            <span className="flex-1 text-left">{item.label}</span>
-                                            <ChevronDown
-                                                className={cn(
-                                                    'h-4 w-4 transition-transform',
-                                                    open && 'rotate-180',
-                                                )}
-                                            />
-                                        </button>
-                                        {open && (
-                                            <div
-                                                className="mb-1 ml-3 border-l border-edge pl-2"
-                                                style={{ animation: 'accordion-in 0.18s ease-out' }}
-                                            >
-                                                {item.children.map((child) => (
-                                                    <NavLink
-                                                        key={child.to}
-                                                        to={child.to}
-                                                        onClick={() => setMobileOpen(false)}
-                                                        className={({ isActive }) =>
-                                                            cn(
-                                                                'mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition',
-                                                                isActive
-                                                                    ? 'bg-primary-50 font-medium text-primary-700'
-                                                                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-                                                            )
-                                                        }
-                                                    >
-                                                        <child.icon className="h-4 w-4 shrink-0 text-gray-400" />
-                                                        {child.label}
-                                                    </NavLink>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </>
-                    )}
+                    {navGroups.map((group) => (
+                        <NavGroupBlock
+                            key={group.id}
+                            group={group}
+                            active={active}
+                            collapsed={contraido}
+                            lado={lado}
+                            open={open.includes(group.id)}
+                            onToggle={() => toggleGroup(group.id)}
+                            onSelect={onSelect}
+                        />
+                    ))}
                 </nav>
 
-                {/* Firma del software. En el modo contraído no hay lugar para ella. */}
-                {!rail && (
-                    <div className="flex items-center justify-between gap-3 border-t border-edge px-4 py-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                            Desarrollado por
-                        </span>
-                        <img src="/images/brintech.png" alt="BRINTECH Technology Consulting" className="h-11 w-auto" />
-                    </div>
-                )}
-
-            </aside>
-
-            {/* Submenú del modo contraído. Va en un portal porque el nav recorta
-                su contenido con overflow-y-auto. */}
-            {rail &&
-                flyout &&
-                createPortal(
-                    <div
-                        ref={flyoutRef}
-                        role="menu"
-                        style={{
-                            position: 'fixed',
-                            top: flyout.top,
-                            left: '4.25rem',
-                            zIndex: 60,
-                            animation: 'flyout-in 0.15s ease-out',
-                        }}
-                        className="w-60 rounded-xl border border-edge bg-white py-2 shadow-xl"
+                {/* Pie: contraer, cambiar de lado y ocultar. */}
+                <div
+                    className={cn(
+                        'hidden shrink-0 gap-1 border-t border-edge p-2 lg:flex',
+                        contraido && 'flex-col',
+                    )}
+                >
+                    <button
+                        type="button"
+                        onClick={alternar}
+                        aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
+                        title={collapsed ? 'Fijar expandido' : 'Contraer'}
+                        className={cn(
+                            'flex flex-1 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm',
+                            'text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900',
+                            contraido && 'justify-center px-0',
+                        )}
                     >
-                        <div className="mb-1 flex items-center gap-2 px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                            <flyout.icon className="h-4 w-4" />
-                            {flyout.label}
-                        </div>
-                        {flyout.children.map((child) => (
-                            <NavLink
-                                key={child.to}
-                                to={child.to}
-                                onClick={cerrarFlyout}
-                                className={({ isActive }) =>
-                                    cn(
-                                        'mx-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition',
-                                        isActive
-                                            ? 'bg-primary-50 font-medium text-primary-700'
-                                            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-                                    )
-                                }
-                            >
-                                <child.icon className="h-4 w-4 shrink-0 text-gray-400" />
-                                {child.label}
-                            </NavLink>
-                        ))}
-                    </div>,
-                    document.body,
-                )}
+                        {collapsed ? (
+                            derecha ? (
+                                <PanelRightOpen size={18} />
+                            ) : (
+                                <PanelLeftOpen size={18} />
+                            )
+                        ) : derecha ? (
+                            <PanelRightClose size={18} />
+                        ) : (
+                            <PanelLeftClose size={18} />
+                        )}
+                        {!contraido && <span>{collapsed ? 'Expandir' : 'Contraer'}</span>}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            cancelarEspera();
+                            setDesplegadoAlPasar(false);
+                            onLado(derecha ? 'izquierda' : 'derecha');
+                        }}
+                        aria-label={derecha ? 'Mover menú a la izquierda' : 'Mover menú a la derecha'}
+                        title={derecha ? 'Mover a la izquierda' : 'Mover a la derecha'}
+                        className="flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+                    >
+                        {derecha ? <PanelLeft size={18} /> : <PanelRight size={18} />}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            cancelarEspera();
+                            setDesplegadoAlPasar(false);
+                            onOcultar();
+                        }}
+                        aria-label="Ocultar menú"
+                        title="Ocultar menú"
+                        className="flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+                    >
+                        <EyeOff size={18} />
+                    </button>
+                </div>
+            </aside>
         </>
+    );
+}
+
+function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelect }) {
+    const hasActive = group.items.some((item) => coincideRuta(active, item.to));
+    const GroupIcon = group.icon;
+    const derecha = lado === 'derecha';
+
+    // Botón desde el que se abre el panel flotante cuando el sider está contraído.
+    const [ancla, setAncla] = useState(null);
+
+    if (collapsed) {
+        return (
+            <div>
+                <NavButton
+                    icon={<GroupIcon size={18} />}
+                    label={group.label}
+                    active={hasActive}
+                    collapsed
+                    lado={lado}
+                    onClick={(e) => {
+                        setAncla(e.currentTarget);
+                        onToggle();
+                    }}
+                />
+
+                {open && ancla && (
+                    <SubmenuFlotante
+                        group={group}
+                        ancla={ancla}
+                        activePath={active}
+                        colocacion="derecha"
+                        lado={lado}
+                        onSelect={(to) => {
+                            onSelect(to);
+                            onToggle();
+                        }}
+                        onCerrar={onToggle}
+                    />
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div>
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={open}
+                className={cn(
+                    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+                    hasActive ? 'text-primary-700' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900',
+                )}
+            >
+                <GroupIcon size={18} className="shrink-0 text-primary-600" />
+                <span className="flex-1 truncate text-left">{group.label}</span>
+                <ChevronDown
+                    size={15}
+                    className={cn('shrink-0 transition-transform duration-200', open && 'rotate-180')}
+                />
+            </button>
+
+            <div
+                className={cn(
+                    'grid transition-[grid-template-rows] duration-200',
+                    open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                )}
+            >
+                <div className="overflow-hidden">
+                    <div
+                        className={cn(
+                            'mt-1 space-y-0.5 border-edge',
+                            derecha ? 'mr-4 border-r pr-2' : 'ml-4 border-l pl-2',
+                        )}
+                    >
+                        {group.items.map((item) => (
+                            <NavButton
+                                key={item.to}
+                                icon={<item.icon size={16} />}
+                                label={item.label}
+                                active={coincideRuta(active, item.to)}
+                                collapsed={false}
+                                lado={lado}
+                                onClick={() => onSelect(item.to)}
+                                small
+                            />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function NavButton({ icon, label, active, collapsed, lado = 'izquierda', onClick, small = false }) {
+    const derecha = lado === 'derecha';
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            title={collapsed ? label : undefined}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+                'group relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg transition-colors',
+                small ? 'px-2.5 py-1.5 text-[13px]' : 'px-3 py-2 text-sm font-medium',
+                collapsed && 'justify-center px-0',
+                active
+                    ? 'bg-primary-50 font-semibold text-primary-700'
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+            )}
+        >
+            {active && (
+                <span
+                    className={cn(
+                        'absolute top-1/2 h-5 w-1 -translate-y-1/2 bg-primary-600',
+                        derecha ? '-right-2 rounded-l-full' : '-left-2 rounded-r-full',
+                    )}
+                />
+            )}
+            <span className={cn('shrink-0', active && 'text-primary-600')}>{icon}</span>
+            {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
+        </button>
     );
 }

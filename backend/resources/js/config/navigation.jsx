@@ -114,3 +114,35 @@ export const navigation = [
         ],
     },
 ];
+
+/** Una ruta está activa si es la suya o cuelga de ella (p. ej. /compras/nueva). */
+export const coincideRuta = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
+
+/**
+ * Los módulos del menú, sin el escritorio (que va aparte como "Inicio").
+ * Cada uno con sus vistas; un módulo sin hijos se representa como una sola.
+ */
+export const navGroups = navigation
+    .filter((item) => item.to !== '/dashboard')
+    .map((item) => ({
+        id: item.label,
+        label: item.label,
+        icon: item.icon,
+        items: item.children ?? [{ label: item.label, icon: item.icon, to: item.to }],
+    }));
+
+/** Busca el módulo y la vista a la que pertenece una ruta. */
+export function resolverRuta(pathname) {
+    for (const group of navGroups) {
+        for (const item of group.items) {
+            if (coincideRuta(pathname, item.to)) return { group, item };
+        }
+    }
+    return { group: null, item: null };
+}
+
+/** La clave de pestaña de una ruta: la vista del menú a la que pertenece. */
+export function claveDeRuta(pathname) {
+    if (pathname === '/dashboard') return '/dashboard';
+    return resolverRuta(pathname).item?.to ?? pathname;
+}
