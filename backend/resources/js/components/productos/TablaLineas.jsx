@@ -47,7 +47,7 @@ export default function TablaLineas({
         {
             key: 'unidad',
             label: 'Unidad',
-            width: '130px',
+            width: '115px',
             render: ({ item, indice }) =>
                 onUnidad ? (
                     <Select
@@ -58,7 +58,7 @@ export default function TablaLineas({
                             value: String(p.id),
                             label: p.nombre,
                         }))}
-                        className="min-w-24 py-1"
+                        className="min-w-20 px-2 py-1"
                     />
                 ) : (
                     (presentacionDe(item)?.nombre ?? '—')
@@ -67,7 +67,7 @@ export default function TablaLineas({
         disponible && {
             key: 'disponible',
             label: 'Disp.',
-            width: '80px',
+            width: '65px',
             align: 'right',
             render: ({ item }) => {
                 const cantidad = disponible(item);
@@ -77,7 +77,7 @@ export default function TablaLineas({
         {
             key: 'cantidad',
             label: 'Cant.',
-            width: '95px',
+            width: '90px',
             render: ({ item, indice }) => (
                 <Input
                     type="number"
@@ -87,14 +87,14 @@ export default function TablaLineas({
                     value={item.cantidad}
                     onChange={(e) => onCantidad(indice, e.target.value)}
                     error={errorDe?.(item)}
-                    className="min-w-16 py-1 text-right"
+                    className="min-w-14 px-2 py-1 text-right"
                 />
             ),
         },
         precio && {
             key: 'precio',
             label: precio.label,
-            width: '105px',
+            width: '95px',
             render: ({ item, indice }) => (
                 <Input
                     type="number"
@@ -103,14 +103,14 @@ export default function TablaLineas({
                     aria-label={precio.label}
                     value={item[precio.linea]}
                     onChange={(e) => onPrecio(indice, e.target.value)}
-                    className="min-w-20 py-1 text-right"
+                    className="min-w-16 px-2 py-1 text-right"
                 />
             ),
         },
         precio && {
             key: 'subtotal',
             label: 'Subtotal',
-            width: '105px',
+            width: '95px',
             align: 'right',
             render: ({ item }) => (
                 <span className="font-semibold text-primary-700">
@@ -123,11 +123,13 @@ export default function TablaLineas({
         // Son líneas que se están escribiendo: ordenarlas o filtrarlas las movería bajo el cursor.
         .map((columna) => ({ ...columna, sortable: false, searchable: false }));
 
+    // No es una columna de tipo `actions`: esa no baja de 100px y aquí solo va un botón.
     columnas.push({
-        key: 'acciones',
-        label: 'Acciones',
-        type: 'actions',
-        width: '100px',
+        key: 'quitar',
+        label: '',
+        width: '56px',
+        sortable: false,
+        searchable: false,
         render: ({ indice }) => (
             <button
                 type="button"
