@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Ban, Edit, Eye, Printer, User } from 'lucide-react';
+import { Ban, Edit, Eye, FileCheck2, FilePlus2, Printer, User } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
+import EmitirComprobanteModal from '../components/comprobantes/EmitirComprobanteModal';
+import { ESTADOS_SUNAT } from '../lib/comprobantes';
 import { Alert, Badge, Button, DataTable, Input, Modal, Spinner } from '../components/ui';
 import { claseAccion } from '../components/ui/acciones';
 
@@ -23,6 +25,10 @@ export default function NotasVenta() {
     const [notas, setNotas] = useState([]);
     /** Nota cuyo PDF se está viendo. */
     const [pdfTarget, setPdfTarget] = useState(null);
+    /** Venta a la que se le va a emitir boleta o factura. */
+    const [facturar, setFacturar] = useState(null);
+    /** Comprobante electrónico cuyo PDF se está viendo. */
+    const [verComprobante, setVerComprobante] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -93,7 +99,7 @@ export default function NotasVenta() {
         {
             key: 'cliente',
             label: 'Cliente',
-            width: '240px',
+            width: '200px',
             render: (row) => (
                 <span className="inline-flex items-center gap-2 font-medium text-warm-900">
                     <User className="h-4 w-4 text-primary-600" />
@@ -111,6 +117,22 @@ export default function NotasVenta() {
                 </Badge>
             ),
         },
+        {
+            key: 'comprobante',
+            label: 'Comprobante',
+            width: '170px',
+            getSearchValue: (row) => row.comprobante?.documento,
+            render: (row) => {
+                if (!row.comprobante) return <span className="text-slate-400">—</span>;
+                const estado = ESTADOS_SUNAT[row.comprobante.estado];
+                return (
+                    <span className="inline-flex items-center gap-1.5">
+                        <Badge variant="blue">{row.comprobante.documento}</Badge>
+                        {estado && <Badge variant={estado.variant}>{estado.label}</Badge>}
+                    </span>
+                );
+            },
+        },
         { key: 'total', label: 'Total', align: 'right', render: (row) => <span className="font-semibold text-warm-900">{money(row.total)}</span> },
         {
             key: 'estado',
@@ -122,8 +144,7 @@ export default function NotasVenta() {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            // Cuatro botones no entran en los 120px por defecto.
-            width: '184px',
+            width: '224px',
             actions: (row) => (
                 <>
                     <button
@@ -142,7 +163,27 @@ export default function NotasVenta() {
                     >
                         <Printer className="h-4 w-4" />
                     </button>
-                    {row.estado !== 'anulada' && (
+                    {row.comprobante && (
+                        <button
+                            aria-label="Ver comprobante electrónico"
+                            title={`Ver ${row.comprobante.documento}`}
+                            onClick={() => setVerComprobante(row.comprobante)}
+                            className={claseAccion('confirmar')}
+                        >
+                            <FileCheck2 />
+                        </button>
+                    )}
+                    {row.estado !== 'anulada' && !row.comprobante && (
+                        <button
+                            aria-label="Emitir boleta o factura"
+                            title="Emitir boleta o factura"
+                            onClick={() => setFacturar(row)}
+                            className={claseAccion('confirmar')}
+                        >
+                            <FilePlus2 />
+                        </button>
+                    )}
+                    {row.estado !== 'anulada' && !row.comprobante && (
                         <button
                             aria-label="Editar"
                             title="Editar venta"
@@ -152,7 +193,7 @@ export default function NotasVenta() {
                             <Edit className="h-4 w-4" />
                         </button>
                     )}
-                    {row.estado !== 'anulada' && (
+                    {row.estado !== 'anulada' && !row.comprobante && (
                         <button
                             aria-label="Anular"
                             title="Anular venta"
@@ -200,6 +241,27 @@ export default function NotasVenta() {
                 loading={loading}
                 onRowClick={verDetalle}
                 searchPlaceholder="Buscar ventas..."
+            />
+
+            {facturar && (
+                <EmitirComprobanteModal
+                    venta={facturar}
+                    onClose={() => setFacturar(null)}
+                    onEmitido={() => {
+                        setFacturar(null);
+                        load();
+                    }}
+                />
+            )}
+
+            <PdfViewerModal
+                open={Boolean(verComprobante)}
+                onClose={() => setVerComprobante(null)}
+                tipo="comprobante"
+                id={verComprobante?.id}
+                nombre={verComprobante?.documento}
+                titulo={verComprobante?.tipo_nombre ?? 'Comprobante'}
+                formatos={['a4', 'ticket']}
             />
 
             <Modal

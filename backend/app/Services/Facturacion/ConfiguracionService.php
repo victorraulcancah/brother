@@ -26,7 +26,7 @@ class ConfiguracionService
         $falta = $this->pendientes($config);
 
         if ($falta !== []) {
-            throw new InvalidArgumentException('Completa la facturación electrónica antes de emitir: '.implode(', ', $falta).'.');
+            throw new InvalidArgumentException('Antes de emitir, completa en Empresa › Facturación SUNAT: '.implode(', ', $falta).'.');
         }
 
         return $config;

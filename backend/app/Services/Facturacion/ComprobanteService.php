@@ -7,6 +7,7 @@ use App\Models\ConfiguracionFacturacion;
 use App\Models\NotaVenta;
 use App\Models\SerieDocumento;
 use App\Services\NotaVentaService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
@@ -202,11 +203,16 @@ class ComprobanteService
     /** La boleta o factura que hoy ampara una venta (las rechazadas no cuentan). */
     public function vigenteDe(NotaVenta $venta, ?string $entorno = null): ?Comprobante
     {
-        $candidatos = Comprobante::where('nota_venta_id', $venta->id)
+        return $this->vigenteEntre(Comprobante::where('nota_venta_id', $venta->id)->get(), $entorno);
+    }
+
+    /** Lo mismo, sobre comprobantes ya cargados. */
+    public function vigenteEntre(Collection $comprobantes, ?string $entorno = null): ?Comprobante
+    {
+        $candidatos = $comprobantes
             ->whereIn('tipo', [Catalogos::FACTURA, Catalogos::BOLETA])
             ->where('estado', '!=', 'rechazado')
-            ->latest('id')
-            ->get();
+            ->sortByDesc('id');
 
         // Sin comprobantes no hace falta ni la empresa configurada.
         if ($candidatos->isEmpty()) {

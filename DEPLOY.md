@@ -13,6 +13,17 @@ Sustituye estos valores por los tuyos:
 
 ---
 
+## Facturación electrónica
+
+- Necesita la extensión `php8.3-soap` (ya está en el paso 2). En un servidor ya instalado:
+  `apt install -y php8.3-soap && systemctl reload php8.3-fpm`.
+- La firma electrónica y los datos SOL se cargan en **Gestión › Empresa › Facturación SUNAT**.
+  Se guardan cifrados con la `APP_KEY`: si cambias la clave, hay que volver a cargarlos.
+- Los XML firmados y las respuestas de SUNAT (CDR) quedan en `backend/storage/app/private/facturacion`.
+  Hay que **incluir esa carpeta en las copias de seguridad**, junto con la base de datos.
+
+---
+
 ## 0. Seguridad primero
 
 Si la contraseña de `root` se compartió por chat, correo o captura, cámbiala ya:
@@ -56,7 +67,7 @@ El proyecto necesita **PHP >= 8.3** (Laravel 13) y **MySQL/MariaDB** — los rep
 `DATE_FORMAT`, que es sintaxis de MySQL, así que SQLite no sirve en producción.
 
 ```bash
-apt install -y nginx mysql-server git curl unzip composer php8.3-fpm php8.3-cli php8.3-common php8.3-mysql php8.3-zip php8.3-gd php8.3-mbstring php8.3-curl php8.3-xml php8.3-bcmath
+apt install -y nginx mysql-server git curl unzip composer php8.3-fpm php8.3-cli php8.3-common php8.3-mysql php8.3-zip php8.3-gd php8.3-mbstring php8.3-curl php8.3-xml php8.3-bcmath php8.3-soap
 ```
 
 **Node.js 22 LTS** (obligatorio): los archivos compilados del frontend no están en el

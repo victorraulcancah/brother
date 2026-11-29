@@ -36,6 +36,7 @@ import {
     BarChart3,
     LineChart,
     TrendingUp,
+    FileCheck2,
 } from 'lucide-react';
 
 export const navigation = [
@@ -48,6 +49,7 @@ export const navigation = [
             { label: 'Clientes', icon: Contact, to: '/clientes' },
             { label: 'Pedidos', icon: ClipboardList, to: '/pedidos' },
             { label: 'Notas de Venta', icon: ReceiptText, to: '/notas-venta' },
+            { label: 'Comprobantes electrónicos', icon: FileCheck2, to: '/comprobantes' },
         ],
     },
     {

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, Save, Users } from 'lucide-react';
+import { Building2, FileKey2, Save, Users } from 'lucide-react';
 import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
+import FacturacionSunat from '../components/empresa/FacturacionSunat';
 import { Alert, Button, Card, DataTable, Input, Tabs } from '../components/ui';
 
 export default function Empresa() {
@@ -129,6 +130,7 @@ export default function Empresa() {
                             color="primary"
                             items={[
                                 { key: 'datos', label: 'Datos de la empresa', icon: Building2 },
+                                { key: 'sunat', label: 'Facturación SUNAT', icon: FileKey2 },
                                 { key: 'usuarios', label: 'Usuarios', icon: Users },
                             ]}
                         />
@@ -233,6 +235,8 @@ export default function Empresa() {
                             </div>
                         </form>
                     )}
+
+                    {tab === 'sunat' && <FacturacionSunat />}
 
                     {tab === 'usuarios' && (
                         <DataTable

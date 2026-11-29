@@ -11,7 +11,7 @@ class Comprobante extends Model
 
     protected $guarded = ['id'];
 
-    protected $appends = ['documento', 'tipo_nombre'];
+    protected $appends = ['documento', 'tipo_nombre', 'tiene_cdr'];
 
     protected $hidden = ['xml_path', 'cdr_path'];
 
@@ -40,6 +40,11 @@ class Comprobante extends Model
     public function getTipoNombreAttribute(): string
     {
         return Catalogos::TIPOS[$this->tipo] ?? $this->tipo;
+    }
+
+    public function getTieneCdrAttribute(): bool
+    {
+        return (bool) $this->cdr_path;
     }
 
     /** SUNAT lo recibió y lo dio por válido (con o sin observaciones). */

@@ -96,10 +96,10 @@ class FacturacionConfiguracionController extends Controller
         if ($config->certificado_rucs && ! str_contains($config->certificado_rucs, $empresa->ruc)) {
             $advertencias[] = "El certificado es del RUC {$config->certificado_rucs} y la empresa es {$empresa->ruc}: SUNAT rechazará los comprobantes.";
         }
-        foreach (['direccion' => 'la dirección', 'departamento' => 'el departamento', 'provincia' => 'la provincia', 'distrito' => 'el distrito'] as $campo => $nombre) {
-            if (! $empresa->{$campo}) {
-                $advertencias[] = "En Empresa falta {$nombre}: saldrá en blanco en los comprobantes.";
-            }
+        $vacios = collect(['direccion' => 'dirección', 'departamento' => 'departamento', 'provincia' => 'provincia', 'distrito' => 'distrito'])
+            ->filter(fn (string $nombre, string $campo) => ! $empresa->{$campo});
+        if ($vacios->isNotEmpty()) {
+            $advertencias[] = 'En Datos de la empresa falta (saldrá en blanco en los comprobantes): '.$vacios->join(', ', ' y ').'.';
         }
 
         return response()->json([

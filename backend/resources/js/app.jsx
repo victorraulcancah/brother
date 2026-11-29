@@ -43,6 +43,7 @@ import CuentasPorPagar from './pages/CuentasPorPagar';
 import Utilidades from './pages/Utilidades';
 import Ganancias from './pages/Ganancias';
 import EnConstruccion from './pages/EnConstruccion';
+import Comprobantes from './pages/Comprobantes';
 
 const routes = [
     // La raíz lleva al escritorio; sin esto caía en el comodín "*" y mostraba
@@ -76,6 +77,7 @@ const routes = [
     { path: '/recepciones-compra', element: <RecepcionesCompra /> },
     { path: '/clientes', element: <Clientes /> },
     { path: '/notas-venta', element: <NotasVenta /> },
+    { path: '/comprobantes', element: <Comprobantes /> },
     { path: '/notas-venta/nueva', element: <CrearVenta /> },
     { path: '/notas-venta/:id/editar', element: <CrearVenta /> },
     { path: '/pedidos', element: <Pedidos /> },

@@ -15,7 +15,8 @@ const money = (n) =>
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+/** La fecha local: con la de UTC, de noche saldría el día siguiente y SUNAT la rechaza. */
+const hoy = () => new Date().toLocaleDateString('en-CA');
 
 /** Venta al paso: no se identifica al comprador. */
 const CLIENTE_GENERICO = 'Clientes varios';
@@ -49,6 +50,8 @@ export default function CrearVenta() {
         almacen_id: '',
         fecha_emision: hoy(),
         tipo_pago: 'contado',
+        comprobante: 'nota_venta',
+        fecha_vencimiento: '',
         observaciones: '',
     });
 
@@ -378,6 +381,7 @@ export default function CrearVenta() {
         0,
     );
     const esContado = form.tipo_pago === 'contado';
+    const pideVencimiento = !editando && form.comprobante === 'factura' && !esContado;
 
     /** En modo simple hay un solo pago que cubre el total. */
     const pagosEfectivos = mixto ? pagos : [{ ...pagos[0], monto: String(total) }];
@@ -399,6 +403,11 @@ export default function CrearVenta() {
         if (!form.almacen_id) return toast.error('Selecciona el almacén.');
         if (form.tipo_pago === 'credito' && !form.cliente_id) {
             return toast.error('Para una venta al crédito debes seleccionar un cliente.');
+        }
+        const cliente = clientes.find((c) => String(c.id) === String(form.cliente_id));
+        if (!editando && form.comprobante === 'factura') {
+            if (cliente?.tipo_documento !== 'RUC') return toast.error('La factura necesita un cliente con RUC.');
+            if (pideVencimiento && !form.fecha_vencimiento) return toast.error('Indica cuándo vence la factura.');
         }
 
         // El stock se descuenta al vender: se avisa aquí antes de que falle el backend.
@@ -459,6 +468,12 @@ export default function CrearVenta() {
                 total,
                 observaciones: form.observaciones,
                 serie: 'NV01',
+                ...(editando
+                    ? {}
+                    : {
+                          comprobante: form.comprobante,
+                          fecha_vencimiento: pideVencimiento ? form.fecha_vencimiento : null,
+                      }),
                 detalles,
                 pagos: pagosPayload,
             };
@@ -478,6 +493,9 @@ export default function CrearVenta() {
                       ? 'Pedido convertido en venta. Reserva liberada y stock descontado.'
                       : 'Venta registrada. Stock descontado del almacén.',
             );
+            if (!editando && form.comprobante !== 'nota_venta') {
+                toast.success('Comprobante generado: envíalo a SUNAT desde Comprobantes electrónicos.');
+            }
             navigate(desdePedido ? '/pedidos' : '/notas-venta');
         } catch (err) {
             const msg = err.response?.data?.message;
@@ -580,6 +598,26 @@ export default function CrearVenta() {
                             { value: 'credito', label: 'Crédito' },
                         ]}
                     />
+                    {!editando && (
+                        <Select
+                            label="Comprobante"
+                            value={form.comprobante}
+                            onChange={(e) => setField('comprobante', e.target.value)}
+                            options={[
+                                { value: 'nota_venta', label: 'Nota de venta' },
+                                { value: 'boleta', label: 'Boleta electrónica' },
+                                { value: 'factura', label: 'Factura electrónica' },
+                            ]}
+                        />
+                    )}
+                    {pideVencimiento && (
+                        <Input
+                            label="Vence el"
+                            type="date"
+                            value={form.fecha_vencimiento}
+                            onChange={(e) => setField('fecha_vencimiento', e.target.value)}
+                        />
+                    )}
                 </div>
             </div>
 

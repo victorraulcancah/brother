@@ -29,6 +29,7 @@ const emptyProducto = {
     factor_compra_base: '1',
     stock_minimo: '',
     stock_maximo: '',
+    afectacion_igv: 'gravado',
     activo: true,
 };
 
@@ -134,6 +135,7 @@ export default function Productos() {
             factor_compra_base: prod.factor_compra_base ?? '1',
             stock_minimo: prod.stock_minimo ?? '',
             stock_maximo: prod.stock_maximo ?? '',
+            afectacion_igv: prod.afectacion_igv ?? 'gravado',
             activo: prod.activo !== false,
         });
         // Se reconstruye "compro / vendo" desde lo guardado.
@@ -290,6 +292,7 @@ export default function Productos() {
             unidad_base_id: calculo.baseId,
             unidad_compra_id: compra.unidad_compra_id || undefined,
             activo: form.activo,
+            afectacion_igv: form.afectacion_igv,
             codigo_barras: str(form.codigo_barras),
             descripcion_ticket: str(form.descripcion_ticket),
             categoria_id: form.categoria_id || undefined,
@@ -532,6 +535,16 @@ export default function Productos() {
                                 />
                                 Producto activo
                             </label>
+                            <Select
+                                label="Impuesto en comprobantes"
+                                value={form.afectacion_igv}
+                                onChange={setField('afectacion_igv')}
+                                options={[
+                                    { value: 'gravado', label: 'Gravado (IGV 18% incluido)' },
+                                    { value: 'exonerado', label: 'Exonerado' },
+                                    { value: 'inafecto', label: 'Inafecto' },
+                                ]}
+                            />
                         </div>
                     </section>
 
@@ -871,6 +884,7 @@ export default function Productos() {
                                 ['Categoría', detalle.categoria?.nombre],
                                 ['Sub-categoría', detalle.sub_categoria?.nombre],
                                 ['Unidad base', detalle.unidad_medida?.nombre],
+                                ['Impuesto', { gravado: 'Gravado (IGV)', exonerado: 'Exonerado', inafecto: 'Inafecto' }[detalle.afectacion_igv]],
                                 ['Precio base', detalle.precio_base != null ? `S/ ${Number(detalle.precio_base).toFixed(2)}` : null],
                                 ['Stock mín.', detalle.stock_minimo],
                                 ['Stock máx.', detalle.stock_maximo],

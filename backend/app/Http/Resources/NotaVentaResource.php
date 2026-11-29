@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Resources;
 
+use App\Services\Facturacion\ComprobanteService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,11 @@ class NotaVentaResource extends JsonResource
             'detalles' => NotaVentaDetalleResource::collection($this->whenLoaded('detalles')),
             'pagos' => NotaVentaPagoResource::collection($this->whenLoaded('pagos')),
             'comprobantes' => $this->whenLoaded('comprobantes'),
+            // La boleta o factura que hoy ampara la venta.
+            'comprobante' => $this->whenLoaded(
+                'comprobantes',
+                fn () => app(ComprobanteService::class)->vigenteEntre($this->comprobantes),
+            ),
             'usuario_anula' => UserResource::make($this->whenLoaded('usuarioAnula')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
