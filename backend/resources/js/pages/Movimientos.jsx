@@ -192,6 +192,7 @@ export default function Movimientos() {
         {
             key: 'producto',
             label: 'Producto',
+            mobileTitle: true,
             getSearchValue: (row) => row.producto?.nombre,
             render: (row) => (
                 <span className="inline-flex items-center gap-2 font-medium text-warm-900">

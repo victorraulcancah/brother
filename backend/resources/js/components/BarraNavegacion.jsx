@@ -10,7 +10,7 @@ const BOTON_SUPERIOR =
 const BOTON_INFERIOR =
     'flex shrink-0 cursor-pointer items-center rounded-full px-3 py-2 text-sm font-semibold transition-colors';
 const ACTIVO_SUPERIOR = 'bg-primary-50 text-primary-700 shadow-[inset_0_-2px_0_#2563eb]';
-const ACTIVO_INFERIOR = 'bg-primary-50 text-primary-700 shadow-[inset_3px_0_0_#2563eb]';
+const ACTIVO_INFERIOR = 'bg-primary-600 text-white shadow-md shadow-primary-600/25';
 const INACTIVO = 'text-gray-500 hover:bg-primary-50 hover:text-primary-700';
 
 /**
@@ -126,7 +126,15 @@ export default function BarraNavegacion({ colocacion = 'superior', active, onSel
                                 }}
                                 className={cn(boton, 'group', tieneActiva || desplegado ? activo : INACTIVO)}
                             >
-                                <grupo.icon size={17} className="shrink-0 text-primary-600" />
+                                <grupo.icon
+                                    size={17}
+                                    className={cn(
+                                        'shrink-0',
+                                        !superior && (tieneActiva || desplegado)
+                                            ? 'text-white'
+                                            : 'text-primary-600',
+                                    )}
+                                />
                                 {/* El nombre se ve siempre en el módulo activo (o el desplegado);
                                     arriba en todos si entran; si no, al pasar el mouse. */}
                                 <span

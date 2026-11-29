@@ -230,6 +230,12 @@ export default function DataTable({
 
     const numeroDe = (indice) => (pagina ? desde + indice + 1 : indice + 1);
 
+    // Sin barra de herramientas el encabezado es lo primero: se redondea arriba.
+    const sinBarra = !(searchable || filterable || toggleableColumns);
+
+    // El tamaño actual siempre aparece, aunque no venga en las opciones.
+    const opcionesPagina = [...new Set([...pageSizeOptions, porPagina])].sort((a, b) => a - b);
+
     const iconoOrden = (col) => {
         if (orden.key !== col.key) return <ChevronsUpDown size={13} className="opacity-50" />;
         return orden.dir === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />;
@@ -381,7 +387,10 @@ export default function DataTable({
                                 {/* Encabezado fijo (fuera del scroll vertical). Reserva el hueco de la
                                     barra y lo pinta del mismo color para que no quede un espacio en blanco. */}
                                 <div
-                                    className="bg-gradient-to-r from-primary-700 via-primary-600 to-primary-500"
+                                    className={cn(
+                                        'bg-gradient-to-r from-primary-700 via-primary-600 to-primary-500',
+                                        sinBarra && 'rounded-t-lg',
+                                    )}
                                     style={{ paddingRight: gutter }}
                                 >
                                     <table className="w-full table-fixed text-left text-sm">
@@ -426,7 +435,12 @@ export default function DataTable({
                                 <div
                                     ref={bodyRef}
                                     className="overflow-y-auto"
-                                    style={{ height: height ?? undefined, maxHeight: height ?? maxHeight }}
+                                    style={{
+                                        height: height ?? undefined,
+                                        // Al paginar no se limita el alto: la página entera
+                                        // se desplaza y se ven las filas de la página.
+                                        maxHeight: pagina ? undefined : (height ?? maxHeight),
+                                    }}
                                 >
                                     <table className="w-full table-fixed text-left text-sm">
                                         <colgroup>
@@ -524,12 +538,22 @@ export default function DataTable({
                                 </div>
                             )}
                             {visibles.map((row, index) => {
-                                const titleCol = columns[0];
+                                // La tarjeta se titula con la columna marcada o, si no,
+                                // con la primera que no sea el id ni las acciones.
+                                const titleCol =
+                                    columns.find((c) => c.mobileTitle) ??
+                                    columns.find(
+                                        (c) =>
+                                            c.type !== 'actions' &&
+                                            c.key !== 'id' &&
+                                            !hiddenColumns[c.key],
+                                    ) ??
+                                    columns[0];
                                 const title = titleCol?.render
                                     ? titleCol.render(row)
                                     : row[titleCol?.key];
-                                const bodyCols = columns.filter((col, i) => {
-                                    if (i === 0 || hiddenColumns[col.key]) return false;
+                                const bodyCols = columns.filter((col) => {
+                                    if (col === titleCol || hiddenColumns[col.key]) return false;
                                     if (col.type === 'actions') return false;
                                     return true;
                                 });
@@ -613,7 +637,7 @@ export default function DataTable({
                                     onChange={(e) => setPorPagina(Number(e.target.value))}
                                     className="rounded-md border border-edge bg-white py-1 pl-2 pr-6 text-xs text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
                                 >
-                                    {pageSizeOptions.map((n) => (
+                                    {opcionesPagina.map((n) => (
                                         <option key={n} value={n}>
                                             {n}
                                         </option>
