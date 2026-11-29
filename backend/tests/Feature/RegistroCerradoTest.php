@@ -19,9 +19,10 @@ class RegistroCerradoTest extends TestCase
 
     public function test_un_anonimo_no_puede_registrarse(): void
     {
-        $this->postJson('/api/register', $this->datos)
-            ->assertNotFound()
-            ->assertJsonMissingPath('access_token');
+        $respuesta = $this->postJson('/api/register', $this->datos);
+
+        // 405 y no 404: la ruta comodín de la web responde esa dirección solo por GET.
+        $respuesta->assertMethodNotAllowed()->assertJsonMissingPath('access_token');
 
         $this->assertDatabaseCount('users', 0);
     }
