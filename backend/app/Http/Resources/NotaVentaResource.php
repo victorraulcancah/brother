@@ -31,6 +31,7 @@ class NotaVentaResource extends JsonResource
             'vendedor' => UserResource::make($this->whenLoaded('vendedor')),
             'detalles' => NotaVentaDetalleResource::collection($this->whenLoaded('detalles')),
             'pagos' => NotaVentaPagoResource::collection($this->whenLoaded('pagos')),
+            'comprobantes' => $this->whenLoaded('comprobantes'),
             'usuario_anula' => UserResource::make($this->whenLoaded('usuarioAnula')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Facturacion\SunatGateway;
+use App\Services\Facturacion\SunatGreenter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(SunatGateway::class, SunatGreenter::class);
     }
 
     /**

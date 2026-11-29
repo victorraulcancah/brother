@@ -25,6 +25,7 @@ class Producto extends Model
         'ficha_tecnica',
         'accion_tecnica',
         'precio_base',
+        'afectacion_igv',
         'stock_minimo',
         'stock_maximo',
         'activo',

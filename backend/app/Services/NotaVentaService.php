@@ -9,6 +9,8 @@ use App\Models\MovimientoCaja;
 use App\Models\NotaVenta;
 use App\Models\SerieDocumento;
 use App\Models\User;
+use App\Services\Facturacion\Catalogos;
+use App\Services\Facturacion\ComprobanteService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,7 +24,8 @@ use Illuminate\Support\Facades\DB;
 class NotaVentaService
 {
     public function __construct(
-        protected StockService $stockService
+        protected StockService $stockService,
+        protected ComprobanteService $comprobantes,
     ) {}
 
     public function crear(array $data): NotaVenta
@@ -47,6 +50,18 @@ class NotaVentaService
 
             $this->aplicar($nota, $data);
 
+            // Si se vende con boleta o factura, nace junto con la venta: si no se
+            // puede emitir (falta el RUC, la configuración…), no queda ni la venta.
+            $tipo = ['boleta' => Catalogos::BOLETA, 'factura' => Catalogos::FACTURA][$data['comprobante'] ?? ''] ?? null;
+            if ($tipo) {
+                $this->comprobantes->emitirDesdeVenta(
+                    $nota,
+                    $tipo,
+                    $data['fecha_emision'],
+                    $data['fecha_vencimiento'] ?? null,
+                );
+            }
+
             return $this->conRelaciones($nota);
         });
     }
@@ -60,6 +75,8 @@ class NotaVentaService
         if ($notaVenta->estado !== 'emitida') {
             throw new \InvalidArgumentException('Solo se pueden editar notas de venta emitidas.');
         }
+
+        $this->exigirSinComprobante($notaVenta);
 
         // Con cobros ya aplicados contra la cuenta por cobrar, revertir dejaría
         // esos pagos apuntando a una deuda que deja de existir.
@@ -83,10 +100,14 @@ class NotaVentaService
         });
     }
 
-    public function anular(NotaVenta $notaVenta, string $motivo): NotaVenta
+    public function anular(NotaVenta $notaVenta, string $motivo, bool $porNotaCredito = false): NotaVenta
     {
         if ($notaVenta->estado !== 'emitida') {
             throw new \InvalidArgumentException('Solo se pueden anular notas de venta emitidas');
+        }
+
+        if (! $porNotaCredito) {
+            $this->exigirSinComprobante($notaVenta);
         }
 
         return DB::transaction(function () use ($notaVenta, $motivo) {
@@ -101,6 +122,16 @@ class NotaVentaService
 
             return $this->conRelaciones($notaVenta);
         });
+    }
+
+    /** Con boleta o factura emitida, la venta solo se corrige con una nota de crédito. */
+    private function exigirSinComprobante(NotaVenta $nota): void
+    {
+        if ($comprobante = $this->comprobantes->vigenteDe($nota)) {
+            throw new \InvalidArgumentException(
+                "La venta tiene la {$comprobante->tipo_nombre} {$comprobante->documento}: corrígela con una nota de crédito."
+            );
+        }
     }
 
     /* ------------------------------------------------------------------ */
@@ -184,7 +215,7 @@ class NotaVentaService
                 'monto_total' => $data['total'],
                 'monto_pagado' => 0,
                 'saldo' => $data['total'],
-                'fecha_vencimiento' => $data['fecha_emision'],
+                'fecha_vencimiento' => $data['fecha_vencimiento'] ?? $data['fecha_emision'],
                 'estado' => 'pendiente',
             ]);
         }
@@ -220,7 +251,7 @@ class NotaVentaService
     {
         return $nota->load([
             'cliente', 'almacen', 'vendedor',
-            'detalles.presentacion.producto.marca', 'pagos.metodoPago',
+            'detalles.presentacion.producto.marca', 'pagos.metodoPago', 'comprobantes',
         ]);
     }
 }

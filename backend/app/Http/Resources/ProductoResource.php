@@ -30,6 +30,7 @@ class ProductoResource extends JsonResource
             'ficha_tecnica' => $this->ficha_tecnica,
             'accion_tecnica' => $this->accion_tecnica,
             'precio_base' => $this->precio_base,
+            'afectacion_igv' => $this->afectacion_igv,
             'stock_minimo' => $this->stock_minimo,
             'stock_maximo' => $this->stock_maximo,
             'activo' => $this->activo,

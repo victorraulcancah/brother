@@ -36,6 +36,7 @@ class StoreProductoRequest extends FormRequest
             'ficha_tecnica' => 'nullable|string|max:255',
             'accion_tecnica' => 'nullable|string|max:5000',
             'precio_base' => 'nullable|numeric|min:0',
+            'afectacion_igv' => 'in:gravado,exonerado,inafecto',
             'stock_minimo' => 'nullable|numeric|min:0',
             'stock_maximo' => 'nullable|numeric|min:0',
             'activo' => 'boolean',

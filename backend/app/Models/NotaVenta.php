@@ -63,6 +63,12 @@ class NotaVenta extends Model
         return $this->hasMany(NotaVentaDetalle::class);
     }
 
+    /** Boletas, facturas y notas electrónicas emitidas por esta venta. */
+    public function comprobantes()
+    {
+        return $this->hasMany(Comprobante::class);
+    }
+
     public function pagos()
     {
         return $this->hasMany(NotaVentaPago::class);

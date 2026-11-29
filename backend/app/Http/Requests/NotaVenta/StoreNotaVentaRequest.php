@@ -23,6 +23,8 @@ class StoreNotaVentaRequest extends FormRequest
             'total' => 'required|numeric|min:0',
             'observaciones' => 'nullable|string',
             'serie' => 'nullable|string|max:10',
+            'comprobante' => 'nullable|in:nota_venta,boleta,factura',
+            'fecha_vencimiento' => 'nullable|date|after_or_equal:fecha_emision',
             'detalles' => 'required|array|min:1',
             'detalles.*.producto_presentacion_id' => 'required|exists:producto_presentaciones,id',
             'detalles.*.cantidad' => 'required|numeric|min:0.01',

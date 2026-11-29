@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Services\Facturacion;
+
+use Greenter\Model\DocumentInterface;
+
+/**
+ * Lo que se le pide a SUNAT. Es una interfaz para que las pruebas no salgan a
+ * la red: la implementación real es SunatGreenter.
+ */
+interface SunatGateway
+{
+    /** XML firmado con el certificado. No sale a la red. */
+    public function firmar(DocumentInterface $documento, string $certificadoPem): string;
+
+    /**
+     * Envía el XML firmado.
+     *
+     * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
+     */
+    public function enviar(string $xml, array $credenciales, string $entorno): RespuestaSunat;
+}

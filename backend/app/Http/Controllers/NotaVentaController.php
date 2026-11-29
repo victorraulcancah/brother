@@ -16,7 +16,7 @@ class NotaVentaController extends Controller
 
     public function index()
     {
-        $notas = NotaVenta::with(['cliente', 'almacen', 'vendedor', 'detalles.presentacion.producto.marca', 'pagos.metodoPago'])
+        $notas = NotaVenta::with(['cliente', 'almacen', 'vendedor', 'detalles.presentacion.producto.marca', 'pagos.metodoPago', 'comprobantes'])
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
@@ -27,8 +27,8 @@ class NotaVentaController extends Controller
     {
         try {
             $nota = $this->notaVentaService->crear($request->validated());
-        } catch (\RuntimeException $e) {
-            // Stock insuficiente (incluye lo reservado por pedidos).
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
+            // Stock insuficiente (incluye lo reservado por pedidos) o comprobante que no se puede emitir.
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
@@ -53,7 +53,7 @@ class NotaVentaController extends Controller
     public function show(NotaVenta $notaVenta)
     {
         return new NotaVentaResource(
-            $notaVenta->load(['cliente', 'almacen', 'vendedor', 'detalles.presentacion.producto.marca', 'pagos.metodoPago'])
+            $notaVenta->load(['cliente', 'almacen', 'vendedor', 'detalles.presentacion.producto.marca', 'pagos.metodoPago', 'comprobantes'])
         );
     }
 
@@ -69,6 +69,10 @@ class NotaVentaController extends Controller
 
     public function destroy(NotaVenta $notaVenta)
     {
+        if ($notaVenta->comprobantes()->exists()) {
+            return response()->json(['message' => 'La venta tiene comprobantes electrónicos: no se puede eliminar.'], 422);
+        }
+
         $notaVenta->delete();
         return response()->json(['message' => 'Nota de venta eliminada correctamente']);
     }

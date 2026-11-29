@@ -16,6 +16,8 @@ use App\Http\Controllers\MovimientoCajaController;
 use App\Http\Controllers\TarjetaBancariaController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
+use App\Http\Controllers\ComprobanteController;
+use App\Http\Controllers\FacturacionConfiguracionController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmpresaController;
@@ -103,6 +105,18 @@ Route::middleware('auth:api')->group(function () {
     Route::get('notas-venta/{notaVenta}', [NotaVentaController::class, 'show']);
     Route::put('notas-venta/{notaVenta}', [NotaVentaController::class, 'update']);
     Route::post('notas-venta/{notaVenta}/anular', [NotaVentaController::class, 'anular']);
+
+    // Facturación electrónica (SUNAT)
+    Route::get('facturacion/configuracion', [FacturacionConfiguracionController::class, 'show']);
+    Route::post('facturacion/configuracion', [FacturacionConfiguracionController::class, 'update']);
+    Route::get('comprobantes', [ComprobanteController::class, 'index']);
+    Route::post('comprobantes', [ComprobanteController::class, 'store']);
+    Route::get('comprobantes/catalogos', [ComprobanteController::class, 'catalogos']);
+    Route::get('comprobantes/{comprobante}', [ComprobanteController::class, 'show']);
+    Route::post('comprobantes/{comprobante}/notas', [ComprobanteController::class, 'nota']);
+    Route::post('comprobantes/{comprobante}/enviar', [ComprobanteController::class, 'enviar']);
+    Route::get('comprobantes/{comprobante}/xml', [ComprobanteController::class, 'xml']);
+    Route::get('comprobantes/{comprobante}/cdr', [ComprobanteController::class, 'cdr']);
 
     // Pedidos: reservan stock hasta que se conviertan en venta o se cancelen
     Route::get('pedidos', [PedidoController::class, 'index']);
