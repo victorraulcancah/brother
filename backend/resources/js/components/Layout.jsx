@@ -40,8 +40,8 @@ function datosPestana(clave) {
 
 /**
  * Estructura de la aplicación: la navegación (menú lateral, barra inferior o
- * barra superior), la franja con logo, pestañas, alertas y cuenta, y el área
- * de trabajo.
+ * barra superior), la franja con las pestañas, la cuenta y las alertas, y el
+ * área de trabajo.
  */
 export default function Layout({ children }) {
     const { pathname } = useLocation();
@@ -134,8 +134,8 @@ export default function Layout({ children }) {
 
     const margen = lateral
         ? derecha
-            ? cn('lg:pl-0', oculto ? 'lg:pr-0' : collapsed ? 'lg:pr-[72px]' : 'lg:pr-64')
-            : cn('lg:pr-0', oculto ? 'lg:pl-0' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')
+            ? cn('lg:pl-0', oculto ? 'lg:pr-0' : collapsed ? 'lg:pr-[72px]' : 'lg:pr-56')
+            : cn('lg:pr-0', oculto ? 'lg:pl-0' : collapsed ? 'lg:pl-[72px]' : 'lg:pl-56')
         : '';
 
     const barraPestanas = (
@@ -149,14 +149,19 @@ export default function Layout({ children }) {
         />
     );
 
-    const cuenta = (
-        <UserMenu
-            variant="topbar"
-            formato={formato}
-            onFormato={setFormato}
-            lado={lado}
-            onLado={setLado}
-        />
+    const cuenta = <UserMenu formato={formato} onFormato={setFormato} lado={lado} onLado={setLado} />;
+
+    /** Trae de vuelta el menú oculto: sale del lado donde estaba. */
+    const mostrarMenu = (
+        <button
+            type="button"
+            onClick={() => setOculto(false)}
+            aria-label="Mostrar menú"
+            title="Mostrar menú"
+            className="hidden cursor-pointer rounded-lg p-2 text-slate-500 transition-colors hover:bg-white hover:text-slate-900 lg:block"
+        >
+            {derecha ? <PanelRightOpen size={20} /> : <PanelLeftOpen size={20} />}
+        </button>
     );
 
     return (
@@ -176,86 +181,54 @@ export default function Layout({ children }) {
                 />
             )}
 
-            {barra && (
-                <BarraNavegacion colocacion="inferior" active={pathname} onSelect={abrir} />
-            )}
+            {barra && <BarraNavegacion colocacion="inferior" active={pathname} onSelect={abrir} />}
 
-            <div
-                className={cn(
-                    'flex min-h-screen flex-col transition-[padding] duration-200',
-                    margen,
-                )}
-            >
+            <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200', margen)}>
+                {/* Con la barra arriba: una fila blanca con los módulos y la cuenta, y debajo
+                    las pestañas, pegadas al contenido (la activa se funde con la página). */}
                 {superior ? (
-                    <header className="sticky top-0 z-30 border-b border-edge bg-white">
-                        <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
-                            <img
-                                src="/images/brava-horizontal.png"
-                                alt="BRAVA"
-                                className="h-8 w-auto shrink-0 sm:h-9"
-                            />
-                            <BarraNavegacion
-                                colocacion="superior"
-                                active={pathname}
-                                onSelect={abrir}
-                            />
-                            <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-                                <AlertsBell />
+                    <header className="sticky top-0 z-30">
+                        <div className="flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-3 sm:px-5">
+                            <BarraNavegacion colocacion="superior" active={pathname} onSelect={abrir} />
+                            <div className="flex shrink-0 items-center gap-2">
                                 {cuenta}
+                                <AlertsBell />
                             </div>
                         </div>
-                        <div className="bg-slate-200/70 pt-1.5 pr-3 pl-1">{barraPestanas}</div>
+                        <div className="bg-slate-300/60 pl-1 pr-3 pt-1.5 backdrop-blur sm:pr-5">
+                            {barraPestanas}
+                        </div>
                     </header>
                 ) : (
-                    <header className="sticky top-0 z-30 bg-slate-200/70 backdrop-blur">
-                        <div className="flex h-14 items-center gap-2 border-b border-edge bg-white px-3 sm:gap-3 sm:px-5">
+                    /* Una sola franja: las pestañas a la izquierda; la cuenta y la campana a la derecha. */
+                    <header className="sticky top-0 z-30 bg-slate-300/60 pl-1 pr-3 pt-1.5 backdrop-blur sm:pr-5">
+                        <div className="flex items-end gap-2">
                             {lateral && (
-                                <button
-                                    type="button"
-                                    onClick={() => setMobileOpen(true)}
-                                    aria-label="Abrir menú"
-                                    className="cursor-pointer rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden"
-                                >
-                                    <Menu size={20} />
-                                </button>
+                                <div className="mb-1 flex shrink-0 items-center">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMobileOpen(true)}
+                                        aria-label="Abrir menú"
+                                        className="cursor-pointer rounded-lg p-2 text-slate-500 transition-colors hover:bg-white lg:hidden"
+                                    >
+                                        <Menu size={20} />
+                                    </button>
+                                    {oculto && !derecha && mostrarMenu}
+                                </div>
                             )}
 
-                            {lateral && oculto && (
-                                <button
-                                    type="button"
-                                    onClick={() => setOculto(false)}
-                                    aria-label="Mostrar menú"
-                                    title="Mostrar menú"
-                                    className="hidden cursor-pointer rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:inline-flex"
-                                >
-                                    {derecha ? <PanelRightOpen size={20} /> : <PanelLeftOpen size={20} />}
-                                </button>
-                            )}
+                            <div className="min-w-0 flex-1">{barraPestanas}</div>
 
-                            <img
-                                src="/images/brava-horizontal.png"
-                                alt="BRAVA"
-                                className={cn(
-                                    'h-8 w-auto shrink-0 sm:h-9',
-                                    lateral && !oculto && 'lg:hidden',
-                                )}
-                            />
-
-                            <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-                                <AlertsBell />
+                            <div className="mb-1 flex shrink-0 items-center gap-2">
+                                {lateral && oculto && derecha && mostrarMenu}
                                 {cuenta}
+                                <AlertsBell />
                             </div>
                         </div>
-                        <div className="pt-1.5 pr-3 pl-1">{barraPestanas}</div>
                     </header>
                 )}
 
-                <main
-                    className={cn(
-                        'flex-1 px-4 pt-4 sm:px-6 lg:px-8',
-                        barra ? 'pb-28' : 'pb-6',
-                    )}
-                >
+                <main className={cn('flex-1 px-4 pt-4 sm:px-6', barra ? 'pb-24' : 'pb-4 sm:pb-6')}>
                     {children}
                 </main>
             </div>

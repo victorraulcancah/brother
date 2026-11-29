@@ -27,9 +27,6 @@ export default function Usuarios() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    const [filterRole, setFilterRole] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -121,46 +118,6 @@ export default function Usuarios() {
         }
     };
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterRole) next.role = filterRole;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterRole('');
-        setActiveFilters({});
-    };
-
-    const filteredUsers = users.filter(
-        (u) => !activeFilters.role || u.roles?.[0]?.name === activeFilters.role,
-    );
-
-    const filterCount = Object.keys(activeFilters).length;
-
-    const userFilters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Rol"
-                value={filterRole}
-                onChange={(e) => setFilterRole(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    ...roles.map((r) => ({ value: r.name, label: r.name })),
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     const userColumns = [
         {
             key: 'name',
@@ -239,12 +196,17 @@ export default function Usuarios() {
 
             <DataTable
                 columns={userColumns}
-                rows={filteredUsers}
+                rows={users}
+                filtros={[
+                    {
+                        key: 'role',
+                        label: 'Rol',
+                        opciones: roles.map((r) => ({ value: r.name, label: r.name })),
+                        coincide: (r, v) => r.roles?.[0]?.name === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar usuarios..."
-                filterable
-                filters={userFilters}
-                filterCount={filterCount}
             />
 
             <Modal

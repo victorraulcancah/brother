@@ -22,9 +22,6 @@ export default function Categorias() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    const [filterNivel, setFilterNivel] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -113,22 +110,8 @@ export default function Categorias() {
         }
     };
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterNivel) next.nivel = filterNivel;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterNivel('');
-        setActiveFilters({});
-    };
-
     const filtered = categorias
-        .filter((c) => (tab === 'categorias' ? !c.categoria_padre_id : Boolean(c.categoria_padre_id)))
-        .filter((c) => !activeFilters.nivel || String(c.nivel) === activeFilters.nivel);
-
-    const filterCount = Object.keys(activeFilters).length;
+        .filter((c) => (tab === 'categorias' ? !c.categoria_padre_id : Boolean(c.categoria_padre_id)));
 
     const parentOptions = categorias
         .filter((c) => !editing || c.id !== editing.id)
@@ -194,29 +177,6 @@ export default function Categorias() {
         },
     ];
 
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Nivel"
-                value={filterNivel}
-                onChange={(e) => setFilterNivel(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    ...[1, 2, 3].map((n) => ({ value: String(n), label: `Nivel ${n}` })),
-                ]}
-                className="w-40"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     return (
         <Layout>
             <PageHeader
@@ -240,14 +200,20 @@ export default function Categorias() {
 
             <DataTable
                 columns={columns}
+                filtros={[
+                    {
+                        key: 'nivel',
+                        label: 'Nivel',
+                        opciones: [1, 2, 3].map((n) => ({ value: String(n), label: `Nivel ${n}` })),
+                        coincide: (r, v) => String(r.nivel) === v,
+                    },
+                ]}
+                key={tab}
                 rows={filtered}
                 loading={loading}
                 searchPlaceholder={
                     tab === 'categorias' ? 'Buscar categorías...' : 'Buscar sub-categorías...'
                 }
-                filterable
-                filters={filters}
-                filterCount={filterCount}
             />
 
             <Modal

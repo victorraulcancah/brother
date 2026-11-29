@@ -111,7 +111,7 @@ export default function Sidebar({
         <>
             {mobileOpen && (
                 <div
-                    className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px] lg:hidden"
+                    className="fixed inset-0 z-30 bg-slate-900/30 backdrop-blur-[2px] lg:hidden"
                     onClick={onCloseMobile}
                     aria-hidden="true"
                 />
@@ -122,15 +122,15 @@ export default function Sidebar({
                 onMouseEnter={entrar}
                 onMouseLeave={salir}
                 className={cn(
-                    'fixed inset-y-0 z-40 flex w-64 flex-col border-edge bg-white transition-[width,transform] duration-200',
+                    'fixed inset-y-0 z-40 flex w-64 flex-col border-slate-200 bg-white transition-[width,transform] duration-200',
                     derecha ? 'right-0 border-l' : 'left-0 border-r',
-                    contraido ? 'lg:w-[72px]' : 'lg:w-64',
+                    contraido ? 'lg:w-[72px]' : 'lg:w-56',
                     mobileOpen ? 'translate-x-0' : derecha ? 'translate-x-full' : '-translate-x-full',
                     // Oculto se sale de pantalla deslizándose; la franja superior
                     // deja un botón para traerlo de vuelta.
                     oculto ? (derecha ? 'lg:translate-x-full' : 'lg:-translate-x-full') : 'lg:translate-x-0',
                     // La vista previa del cursor flota sobre el contenido: se separa con sombra.
-                    desplegadoAlPasar && 'lg:shadow-2xl',
+                    desplegadoAlPasar && 'lg:shadow-[0_18px_45px_-18px_rgb(15_23_42/0.25)]',
                 )}
             >
                 {/* Tirador en el borde: contrae o expande sin buscar el pie. */}
@@ -142,8 +142,8 @@ export default function Sidebar({
                         title={collapsed ? 'Fijar menú expandido' : 'Contraer menú'}
                         className={cn(
                             'absolute top-1/2 z-50 hidden size-6 -translate-y-1/2 cursor-pointer items-center justify-center',
-                            'rounded-full border border-edge bg-white text-gray-500 shadow-sm transition-colors',
-                            'hover:border-gray-400 hover:text-gray-900 lg:flex',
+                            'rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors',
+                            'hover:border-slate-300 hover:text-slate-900 lg:flex',
                             derecha ? '-left-3' : '-right-3',
                         )}
                     >
@@ -164,7 +164,7 @@ export default function Sidebar({
                 {/* Cabecera: logo o botón para desplegar. */}
                 <div
                     className={cn(
-                        'flex h-16 shrink-0 items-center border-b border-edge px-3',
+                        'flex h-16 shrink-0 items-center border-b border-slate-200 px-3',
                         contraido ? 'justify-center' : 'justify-between',
                     )}
                 >
@@ -174,7 +174,7 @@ export default function Sidebar({
                             onClick={alternar}
                             aria-label="Desplegar menú"
                             title="Desplegar menú"
-                            className="rounded-md p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                            className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
                         >
                             {derecha ? <ChevronsLeft size={20} /> : <ChevronsRight size={20} />}
                         </button>
@@ -182,7 +182,7 @@ export default function Sidebar({
                         <img
                             src="/images/brava-horizontal.png"
                             alt="BRAVA"
-                            className="h-12 w-auto"
+                            className="h-10 w-auto"
                         />
                     )}
 
@@ -190,7 +190,7 @@ export default function Sidebar({
                         type="button"
                         onClick={onCloseMobile}
                         aria-label="Cerrar menú"
-                        className="rounded-md p-1 text-gray-500 hover:bg-gray-100 lg:hidden"
+                        className="rounded-md p-1 text-slate-500 hover:bg-slate-50 lg:hidden"
                     >
                         <X size={18} />
                     </button>
@@ -224,7 +224,7 @@ export default function Sidebar({
                 {/* Pie: contraer, cambiar de lado y ocultar. */}
                 <div
                     className={cn(
-                        'hidden shrink-0 gap-1 border-t border-edge p-2 lg:flex',
+                        'hidden shrink-0 gap-1 border-t border-slate-200 p-2 lg:flex',
                         contraido && 'flex-col',
                     )}
                 >
@@ -235,7 +235,7 @@ export default function Sidebar({
                         title={collapsed ? 'Fijar expandido' : 'Contraer'}
                         className={cn(
                             'flex flex-1 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm',
-                            'text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900',
+                            'text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900',
                             contraido && 'justify-center px-0',
                         )}
                     >
@@ -262,7 +262,7 @@ export default function Sidebar({
                         }}
                         aria-label={derecha ? 'Mover menú a la izquierda' : 'Mover menú a la derecha'}
                         title={derecha ? 'Mover a la izquierda' : 'Mover a la derecha'}
-                        className="flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+                        className="flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
                     >
                         {derecha ? <PanelLeft size={18} /> : <PanelRight size={18} />}
                     </button>
@@ -276,7 +276,7 @@ export default function Sidebar({
                         }}
                         aria-label="Ocultar menú"
                         title="Ocultar menú"
-                        className="flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+                        className="flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
                     >
                         <EyeOff size={18} />
                     </button>
@@ -335,7 +335,7 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
                 aria-expanded={open}
                 className={cn(
                     'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-                    hasActive ? 'text-primary-700' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900',
+                    hasActive ? 'text-primary-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900',
                 )}
             >
                 <GroupIcon size={18} className="shrink-0 text-primary-600" />
@@ -355,7 +355,7 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
                 <div className="overflow-hidden">
                     <div
                         className={cn(
-                            'mt-1 space-y-0.5 border-edge',
+                            'mt-1 space-y-0.5 border-slate-200',
                             derecha ? 'mr-4 border-r pr-2' : 'ml-4 border-l pl-2',
                         )}
                     >
@@ -392,8 +392,8 @@ function NavButton({ icon, label, active, collapsed, lado = 'izquierda', onClick
                 small ? 'px-2.5 py-1.5 text-[13px]' : 'px-3 py-2 text-sm font-medium',
                 collapsed && 'justify-center px-0',
                 active
-                    ? 'bg-primary-50 font-semibold text-primary-700'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+                    ? 'bg-primary-600/10 font-semibold text-primary-700'
+                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900',
             )}
         >
             {active && (

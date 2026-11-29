@@ -22,9 +22,6 @@ export default function SubMarcas() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    const [filterMarca, setFilterMarca] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -113,23 +110,6 @@ export default function SubMarcas() {
         }
     };
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterMarca) next.marca = filterMarca;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterMarca('');
-        setActiveFilters({});
-    };
-
-    const filtered = subMarcas.filter(
-        (s) => !activeFilters.marca || String(s.marca_id) === activeFilters.marca,
-    );
-
-    const filterCount = Object.keys(activeFilters).length;
-
     const marcaName = (row) =>
         row.marca?.nombre ?? marcas.find((m) => m.id === row.marca_id)?.nombre ?? '—';
 
@@ -184,29 +164,6 @@ export default function SubMarcas() {
         },
     ];
 
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Marca"
-                value={filterMarca}
-                onChange={(e) => setFilterMarca(e.target.value)}
-                options={[
-                    { value: '', label: 'Todas' },
-                    ...marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     return (
         <Layout>
             <PageHeader
@@ -219,12 +176,17 @@ export default function SubMarcas() {
 
             <DataTable
                 columns={columns}
-                rows={filtered}
+                rows={subMarcas}
+                filtros={[
+                    {
+                        key: 'marca',
+                        label: 'Marca',
+                        opciones: marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
+                        coincide: (r, v) => String(r.marca_id) === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar sub-marcas..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
             />
 
             <Modal

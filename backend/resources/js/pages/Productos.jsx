@@ -66,9 +66,6 @@ export default function Productos() {
 
     const [quick, setQuick] = useState(null); // { tipo }
 
-    const [filterEstado, setFilterEstado] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -456,42 +453,6 @@ export default function Productos() {
         },
     ];
 
-    const applyFilters = () => setActiveFilters(filterEstado ? { estado: filterEstado } : {});
-    const clearFilters = () => {
-        setFilterEstado('');
-        setActiveFilters({});
-    };
-    const filteredProductos = productos.filter((p) => {
-        if (activeFilters.estado === 'activos') return p.activo !== false;
-        if (activeFilters.estado === 'inactivos') return p.activo === false;
-        return true;
-    });
-    const filterCount = Object.keys(activeFilters).length;
-
-    const productFilters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Estado"
-                value={filterEstado}
-                onChange={(e) => setFilterEstado(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'activos', label: 'Solo activos' },
-                    { value: 'inactivos', label: 'Solo inactivos' },
-                ]}
-                className="w-44"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
 
     return (
         <Layout>
@@ -509,12 +470,17 @@ export default function Productos() {
 
             <DataTable
                 columns={columns}
-                rows={filteredProductos}
+                rows={productos}
+                filtros={[
+                    {
+                        key: 'activo',
+                        label: 'Estado',
+                        opciones: [{ value: 'activos', label: 'Solo activos' }, { value: 'inactivos', label: 'Solo inactivos' }],
+                        coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar productos..."
-                filterable
-                filters={productFilters}
-                filterCount={filterCount}
             />
 
             <Modal

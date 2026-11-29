@@ -8,7 +8,7 @@ import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ActionsMenu from '../components/ActionsMenu';
 import RecepcionarCompraModal from '../components/RecepcionarCompraModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, Input, LineCards, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal } from '../components/ui';
 
 const estadoCompra = {
     registrada: { label: 'Registrada', variant: 'green' },
@@ -40,7 +40,7 @@ export default function Compras() {
     const [motivo, setMotivo] = useState('');
     /** Compra cuyo detalle se muestra en la segunda tabla. */
     const [seleccionada, setSeleccionada] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
+    const [verDetalle, setVerDetalle] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -227,78 +227,9 @@ export default function Compras() {
                 searchPlaceholder="Buscar compras..."
                 onRowClick={(row) => {
                     setSeleccionada(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionada?.id ? 'bg-primary-50' : undefined)}
-                height="34vh"
-                dense
             />
-
-            {/* Detalle de la compra seleccionada */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Detalle {seleccionada?.numero_compra ? `de ${seleccionada.numero_compra}` : ''}
-                    </h2>
-                    <span className="text-xs text-warm-500">
-                        {detalles.length} {detalles.length === 1 ? 'producto' : 'productos'}
-                    </span>
-                </div>
-                {/* Celular: tarjetas. Desde md: tabla de alto fijo (siempre ocupa lo mismo, haya 1 o 20 productos). */}
-                <div className="overflow-auto md:h-[30vh]">
-                    <table className="w-full min-w-[900px] text-sm">
-                        <thead className="sticky top-0 z-10">
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                <th className="w-12 px-3 py-1.5 text-center">#</th>
-                                <th className="w-28 px-3 py-1.5">Código</th>
-                                <th className="px-3 py-1.5">Producto</th>
-                                <th className="w-32 px-3 py-1.5">Marca</th>
-                                <th className="w-28 px-3 py-1.5">Unidad</th>
-                                <th className="w-20 px-3 py-1.5 text-right">Cant.</th>
-                                <th className="w-24 px-3 py-1.5 text-right">Costo</th>
-                                <th className="w-28 px-3 py-1.5 text-right">Subtotal</th>
-                                <th className="w-24 px-3 py-1.5 text-right" title="Cantidad recepcionada">Recib.</th>
-                                <th className="w-24 px-3 py-1.5 text-right">Pend.</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {detalles.length === 0 && (
-                                <tr>
-                                    <td colSpan={10} className="px-3 py-10 text-center text-sm text-warm-500">
-                                        {seleccionada
-                                            ? 'Esta compra no tiene productos.'
-                                            : 'Selecciona una compra arriba para ver su detalle.'}
-                                    </td>
-                                </tr>
-                            )}
-
-                            {detalles.map((d, i) => {
-                                const producto = d.presentacion?.producto;
-                                return (
-                                    <tr key={d.id}>
-                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
-                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-right text-warm-900">{num(d.cantidad)}</td>
-                                        <td className="px-3 py-2 text-right text-warm-900">{money(d.costo_unitario)}</td>
-                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{money(d.subtotal)}</td>
-                                        <td className="px-3 py-2 text-right text-green-600">{num(d.recibido)}</td>
-                                        <td
-                                            className={`px-3 py-1.5 text-right font-medium ${
-                                                Number(d.pendiente) > 0 ? 'text-amber-600' : 'text-warm-500'
-                                            }`}
-                                        >
-                                            {num(d.pendiente)}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
 
             <Modal
                 open={Boolean(deleteTarget)}
@@ -358,13 +289,66 @@ export default function Compras() {
             />
             <DetalleSheet
                 icon={ShoppingBag}
-                open={detalleMovil && Boolean(seleccionada)}
-                onClose={() => setDetalleMovil(false)}
+                open={verDetalle && Boolean(seleccionada)}
+                onClose={() => setVerDetalle(false)}
                 title={`Compra ${seleccionada?.numero_compra ?? ''}`}
                 description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
             >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
+                    <table className="w-full min-w-[900px] text-sm">
+                        <thead className="sticky top-0 z-10">
+                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                <th className="w-12 px-3 py-1.5 text-center">#</th>
+                                <th className="w-28 px-3 py-1.5">Código</th>
+                                <th className="px-3 py-1.5">Producto</th>
+                                <th className="w-32 px-3 py-1.5">Marca</th>
+                                <th className="w-28 px-3 py-1.5">Unidad</th>
+                                <th className="w-20 px-3 py-1.5 text-right">Cant.</th>
+                                <th className="w-24 px-3 py-1.5 text-right">Costo</th>
+                                <th className="w-28 px-3 py-1.5 text-right">Subtotal</th>
+                                <th className="w-24 px-3 py-1.5 text-right" title="Cantidad recepcionada">Recib.</th>
+                                <th className="w-24 px-3 py-1.5 text-right">Pend.</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {detalles.length === 0 && (
+                                <tr>
+                                    <td colSpan={10} className="px-3 py-10 text-center text-sm text-warm-500">
+                                        {seleccionada
+                                            ? 'Esta compra no tiene productos.'
+                                            : 'Selecciona una compra para ver su detalle.'}
+                                    </td>
+                                </tr>
+                            )}
+
+                            {detalles.map((d, i) => {
+                                const producto = d.presentacion?.producto;
+                                return (
+                                    <tr key={d.id}>
+                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
+                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-right text-warm-900">{num(d.cantidad)}</td>
+                                        <td className="px-3 py-2 text-right text-warm-900">{money(d.costo_unitario)}</td>
+                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{money(d.subtotal)}</td>
+                                        <td className="px-3 py-2 text-right text-green-600">{num(d.recibido)}</td>
+                                        <td
+                                            className={`px-3 py-1.5 text-right font-medium ${
+                                                Number(d.pendiente) > 0 ? 'text-amber-600' : 'text-warm-500'
+                                            }`}
+                                        >
+                                            {num(d.pendiente)}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
                 <LineCards
-                    empty={seleccionada ? 'Esta compra no tiene productos.' : 'Selecciona una compra arriba para ver su detalle.'}
+                    empty={seleccionada ? 'Esta compra no tiene productos.' : 'Selecciona una compra para ver su detalle.'}
                     items={detalles.map((d) => ({
                         key: d.id,
                         title: d.presentacion?.producto?.nombre ?? '—',

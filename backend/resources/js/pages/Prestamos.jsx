@@ -8,7 +8,7 @@ import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ActionsMenu from '../components/ActionsMenu';
 import ProductoPickerModal from '../components/ProductoPickerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -67,11 +67,7 @@ export default function Prestamos() {
 
     /** Préstamo cuyo detalle se muestra en la segunda tabla. */
     const [seleccionado, setSeleccionado] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
-
-    const [filterEstado, setFilterEstado] = useState('');
-    const [filterAlmacen, setFilterAlmacen] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
+    const [verDetalle, setVerDetalle] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -332,40 +328,6 @@ export default function Prestamos() {
         }
     };
 
-    // ── Filtros ──
-    const applyFilters = () => {
-        const next = {};
-        if (filterEstado) next.estado = filterEstado;
-        if (filterAlmacen) next.almacen = filterAlmacen;
-        setActiveFilters(next);
-    };
-    const clearFilters = () => {
-        setFilterEstado('');
-        setFilterAlmacen('');
-        setActiveFilters({});
-    };
-    const filtered = prestamos.filter((p) => {
-        if (p.tipo !== tab) return false;
-        if (activeFilters.estado === 'vencido') return vencido(p);
-        if (activeFilters.estado && p.estado !== activeFilters.estado) return false;
-        if (activeFilters.almacen && String(p.almacen_id) !== activeFilters.almacen) return false;
-        return true;
-    });
-    const filterCount = Object.keys(activeFilters).length;
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select label="Estado" value={filterEstado} onChange={(e) => setFilterEstado(e.target.value)}
-                options={[{ value: '', label: 'Todos' }, ...Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })), { value: 'vencido', label: 'Vencidos' }]}
-                className="w-40" />
-            <Select label="Almacén" value={filterAlmacen} onChange={(e) => setFilterAlmacen(e.target.value)}
-                options={[{ value: '', label: 'Todos' }, ...almacenes.map((a) => ({ value: String(a.id), label: a.nombre }))]}
-                className="w-48" />
-            <Button variant="primary" size="sm" onClick={applyFilters}>Aplicar</Button>
-            {filterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}>Limpiar</Button>}
-        </div>
-    );
-
     // ── Columnas ──
     const columns = [
         {
@@ -469,93 +431,28 @@ export default function Prestamos() {
 
             <DataTable
                 columns={columns}
-                rows={filtered}
+                rows={prestamos.filter((p) => p.tipo === tab)}
+                filtros={[
+                    {
+                        key: 'estado',
+                        label: 'Estado',
+                        opciones: [...Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })), { value: 'vencido', label: 'Vencidos' }],
+                        coincide: (r, v) => (v === 'vencido' ? vencido(r) : r.estado === v),
+                    },
+                    {
+                        key: 'almacen',
+                        label: 'Almacén',
+                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                        coincide: (r, v) => String(r.almacen_id) === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar por documento o tercero..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
                 onRowClick={(row) => {
                     setSeleccionado(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionado?.id ? 'bg-primary-50' : undefined)}
             />
-
-            {/* Detalle del préstamo seleccionado */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Detalle {seleccionado?.documento ? `de ${seleccionado.documento}` : ''}
-                    </h2>
-                    {seleccionado && (
-                        <span className="flex flex-wrap gap-3 text-xs text-warm-500">
-                            <span>{seleccionado.tipo === 'prestado' ? 'Presté a' : 'Me prestó'}: <strong className="text-warm-900">{seleccionado.tercero}</strong></span>
-                            {seleccionado.tercero_documento && <span>Doc.: <strong className="text-warm-900">{seleccionado.tercero_documento}</strong></span>}
-                            {seleccionado.tercero_telefono && <span>Tel.: <strong className="text-warm-900">{seleccionado.tercero_telefono}</strong></span>}
-                            <span>Registró: <strong className="text-warm-900">{seleccionado.usuario?.name ?? '—'}</strong></span>
-                            {seleccionado.fecha_devolucion && <span>Devuelto el: <strong className="text-warm-900">{fecha(seleccionado.fecha_devolucion)}</strong></span>}
-                            {seleccionado.observaciones && <span>Obs.: <strong className="text-warm-900">{seleccionado.observaciones}</strong></span>}
-                        </span>
-                    )}
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[820px] text-sm">
-                        <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                <th className="w-12 px-3 py-2.5 text-center">#</th>
-                                <th className="w-28 px-3 py-2.5">Código</th>
-                                <th className="px-3 py-2.5">Producto</th>
-                                <th className="w-32 px-3 py-2.5">Marca</th>
-                                <th className="w-32 px-3 py-2.5">Unidad</th>
-                                <th className="w-28 px-3 py-2.5 text-right">Prestado</th>
-                                <th className="w-28 px-3 py-2.5 text-right">Devuelto</th>
-                                <th className="w-28 px-3 py-2.5 text-right">Pendiente</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {detalles.length === 0 && (
-                                <tr>
-                                    <td colSpan={8} className="px-3 py-10 text-center text-sm text-warm-500">
-                                        {seleccionado ? 'Este préstamo no tiene artículos.' : 'Selecciona un préstamo arriba para ver su detalle.'}
-                                    </td>
-                                </tr>
-                            )}
-                            {detalles.map((d, i) => {
-                                const producto = d.presentacion?.producto;
-                                const pend = Number(d.cantidad_pendiente ?? 0);
-                                return (
-                                    <tr key={d.id}>
-                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
-                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{num(d.cantidad_prestada)}</td>
-                                        <td className="px-3 py-2 text-right text-warm-900">{num(d.cantidad_devuelta)}</td>
-                                        <td className="px-3 py-2 text-right">
-                                            <Badge variant={pend > 0 ? 'amber' : 'green'}>{num(pend)}</Badge>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-                {(seleccionado?.devoluciones?.length ?? 0) > 0 && (
-                    <div className="border-t border-edge px-5 py-3">
-                        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-warm-500">Historial de devoluciones</p>
-                        <ul className="grid grid-cols-1 gap-1 text-xs text-warm-500 sm:grid-cols-2 lg:grid-cols-3">
-                            {seleccionado.devoluciones.map((dv) => (
-                                <li key={dv.id}>
-                                    <span className="text-warm-900">{fecha(dv.fecha)}</span> · {dv.presentacion?.producto?.nombre ?? 'Producto'} — {dv.presentacion?.nombre ?? ''}: <strong className="text-warm-900">{num(dv.cantidad)}</strong>
-                                    {dv.usuario?.name && <span> ({dv.usuario.name})</span>}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-            </div>
 
             {/* Modal crear / editar */}
             <Modal
@@ -785,8 +682,8 @@ export default function Prestamos() {
             />
             <DetalleSheet
                 icon={Handshake}
-                open={detalleMovil && Boolean(seleccionado)}
-                onClose={() => setDetalleMovil(false)}
+                open={verDetalle && Boolean(seleccionado)}
+                onClose={() => setVerDetalle(false)}
                 title={`Préstamo ${seleccionado?.documento ?? ''}`}
                 description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
                 summary={[
@@ -798,6 +695,49 @@ export default function Prestamos() {
                     ...(seleccionado?.observaciones ? [{ label: 'Obs.', value: seleccionado.observaciones }] : []),
                 ]}
             >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
+                    <table className="w-full min-w-[820px] text-sm">
+                        <thead>
+                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                <th className="w-12 px-3 py-2.5 text-center">#</th>
+                                <th className="w-28 px-3 py-2.5">Código</th>
+                                <th className="px-3 py-2.5">Producto</th>
+                                <th className="w-32 px-3 py-2.5">Marca</th>
+                                <th className="w-32 px-3 py-2.5">Unidad</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Prestado</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Devuelto</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Pendiente</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {detalles.length === 0 && (
+                                <tr>
+                                    <td colSpan={8} className="px-3 py-10 text-center text-sm text-warm-500">
+                                        {seleccionado ? 'Este préstamo no tiene artículos.' : 'Selecciona un préstamo para ver su detalle.'}
+                                    </td>
+                                </tr>
+                            )}
+                            {detalles.map((d, i) => {
+                                const producto = d.presentacion?.producto;
+                                const pend = Number(d.cantidad_pendiente ?? 0);
+                                return (
+                                    <tr key={d.id}>
+                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
+                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{num(d.cantidad_prestada)}</td>
+                                        <td className="px-3 py-2 text-right text-warm-900">{num(d.cantidad_devuelta)}</td>
+                                        <td className="px-3 py-2 text-right">
+                                            <Badge variant={pend > 0 ? 'amber' : 'green'}>{num(pend)}</Badge>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
                 <LineCards
                     empty="Este préstamo no tiene artículos."
                     items={detalles.map((d) => {
@@ -815,7 +755,7 @@ export default function Prestamos() {
                     })}
                 />
                 {(seleccionado?.devoluciones?.length ?? 0) > 0 && (
-                    <div className="mt-4 border-t border-edge pt-3 md:hidden">
+                    <div className="mt-4 border-t border-edge pt-3">
                         <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-warm-500">Historial de devoluciones</p>
                         <ul className="space-y-1 text-xs text-warm-500">
                             {seleccionado.devoluciones.map((dv) => (

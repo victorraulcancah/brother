@@ -6,7 +6,7 @@ import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ActionsMenu from '../components/ActionsMenu';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, LineCards, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal } from '../components/ui';
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 
@@ -26,7 +26,7 @@ export default function RecepcionesCompra() {
 
     /** Recepción cuyo detalle se muestra en la segunda tabla. */
     const [seleccionada, setSeleccionada] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
+    const [verDetalle, setVerDetalle] = useState(false);
 
     const [deshacerTarget, setDeshacerTarget] = useState(null);
     const [pdfTarget, setPdfTarget] = useState(null);
@@ -67,12 +67,6 @@ export default function RecepcionesCompra() {
 
     // La finalización se decide en la compra; aquí solo se refleja.
     const columnasRecepcion = [
-        {
-            key: 'idx',
-            label: '#',
-            width: '48px',
-            render: (row) => <span className="text-warm-500">{recepciones.indexOf(row) + 1}</span>,
-        },
         {
             key: 'documento',
             label: 'N° Doc.',
@@ -188,75 +182,9 @@ export default function RecepcionesCompra() {
                 searchPlaceholder="Buscar recepciones..."
                 onRowClick={(row) => {
                     setSeleccionada(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionada?.id ? 'bg-primary-50' : undefined)}
-                height="34vh"
-                dense
             />
-
-            {/* Detalle de la recepción seleccionada */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Detalle {seleccionada?.documento ? `de ${seleccionada.documento}` : ''}
-                    </h2>
-                    <span className="text-xs text-warm-500">
-                        {detalles.length} {detalles.length === 1 ? 'línea' : 'líneas'}
-                    </span>
-                </div>
-                <div className="overflow-auto md:h-[30vh]">
-                    <table className="w-full min-w-[1080px] text-sm">
-                        <thead className="sticky top-0 z-10">
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                <th className="px-3 py-1.5 text-center">#</th>
-                                <th className="px-3 py-1.5">Cod. Producto</th>
-                                <th className="px-3 py-1.5">Producto</th>
-                                <th className="px-3 py-1.5">Marca</th>
-                                <th className="px-3 py-1.5">Unidad Derivada</th>
-                                <th className="px-3 py-1.5 text-right">Cant.</th>
-                                <th className="px-3 py-1.5 text-right">Pedida</th>
-                                <th className="px-3 py-1.5 text-right" title="Cantidad total recepcionada">Total Recep.</th>
-                                <th className="px-3 py-1.5 text-right" title="Cantidad finalizada">Finaliz.</th>
-                                <th className="px-3 py-1.5 text-right">Stock Ant.</th>
-                                <th className="px-3 py-1.5 text-right">Stock Nuevo</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {detalles.length === 0 && (
-                                <tr>
-                                    <td colSpan={11} className="px-3 py-10 text-center text-sm text-warm-500">
-                                        {seleccionada
-                                            ? 'Esta recepción no tiene líneas.'
-                                            : 'Selecciona una recepción arriba para ver su detalle.'}
-                                    </td>
-                                </tr>
-                            )}
-
-                            {detalles.map((d, i) => {
-                                const producto = d.presentacion?.producto;
-                                return (
-                                    <tr key={d.id}>
-                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
-                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{num(d.cantidad_recibida)}</td>
-                                        <td className="px-3 py-2 text-right text-warm-900">{num(d.cantidad_pedida)}</td>
-                                        <td className="px-3 py-2 text-right text-warm-900">
-                                            {num(totalRecepcionado(d.compra_detalle_id))}
-                                        </td>
-                                        <td className="px-3 py-2 text-right text-amber-600">{num(d.compra_detalle?.cantidad_finalizada)}</td>
-                                        <td className="px-3 py-2 text-right text-warm-500">{num(d.stock_anterior)}</td>
-                                        <td className="px-3 py-2 text-right font-medium text-warm-900">{num(d.stock_nuevo)}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
 
             {/* Deshacer */}
             <Modal
@@ -288,13 +216,64 @@ export default function RecepcionesCompra() {
             />
             <DetalleSheet
                 icon={PackageCheck}
-                open={detalleMovil && Boolean(seleccionada)}
-                onClose={() => setDetalleMovil(false)}
+                open={verDetalle && Boolean(seleccionada)}
+                onClose={() => setVerDetalle(false)}
                 title={`Recepción ${seleccionada?.documento ?? ''}`}
                 description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
             >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
+                    <table className="w-full min-w-[1080px] text-sm">
+                        <thead className="sticky top-0 z-10">
+                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                <th className="px-3 py-1.5 text-center">#</th>
+                                <th className="px-3 py-1.5">Cod. Producto</th>
+                                <th className="px-3 py-1.5">Producto</th>
+                                <th className="px-3 py-1.5">Marca</th>
+                                <th className="px-3 py-1.5">Unidad Derivada</th>
+                                <th className="px-3 py-1.5 text-right">Cant.</th>
+                                <th className="px-3 py-1.5 text-right">Pedida</th>
+                                <th className="px-3 py-1.5 text-right" title="Cantidad total recepcionada">Total Recep.</th>
+                                <th className="px-3 py-1.5 text-right" title="Cantidad finalizada">Finaliz.</th>
+                                <th className="px-3 py-1.5 text-right">Stock Ant.</th>
+                                <th className="px-3 py-1.5 text-right">Stock Nuevo</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {detalles.length === 0 && (
+                                <tr>
+                                    <td colSpan={11} className="px-3 py-10 text-center text-sm text-warm-500">
+                                        {seleccionada
+                                            ? 'Esta recepción no tiene líneas.'
+                                            : 'Selecciona una recepción para ver su detalle.'}
+                                    </td>
+                                </tr>
+                            )}
+
+                            {detalles.map((d, i) => {
+                                const producto = d.presentacion?.producto;
+                                return (
+                                    <tr key={d.id}>
+                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
+                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{num(d.cantidad_recibida)}</td>
+                                        <td className="px-3 py-2 text-right text-warm-900">{num(d.cantidad_pedida)}</td>
+                                        <td className="px-3 py-2 text-right text-warm-900">
+                                            {num(totalRecepcionado(d.compra_detalle_id))}
+                                        </td>
+                                        <td className="px-3 py-2 text-right text-amber-600">{num(d.compra_detalle?.cantidad_finalizada)}</td>
+                                        <td className="px-3 py-2 text-right text-warm-500">{num(d.stock_anterior)}</td>
+                                        <td className="px-3 py-2 text-right font-medium text-warm-900">{num(d.stock_nuevo)}</td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
                 <LineCards
-                    empty={seleccionada ? 'Esta recepción no tiene líneas.' : 'Selecciona una recepción arriba para ver su detalle.'}
+                    empty={seleccionada ? 'Esta recepción no tiene líneas.' : 'Selecciona una recepción para ver su detalle.'}
                     items={detalles.map((d) => ({
                         key: d.id,
                         title: d.presentacion?.producto?.nombre ?? '—',

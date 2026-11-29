@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Package } from 'lucide-rea
 import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Select } from '../components/ui';
+import { Alert, Badge, DataTable } from '../components/ui';
 
 /** Fecha y hora en dos líneas: cabe en una columna estrecha sin desbordarse. */
 const fmtFecha = (value) => {
@@ -58,10 +58,6 @@ export default function Movimientos() {
     /** Unidad elegida por fila para expresar la cantidad: { [id del movimiento]: nombre }. */
     const [unidadPorFila, setUnidadPorFila] = useState({});
 
-    const [filterTipo, setFilterTipo] = useState('');
-    const [filterAlmacen, setFilterAlmacen] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -82,64 +78,6 @@ export default function Movimientos() {
     useEffect(() => {
         load();
     }, [load]);
-
-    const applyFilters = () => {
-        const next = {};
-        if (filterTipo) next.tipo = filterTipo;
-        if (filterAlmacen) next.almacen = filterAlmacen;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterTipo('');
-        setFilterAlmacen('');
-        setActiveFilters({});
-    };
-
-    const filtered = movimientos.filter((m) => {
-        if (activeFilters.tipo && m.tipo_movimiento !== activeFilters.tipo) return false;
-        if (activeFilters.almacen) {
-            const id = m.almacen_id ?? m.almacen?.id;
-            if (String(id) !== activeFilters.almacen) return false;
-        }
-        return true;
-    });
-
-    const filterCount = Object.keys(activeFilters).length;
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Tipo"
-                value={filterTipo}
-                onChange={(e) => setFilterTipo(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'entrada', label: 'Entrada' },
-                    { value: 'salida', label: 'Salida' },
-                ]}
-                className="w-40"
-            />
-            <Select
-                label="Almacén"
-                value={filterAlmacen}
-                onChange={(e) => setFilterAlmacen(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    ...almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
 
     const esEntrada = (row) => row.tipo_movimiento === 'entrada';
     const cantAbs = (row) => Math.abs(Number(row.cantidad ?? 0));
@@ -362,12 +300,23 @@ export default function Movimientos() {
 
             <DataTable
                 columns={columns}
-                rows={filtered}
+                rows={movimientos}
+                filtros={[
+                    {
+                        key: 'tipo',
+                        label: 'Tipo',
+                        opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
+                        coincide: (r, v) => r.tipo_movimiento === v,
+                    },
+                    {
+                        key: 'almacen',
+                        label: 'Almacén',
+                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                        coincide: (r, v) => String(r.almacen_id ?? r.almacen?.id) === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar en el kardex..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
             />
         </Layout>
     );

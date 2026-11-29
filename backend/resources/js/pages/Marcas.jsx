@@ -34,10 +34,6 @@ export default function Marcas() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    const [filterMarca, setFilterMarca] = useState('');
-    const [filterEstado, setFilterEstado] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -187,36 +183,6 @@ export default function Marcas() {
 
     // ----- Filtros sub-marcas -----
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterMarca) next.marca = filterMarca;
-        setActiveFilters(next);
-    };
-
-    const applyEstadoFilters = () => {
-        const next = {};
-        if (filterEstado) next.estado = filterEstado;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterMarca('');
-        setFilterEstado('');
-        setActiveFilters({});
-    };
-
-    const filteredSubs = subMarcas.filter(
-        (s) => !activeFilters.marca || String(s.marca_id) === activeFilters.marca,
-    );
-
-    const filteredMarcas = marcas.filter((m) => {
-        if (activeFilters.estado === 'activos') return m.activo !== false;
-        if (activeFilters.estado === 'inactivos') return m.activo === false;
-        return true;
-    });
-
-    const filterCount = Object.keys(activeFilters).length;
-
     const marcaName = (row) =>
         row.marca?.nombre ?? marcas.find((m) => m.id === row.marca_id)?.nombre ?? '—';
 
@@ -337,53 +303,6 @@ export default function Marcas() {
         },
     ];
 
-    const subFilters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Marca"
-                value={filterMarca}
-                onChange={(e) => setFilterMarca(e.target.value)}
-                options={[
-                    { value: '', label: 'Todas' },
-                    ...marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
-    const marcaFilters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Estado"
-                value={filterEstado}
-                onChange={(e) => setFilterEstado(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'activos', label: 'Solo activas' },
-                    { value: 'inactivos', label: 'Solo inactivas' },
-                ]}
-                className="w-44"
-            />
-            <Button variant="primary" size="sm" onClick={applyEstadoFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     return (
         <Layout>
             <PageHeader
@@ -414,22 +333,34 @@ export default function Marcas() {
             {tab === 'marcas' ? (
                 <DataTable
                     columns={marcaColumns}
-                    rows={filteredMarcas}
+                    rows={marcas}
+                    filtros={[
+                    {
+                        key: 'activo',
+                        label: 'Estado',
+                        opciones: [{ value: 'activos', label: 'Solo activas' }, { value: 'inactivos', label: 'Solo inactivas' }],
+                        coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
+                    },
+                ]}
+                    key="marcas"
                     loading={loading}
                     searchPlaceholder="Buscar marcas..."
-                    filterable
-                    filters={marcaFilters}
-                    filterCount={filterCount}
                 />
             ) : (
                 <DataTable
                     columns={subColumns}
-                    rows={filteredSubs}
+                    rows={subMarcas}
+                    filtros={[
+                    {
+                        key: 'marca',
+                        label: 'Marca',
+                        opciones: marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
+                        coincide: (r, v) => String(r.marca_id) === v,
+                    },
+                ]}
+                    key="sub-marcas"
                     loading={loading}
                     searchPlaceholder="Buscar sub-marcas..."
-                    filterable
-                    filters={subFilters}
-                    filterCount={filterCount}
                 />
             )}
 

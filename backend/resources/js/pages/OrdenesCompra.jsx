@@ -6,7 +6,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, LineCards, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal } from '../components/ui';
 
 const money = (n) => new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -33,12 +33,7 @@ export default function OrdenesCompra() {
     const [pdfTarget, setPdfTarget] = useState(null);
     /** Orden cuyo detalle se muestra en la segunda tabla. */
     const [seleccionada, setSeleccionada] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
-
-    const [filterEstado, setFilterEstado] = useState('');
-    const [filterCompra, setFilterCompra] = useState('');
-    const [filterProveedor, setFilterProveedor] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
+    const [verDetalle, setVerDetalle] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -72,47 +67,9 @@ export default function OrdenesCompra() {
         }
     };
 
-    // ── Filtros ──
-    const applyFilters = () => {
-        const next = {};
-        if (filterEstado) next.estado = filterEstado;
-        if (filterCompra) next.compra = filterCompra;
-        if (filterProveedor) next.proveedor = filterProveedor;
-        setActiveFilters(next);
-    };
-    const clearFilters = () => {
-        setFilterEstado('');
-        setFilterCompra('');
-        setFilterProveedor('');
-        setActiveFilters({});
-    };
-    const filtered = ordenes.filter((o) => {
-        if (activeFilters.estado && (o.estado ?? 'pendiente') !== activeFilters.estado) return false;
-        if (activeFilters.compra === 'si' && !(o.compras_count > 0)) return false;
-        if (activeFilters.compra === 'no' && o.compras_count > 0) return false;
-        if (activeFilters.proveedor && String(o.proveedor_id) !== activeFilters.proveedor) return false;
-        return true;
-    });
-    const filterCount = Object.keys(activeFilters).length;
     const proveedoresOptions = [...new Map(ordenes.filter((o) => o.proveedor).map((o) => [String(o.proveedor.id), o.proveedor.nombre])).entries()]
         .map(([value, label]) => ({ value, label }))
         .sort((a, b) => a.label.localeCompare(b.label, 'es'));
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select label="Estado" value={filterEstado} onChange={(e) => setFilterEstado(e.target.value)}
-                options={[{ value: '', label: 'Todos' }, ...Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label }))]}
-                className="w-40" />
-            <Select label="Compra" value={filterCompra} onChange={(e) => setFilterCompra(e.target.value)}
-                options={[{ value: '', label: 'Todas' }, { value: 'no', label: 'Sin compra' }, { value: 'si', label: 'Transformadas' }]}
-                className="w-40" />
-            <Select label="Proveedor" value={filterProveedor} onChange={(e) => setFilterProveedor(e.target.value)}
-                options={[{ value: '', label: 'Todos' }, ...proveedoresOptions]}
-                className="w-52" />
-            <Button variant="primary" size="sm" onClick={applyFilters}>Aplicar</Button>
-            {filterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}>Limpiar</Button>}
-        </div>
-    );
 
     const columns = [
         { key: 'codigo', label: 'Código', render: (row) => <Badge variant="gray">{row.codigo}</Badge> },
@@ -210,40 +167,76 @@ export default function OrdenesCompra() {
 
             <DataTable
                 columns={columns}
-                rows={filtered}
+                rows={ordenes}
+                filtros={[
+                    {
+                        key: 'estado',
+                        label: 'Estado',
+                        opciones: Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
+                        coincide: (r, v) => (r.estado ?? 'pendiente') === v,
+                    },
+                    {
+                        key: 'compra',
+                        label: 'Compra',
+                        opciones: [{ value: 'no', label: 'Sin compra' }, { value: 'si', label: 'Transformadas' }],
+                        coincide: (r, v) => (r.compras_count > 0) === (v === 'si'),
+                    },
+                    {
+                        key: 'proveedor',
+                        label: 'Proveedor',
+                        opciones: proveedoresOptions,
+                        coincide: (r, v) => String(r.proveedor_id) === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar órdenes..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
                 onRowClick={(row) => {
                     setSeleccionada(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionada?.id ? 'bg-primary-50' : undefined)}
-                height="34vh"
-                dense
             />
 
-            {/* Detalle de la orden seleccionada */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Detalle {seleccionada?.codigo ? `de ${seleccionada.codigo}` : ''}
-                    </h2>
-                    {seleccionada && (
-                        <span className="flex flex-wrap gap-3 text-xs text-warm-500">
-                            <span>Proveedor: <strong className="text-warm-900">{seleccionada.proveedor?.nombre ?? '—'}</strong></span>
-                            <span>Emisión: <strong className="text-warm-900">{fecha(seleccionada.fecha_emision)}</strong></span>
-                            <span>Entrega est.: <strong className="text-warm-900">{fecha(seleccionada.fecha_entrega_estimada)}</strong></span>
-                            {seleccionada.compras?.length > 0 && (
-                                <span>Compra: <strong className="text-warm-900">{seleccionada.compras.map((c) => c.correlativo ?? `#${c.id}`).join(', ')}</strong></span>
-                            )}
-                            {seleccionada.observaciones && <span>Obs.: <strong className="text-warm-900">{seleccionada.observaciones}</strong></span>}
-                        </span>
-                    )}
-                </div>
-                <div className="overflow-auto md:h-[30vh]">
+            <Modal
+                open={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                title="Eliminar orden"
+                description={`¿Eliminar la orden ${deleteTarget?.codigo}?`}
+                size="sm"
+                footer={
+                    <>
+                        <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
+                        <Button variant="danger" loading={deleting} onClick={handleDelete}>Eliminar</Button>
+                    </>
+                }
+            >
+                <Alert variant="warning">La orden se eliminará permanentemente.</Alert>
+            </Modal>
+                    <PdfViewerModal
+                open={Boolean(pdfTarget)}
+                onClose={() => setPdfTarget(null)}
+                tipo="orden-compra"
+                id={pdfTarget?.id}
+                nombre={pdfTarget?.codigo}
+                titulo="Orden de compra"
+                formatos={['a4', 'ticket']}
+            />
+            <DetalleSheet
+                icon={FileText}
+                open={verDetalle && Boolean(seleccionada)}
+                onClose={() => setVerDetalle(false)}
+                title={`Orden ${seleccionada?.codigo ?? ''}`}
+                description={`${(seleccionada?.detalles ?? []).length} ${(seleccionada?.detalles ?? []).length === 1 ? 'producto' : 'productos'}`}
+                summary={[
+                    { label: 'Proveedor', value: seleccionada?.proveedor?.nombre },
+                    { label: 'Emisión', value: fecha(seleccionada?.fecha_emision) },
+                    { label: 'Entrega est.', value: fecha(seleccionada?.fecha_entrega_estimada) },
+                    ...(seleccionada?.compras?.length > 0
+                        ? [{ label: 'Compra', value: seleccionada.compras.map((c) => c.correlativo ?? `#${c.id}`).join(', ') }]
+                        : []),
+                    ...(seleccionada?.observaciones ? [{ label: 'Obs.', value: seleccionada.observaciones }] : []),
+                ]}
+            >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead className="sticky top-0 z-10">
                             <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
@@ -261,7 +254,7 @@ export default function OrdenesCompra() {
                             {(seleccionada?.detalles ?? []).length === 0 && (
                                 <tr>
                                     <td colSpan={8} className="px-3 py-10 text-center text-sm text-warm-500">
-                                        {seleccionada ? 'Esta orden no tiene productos.' : 'Selecciona una orden arriba para ver su detalle.'}
+                                        {seleccionada ? 'Esta orden no tiene productos.' : 'Selecciona una orden para ver su detalle.'}
                                     </td>
                                 </tr>
                             )}
@@ -294,41 +287,8 @@ export default function OrdenesCompra() {
                         )}
                     </table>
                 </div>
-            </div>
-
-            <Modal
-                open={Boolean(deleteTarget)}
-                onClose={() => setDeleteTarget(null)}
-                title="Eliminar orden"
-                description={`¿Eliminar la orden ${deleteTarget?.codigo}?`}
-                size="sm"
-                footer={
-                    <>
-                        <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
-                        <Button variant="danger" loading={deleting} onClick={handleDelete}>Eliminar</Button>
-                    </>
-                }
-            >
-                <Alert variant="warning">La orden se eliminará permanentemente.</Alert>
-            </Modal>
-                    <PdfViewerModal
-                open={Boolean(pdfTarget)}
-                onClose={() => setPdfTarget(null)}
-                tipo="orden-compra"
-                id={pdfTarget?.id}
-                nombre={pdfTarget?.codigo}
-                titulo="Orden de compra"
-                formatos={['a4', 'ticket']}
-            />
-            <DetalleSheet
-                icon={FileText}
-                open={detalleMovil && Boolean(seleccionada)}
-                onClose={() => setDetalleMovil(false)}
-                title={`Orden ${seleccionada?.codigo ?? ''}`}
-                description={`${(seleccionada?.detalles ?? []).length} ${(seleccionada?.detalles ?? []).length === 1 ? 'producto' : 'productos'}`}
-            >
                 <LineCards
-                    empty={seleccionada ? 'Esta orden no tiene productos.' : 'Selecciona una orden arriba para ver su detalle.'}
+                    empty={seleccionada ? 'Esta orden no tiene productos.' : 'Selecciona una orden para ver su detalle.'}
                     items={(seleccionada?.detalles ?? []).map((d) => ({
                         key: d.id,
                         title: d.presentacion?.producto?.nombre ?? '—',

@@ -3,7 +3,7 @@ import { Package, Store, Warehouse } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, LineCards, Select, Tabs } from '../components/ui';
+import { Alert, Badge, DataTable, DetalleSheet, LineCards, Tabs } from '../components/ui';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -18,12 +18,11 @@ export default function Existencias() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    const [filterStock, setFilterStock] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
+    const [filtrosTabla, setFiltrosTabla] = useState({});
 
     /** Fila cuyo desglose por unidad derivada se muestra abajo. */
     const [seleccionada, setSeleccionada] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
+    const [verDetalle, setVerDetalle] = useState(false);
 
     /** Unidad elegida por fila para expresar su stock: { [id de la fila]: nombre }. */
     const [unidadPorFila, setUnidadPorFila] = useState({});
@@ -52,17 +51,6 @@ export default function Existencias() {
         load();
     }, [load]);
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterStock) next.stock = filterStock;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterStock('');
-        setActiveFilters({});
-    };
-
     const stockInfo = (row) => {
         const stock = Number(row.stock_actual ?? 0);
         // El mínimo del almacén manda; si no está definido, se usa el del producto.
@@ -83,6 +71,15 @@ export default function Existencias() {
         return <Badge variant="green">{texto}</Badge>;
     };
 
+    const coincideStock = (row, valor) => {
+        const { stock, minimo, maximo } = stockInfo(row);
+        if (valor === 'sin') return stock <= 0;
+        if (valor === 'bajo') return stock > 0 && minimo > 0 && stock <= minimo;
+        if (valor === 'sobre') return maximo > 0 && stock > maximo;
+        if (valor === 'reservado') return Number(row.stock_reservado ?? 0) > 0;
+        return stock > 0 && (minimo <= 0 || stock > minimo);
+    };
+
     const rowsFor = (almacenId) => {
         const rows = almacenId
             ? existencias.filter(
@@ -90,45 +87,8 @@ export default function Existencias() {
                       e.almacen_id === almacenId || e.almacen?.id === almacenId,
               )
             : existencias;
-        return rows.filter((row) => {
-            const { stock, minimo, maximo } = stockInfo(row);
-            if (activeFilters.stock === 'sin') return stock <= 0;
-            if (activeFilters.stock === 'bajo') return stock > 0 && minimo > 0 && stock <= minimo;
-            if (activeFilters.stock === 'sobre') return maximo > 0 && stock > maximo;
-            if (activeFilters.stock === 'reservado') return Number(row.stock_reservado ?? 0) > 0;
-            if (activeFilters.stock === 'normal') return stock > 0 && (minimo <= 0 || stock > minimo);
-            return true;
-        });
+        return rows;
     };
-
-    const filterCount = Object.keys(activeFilters).length;
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Stock"
-                value={filterStock}
-                onChange={(e) => setFilterStock(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'sin', label: 'Sin stock' },
-                    { value: 'bajo', label: 'Bajo el mínimo' },
-                    { value: 'sobre', label: 'Sobre el máximo' },
-                    { value: 'reservado', label: 'Con reservas (pedidos)' },
-                    { value: 'normal', label: 'Stock normal' },
-                ]}
-                className="w-52"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
 
     const columns = [
         {
@@ -319,7 +279,8 @@ export default function Existencias() {
         },
     ];
 
-    const visibles = rowsFor(tab === 'todos' ? null : Number(tab));
+    const delAlmacen = rowsFor(tab === 'todos' ? null : Number(tab));
+    const visibles = delAlmacen.filter((row) => !filtrosTabla.stock || coincideStock(row, filtrosTabla.stock));
 
     const resumen = visibles.reduce(
         (acc, row) => {
@@ -422,37 +383,38 @@ export default function Existencias() {
 
             <DataTable
                 columns={columns}
-                rows={visibles}
+                rows={delAlmacen}
+                filtros={[
+                    {
+                        key: 'stock',
+                        label: 'Stock',
+                        opciones: [{ value: 'sin', label: 'Sin stock' }, { value: 'bajo', label: 'Bajo el mínimo' }, { value: 'sobre', label: 'Sobre el máximo' }, { value: 'reservado', label: 'Con reservas (pedidos)' }, { value: 'normal', label: 'Stock normal' }],
+                        coincide: coincideStock,
+                    },
+                ]}
+                onFiltrosChange={setFiltrosTabla}
                 loading={loading}
                 searchPlaceholder="Buscar existencias..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
                 emptyMessage="Sin existencias en este almacén"
                 onRowClick={(row) => {
                     setSeleccionada(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionada?.id ? 'bg-primary-50' : undefined)}
             />
-
-            {/* Desglose del stock en cada unidad derivada del producto */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Unidades derivadas
-                        {seleccionada?.producto?.nombre ? ` de ${seleccionada.producto.nombre}` : ''}
-                    </h2>
-                    {seleccionada && (
-                        <span className="text-xs text-warm-500">
-                            Stock base: {num(seleccionada.stock_actual)}{' '}
-                            {seleccionada.producto?.unidad_base?.abreviatura ?? ''}
-                            {` · Reservado: ${num(seleccionada.stock_reservado)} · Disponible: ${num(seleccionada.stock_disponible)}`}
-                            {seleccionada.almacen?.nombre ? ` · ${seleccionada.almacen.nombre}` : ''}
-                        </span>
-                    )}
-                </div>
-                <div className="overflow-x-auto">
+            <DetalleSheet
+                icon={Warehouse}
+                open={verDetalle && Boolean(seleccionada)}
+                onClose={() => setVerDetalle(false)}
+                title={seleccionada?.producto?.nombre ?? 'Existencia'}
+                description={'Unidades derivadas'}
+                summary={[
+                    { label: 'Almacén', value: seleccionada?.almacen?.nombre },
+                    { label: 'Stock base', value: `${num(seleccionada?.stock_actual)} ${seleccionada?.producto?.unidad_base?.abreviatura ?? ''}` },
+                    { label: 'Reservado', value: num(seleccionada?.stock_reservado) },
+                    { label: 'Disponible', value: num(seleccionada?.stock_disponible) },
+                ]}
+            >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[720px] text-sm">
                         <thead>
                             <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
@@ -471,7 +433,7 @@ export default function Existencias() {
                                     <td colSpan={7} className="px-3 py-10 text-center text-sm text-warm-500">
                                         {seleccionada
                                             ? 'Este producto no tiene unidades derivadas activas.'
-                                            : 'Selecciona un producto arriba para ver su desglose.'}
+                                            : 'Selecciona un producto para ver su desglose.'}
                                     </td>
                                 </tr>
                             )}
@@ -496,20 +458,6 @@ export default function Existencias() {
                         </tbody>
                     </table>
                 </div>
-            </div>
-            <DetalleSheet
-                icon={Warehouse}
-                open={detalleMovil && Boolean(seleccionada)}
-                onClose={() => setDetalleMovil(false)}
-                title={seleccionada?.producto?.nombre ?? 'Existencia'}
-                description={'Unidades derivadas'}
-                summary={[
-                    { label: 'Almacén', value: seleccionada?.almacen?.nombre },
-                    { label: 'Stock base', value: `${num(seleccionada?.stock_actual)} ${seleccionada?.producto?.unidad_base?.abreviatura ?? ''}` },
-                    { label: 'Reservado', value: num(seleccionada?.stock_reservado) },
-                    { label: 'Disponible', value: num(seleccionada?.stock_disponible) },
-                ]}
-            >
                 <LineCards
                     empty="Este producto no tiene unidades derivadas activas."
                     items={derivadas.map((u) => ({

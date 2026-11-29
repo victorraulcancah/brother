@@ -4,7 +4,7 @@ import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { Alert, Badge, Button, DataTable, Select } from '../components/ui';
+import { Alert, Badge, DataTable, DetalleSheet } from '../components/ui';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -25,13 +25,10 @@ export default function CierresCaja() {
 
     /** Cierre cuyos movimientos se muestran abajo. */
     const [seleccionado, setSeleccionado] = useState(null);
+    const [verDetalle, setVerDetalle] = useState(false);
     const [pdfTarget, setPdfTarget] = useState(null);
     const [movimientos, setMovimientos] = useState([]);
     const [cargandoDetalle, setCargandoDetalle] = useState(false);
-
-    const [filtroCaja, setFiltroCaja] = useState('');
-    const [filtroDiferencia, setFiltroDiferencia] = useState('');
-    const [filtrosActivos, setFiltrosActivos] = useState({});
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -68,67 +65,11 @@ export default function CierresCaja() {
         };
     }, [seleccionado]);
 
-    const aplicarFiltros = () => {
-        const next = {};
-        if (filtroCaja) next.caja = filtroCaja;
-        if (filtroDiferencia) next.diferencia = filtroDiferencia;
-        setFiltrosActivos(next);
-    };
-
-    const limpiarFiltros = () => {
-        setFiltroCaja('');
-        setFiltroDiferencia('');
-        setFiltrosActivos({});
-    };
-
-    const visibles = cierres.filter((c) => {
-        if (filtrosActivos.caja && String(c.apertura?.caja?.id) !== filtrosActivos.caja) return false;
-        const dif = Number(c.diferencia) || 0;
-        if (filtrosActivos.diferencia === 'cuadra' && Math.abs(dif) > 0.001) return false;
-        if (filtrosActivos.diferencia === 'falta' && dif >= -0.001) return false;
-        if (filtrosActivos.diferencia === 'sobra' && dif <= 0.001) return false;
-        return true;
-    });
-
     const cajasPresentes = [
         ...new Map(
             cierres.filter((c) => c.apertura?.caja?.id).map((c) => [String(c.apertura.caja.id), c.apertura.caja.nombre]),
         ).entries(),
     ].map(([value, label]) => ({ value, label }));
-
-    const filtrosCount = Object.keys(filtrosActivos).length;
-
-    const filtros = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Caja"
-                value={filtroCaja}
-                onChange={(e) => setFiltroCaja(e.target.value)}
-                options={[{ value: '', label: 'Todas' }, ...cajasPresentes]}
-                className="w-52"
-            />
-            <Select
-                label="Diferencia"
-                value={filtroDiferencia}
-                onChange={(e) => setFiltroDiferencia(e.target.value)}
-                options={[
-                    { value: '', label: 'Todas' },
-                    { value: 'cuadra', label: 'Cuadró' },
-                    { value: 'falta', label: 'Faltó dinero' },
-                    { value: 'sobra', label: 'Sobró dinero' },
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={aplicarFiltros}>
-                Aplicar
-            </Button>
-            {filtrosCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={limpiarFiltros}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
 
     const diferenciaBadge = (row) => {
         const dif = Number(row.diferencia) || 0;
@@ -142,12 +83,6 @@ export default function CierresCaja() {
     };
 
     const columns = [
-        {
-            key: 'idx',
-            label: '#',
-            width: '56px',
-            render: (row) => <span className="text-warm-500">{cierres.indexOf(row) + 1}</span>,
-        },
         {
             key: 'caja',
             label: 'Caja',
@@ -255,13 +190,6 @@ export default function CierresCaja() {
 
     const movColumns = [
         {
-            key: 'idx',
-            label: '#',
-            width: '56px',
-            searchable: false,
-            render: (row) => <span className="text-warm-500">{movimientos.indexOf(row) + 1}</span>,
-        },
-        {
             key: 'fecha',
             label: 'Fecha',
             width: '176px',
@@ -322,70 +250,65 @@ export default function CierresCaja() {
 
             <DataTable
                 columns={columns}
-                rows={visibles}
+                rows={cierres}
+                filtros={[
+                    {
+                        key: 'caja',
+                        label: 'Caja',
+                        opciones: cajasPresentes,
+                        coincide: (r, v) => String(r.apertura?.caja?.id) === v,
+                    },
+                    {
+                        key: 'diferencia',
+                        label: 'Diferencia',
+                        opciones: [{ value: 'cuadra', label: 'Cuadró' }, { value: 'falta', label: 'Faltó dinero' }, { value: 'sobra', label: 'Sobró dinero' }],
+                        coincide: (r, v) => {
+                            const dif = Number(r.diferencia) || 0;
+                            if (v === 'cuadra') return Math.abs(dif) <= 0.001;
+                            return v === 'falta' ? dif < -0.001 : dif > 0.001;
+                        },
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar cierres..."
-                filterable
-                filters={filtros}
-                filterCount={filtrosCount}
                 emptyMessage="Todavía no hay cierres de caja registrados."
-                height="350px"
-                onRowClick={(row) => setSeleccionado(row)}
-                rowClassName={(row) => (row.id === seleccionado?.id ? 'bg-primary-50' : undefined)}
+                onRowClick={(row) => {
+                    setSeleccionado(row);
+                    setVerDetalle(true);
+                }}
             />
 
-            {/* Movimientos entre la apertura y el cierre seleccionado */}
-            <div className="mt-6">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Movimientos
-                        {seleccionado?.apertura?.caja?.nombre ? ` · ${seleccionado.apertura.caja.nombre}` : ''}
-                        {seleccionado ? ` · ${fechaCorta(seleccionado.fecha_cierre)}` : ''}
-                    </h2>
-                    {seleccionado && (
-                        <span className="flex flex-wrap items-center gap-3 text-xs text-warm-500">
-                            <span>
-                                {movimientos.length}{' '}
-                                {movimientos.length === 1 ? 'movimiento' : 'movimientos'}
-                            </span>
-                            <span>
-                                Efectivo:{' '}
-                                <strong className="text-warm-900">
-                                    {money(
-                                        Number(seleccionado.apertura?.monto_inicial ?? 0) +
-                                            Number(seleccionado.efectivo_ingresos ?? 0) -
-                                            Number(seleccionado.efectivo_egresos ?? 0),
-                                    )}
-                                </strong>
-                            </span>
-                            <span>
-                                Transferencias:{' '}
-                                <strong className="text-warm-900">{money(seleccionado.transferencias)}</strong>
-                            </span>
-                            <span>
-                                Billeteras:{' '}
-                                <strong className="text-warm-900">{money(seleccionado.billeteras)}</strong>
-                            </span>
-                        </span>
-                    )}
-                </div>
 
-                {/* Mismo componente que la tabla de arriba: así en móvil se ven igual. */}
+            {/* Movimientos entre la apertura y el cierre elegido */}
+            <DetalleSheet
+                icon={Coins}
+                open={verDetalle && Boolean(seleccionado)}
+                onClose={() => setVerDetalle(false)}
+                title={`Movimientos${seleccionado?.apertura?.caja?.nombre ? ` · ${seleccionado.apertura.caja.nombre}` : ''}`}
+                description={seleccionado ? `Cierre del ${fechaCorta(seleccionado.fecha_cierre)}` : ''}
+                summary={[
+                    {
+                        label: 'Efectivo',
+                        value: money(
+                            Number(seleccionado?.apertura?.monto_inicial ?? 0) +
+                                Number(seleccionado?.efectivo_ingresos ?? 0) -
+                                Number(seleccionado?.efectivo_egresos ?? 0),
+                        ),
+                    },
+                    { label: 'Transferencias', value: money(seleccionado?.transferencias) },
+                    { label: 'Billeteras', value: money(seleccionado?.billeteras) },
+                ]}
+            >
                 <DataTable
                     columns={movColumns}
                     rows={movimientos}
                     loading={cargandoDetalle}
                     searchable={false}
                     toggleableColumns={false}
-                    height="350px"
-                    emptyMessage={
-                        seleccionado
-                            ? 'Esta apertura no tuvo movimientos.'
-                            : 'Selecciona un cierre arriba para ver sus movimientos.'
-                    }
+                    height="40vh"
+                    emptyMessage="Esta apertura no tuvo movimientos."
                 />
-            </div>
-
+            </DetalleSheet>
                     <PdfViewerModal
                 open={Boolean(pdfTarget)}
                 onClose={() => setPdfTarget(null)}

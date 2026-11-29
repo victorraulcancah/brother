@@ -55,12 +55,6 @@ export default function MiCaja() {
     const [mov, setMov] = useState(emptyMov());
     const [saving, setSaving] = useState(false);
 
-    // ── Filtros de la tabla de movimientos ──
-    const [filtroTipo, setFiltroTipo] = useState('');
-    const [filtroMotivo, setFiltroMotivo] = useState('');
-    const [filtroMetodo, setFiltroMetodo] = useState('');
-    const [filtrosActivos, setFiltrosActivos] = useState({});
-
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -160,30 +154,6 @@ export default function MiCaja() {
     /** Método real del movimiento, deducido de la cuenta o billetera asociada. */
     const metodoDe = (r) => (r.cuenta_bancaria ? 'transferencia' : r.billetera ? 'billetera' : 'efectivo');
 
-    const aplicarFiltros = () => {
-        const next = {};
-        if (filtroTipo) next.tipo = filtroTipo;
-        if (filtroMotivo) next.motivo = filtroMotivo;
-        if (filtroMetodo) next.metodo = filtroMetodo;
-        setFiltrosActivos(next);
-    };
-
-    const limpiarFiltros = () => {
-        setFiltroTipo('');
-        setFiltroMotivo('');
-        setFiltroMetodo('');
-        setFiltrosActivos({});
-    };
-
-    const movimientosFiltrados = movimientos.filter((r) => {
-        if (filtrosActivos.tipo && r.tipo !== filtrosActivos.tipo) return false;
-        if (filtrosActivos.motivo && String(r.motivo_movimiento_id) !== filtrosActivos.motivo) return false;
-        if (filtrosActivos.metodo && metodoDe(r) !== filtrosActivos.metodo) return false;
-        return true;
-    });
-
-    const filtrosCount = Object.keys(filtrosActivos).length;
-
     /** Solo los motivos que aparecen en los movimientos de esta apertura. */
     const motivosPresentes = [
         ...new Map(
@@ -194,49 +164,6 @@ export default function MiCaja() {
     ]
         .map(([value, label]) => ({ value, label }))
         .sort((a, b) => a.label.localeCompare(b.label, 'es'));
-
-    const filtros = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Tipo"
-                value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'ingreso', label: 'Ingreso' },
-                    { value: 'egreso', label: 'Gasto' },
-                ]}
-                className="w-40"
-            />
-            <Select
-                label="Motivo"
-                value={filtroMotivo}
-                onChange={(e) => setFiltroMotivo(e.target.value)}
-                options={[{ value: '', label: 'Todos' }, ...motivosPresentes]}
-                className="w-56"
-            />
-            <Select
-                label="Método"
-                value={filtroMetodo}
-                onChange={(e) => setFiltroMetodo(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'efectivo', label: 'Efectivo' },
-                    { value: 'transferencia', label: 'Transferencia' },
-                    { value: 'billetera', label: 'Billetera' },
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={aplicarFiltros}>
-                Aplicar
-            </Button>
-            {filtrosCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={limpiarFiltros}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
 
     const columns = [
         { key: 'fecha', label: 'Fecha', getSearchValue: (r) => fechaCorta(r.fecha), render: (r) => fechaCorta(r.fecha) },
@@ -301,17 +228,30 @@ export default function MiCaja() {
                             <h3 className="mb-2 text-sm font-bold text-warm-900">Movimientos de esta apertura</h3>
                             <DataTable
                                 columns={columns}
-                                rows={movimientosFiltrados}
+                                rows={movimientos}
+                                filtros={[
+                    {
+                        key: 'tipo',
+                        label: 'Tipo',
+                        opciones: [{ value: 'ingreso', label: 'Ingreso' }, { value: 'egreso', label: 'Gasto' }],
+                        coincide: (r, v) => r.tipo === v,
+                    },
+                    {
+                        key: 'motivo',
+                        label: 'Motivo',
+                        opciones: motivosPresentes,
+                        coincide: (r, v) => String(r.motivo_movimiento_id) === v,
+                    },
+                    {
+                        key: 'metodo',
+                        label: 'Método',
+                        opciones: [{ value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }, { value: 'billetera', label: 'Billetera' }],
+                        coincide: (r, v) => metodoDe(r) === v,
+                    },
+                ]}
+                                emptyMessage="Aún no hay movimientos. Registra un ingreso o gasto."
                                 searchPlaceholder="Buscar movimientos..."
-                                filterable
-                                filters={filtros}
-                                filterCount={filtrosCount}
                                 toggleableColumns={false}
-                                emptyMessage={
-                                    filtrosCount > 0
-                                        ? 'Ningún movimiento coincide con los filtros.'
-                                        : 'Aún no hay movimientos. Registra un ingreso o gasto.'
-                                }
                                 maxHeight="50vh"
                             />
                         </>

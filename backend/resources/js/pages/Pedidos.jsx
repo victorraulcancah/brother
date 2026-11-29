@@ -5,7 +5,7 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, Input, LineCards, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal } from '../components/ui';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -31,10 +31,9 @@ export default function Pedidos() {
 
     const [pedidos, setPedidos] = useState([]);
     const [seleccionado, setSeleccionado] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
+    const [verDetalle, setVerDetalle] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [fEstado, setFEstado] = useState('');
 
     const [cancelTarget, setCancelTarget] = useState(null);
     const [motivo, setMotivo] = useState('');
@@ -204,54 +203,64 @@ export default function Pedidos() {
 
             <DataTable
                 columns={columns}
-                rows={pedidos.filter((p) => !fEstado || p.estado === fEstado)}
+                rows={pedidos}
+                filtros={[
+                    {
+                        key: 'estado',
+                        label: 'Estado',
+                        opciones: [{ value: 'pendiente', label: 'Pendiente' }, { value: 'convertido', label: 'Convertido' }, { value: 'cancelado', label: 'Cancelado' }],
+                        coincide: (r, v) => r.estado === v,
+                    },
+                ]}
                 loading={loading}
                 onRowClick={(row) => {
                     setSeleccionado(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionado?.id ? 'bg-primary-50' : undefined)}
                 searchPlaceholder="Buscar pedidos..."
                 emptyMessage="Aún no hay pedidos"
-                filterable
-                filterCount={fEstado ? 1 : 0}
-                filters={
-                    <div className="space-y-2">
-                        <Select
-                            label="Estado"
-                            value={fEstado}
-                            onChange={(e) => setFEstado(e.target.value)}
-                            options={[
-                                { value: '', label: 'Todos' },
-                                { value: 'pendiente', label: 'Pendiente' },
-                                { value: 'convertido', label: 'Convertido' },
-                                { value: 'cancelado', label: 'Cancelado' },
-                            ]}
-                        />
-                        {fEstado && (
-                            <button
-                                onClick={() => setFEstado('')}
-                                className="text-xs font-medium text-red-600 hover:text-red-700"
-                            >
-                                Limpiar filtros
-                            </button>
-                        )}
-                    </div>
-                }
             />
 
-            {/* Detalle del pedido seleccionado */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Detalle {seleccionado ? `de ${seleccionado.serie}-${seleccionado.numero}` : ''}
-                    </h2>
-                    <span className="text-xs text-warm-500">
-                        {detalles.length} {detalles.length === 1 ? 'producto' : 'productos'}
-                        {seleccionado?.almacen?.nombre ? ` · ${seleccionado.almacen.nombre}` : ''}
-                    </span>
-                </div>
-                <div className="overflow-auto md:max-h-[32vh]">
+            <Modal
+                open={Boolean(cancelTarget)}
+                onClose={() => setCancelTarget(null)}
+                title="Cancelar pedido"
+                description={`Pedido ${cancelTarget?.serie}-${cancelTarget?.numero}. El stock reservado volverá a estar disponible.`}
+                size="sm"
+                footer={
+                    <>
+                        <Button variant="secondary" onClick={() => setCancelTarget(null)}>
+                            Volver
+                        </Button>
+                        <Button variant="danger" loading={cancelando} onClick={handleCancelar}>
+                            Cancelar pedido
+                        </Button>
+                    </>
+                }
+            >
+                <Input
+                    label="Motivo"
+                    placeholder="Ej: el cliente ya no lo necesita"
+                    value={motivo}
+                    onChange={(e) => setMotivo(e.target.value)}
+                />
+            </Modal>
+            <DetalleSheet
+                icon={ClipboardList}
+                open={verDetalle && Boolean(seleccionado)}
+                onClose={() => setVerDetalle(false)}
+                title={`Pedido ${seleccionado?.serie}-${seleccionado?.numero}`}
+                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
+                summary={[
+                    { label: 'Cliente', value: seleccionado?.cliente?.nombre ?? 'Clientes varios' },
+                    { label: 'Fecha', value: fecha(seleccionado?.fecha_pedido) },
+                    { label: 'Entrega', value: fecha(seleccionado?.fecha_entrega) },
+                    { label: 'Estado', value: ESTADOS[seleccionado?.estado]?.label ?? seleccionado?.estado },
+                    ...(seleccionado?.almacen?.nombre ? [{ label: 'Almacén', value: seleccionado.almacen.nombre }] : []),
+                    ...(seleccionado?.observaciones ? [{ label: 'Obs.', value: seleccionado.observaciones }] : []),
+                ]}
+            >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
                     <table className="w-full min-w-[720px] text-sm">
                         <thead className="sticky top-0 z-10">
                             <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
@@ -270,7 +279,7 @@ export default function Pedidos() {
                                     <td colSpan={7} className="px-3 py-10 text-center text-sm text-warm-500">
                                         {seleccionado
                                             ? 'Este pedido no tiene productos.'
-                                            : 'Selecciona un pedido arriba para ver su detalle.'}
+                                            : 'Selecciona un pedido para ver su detalle.'}
                                     </td>
                                 </tr>
                             )}
@@ -310,57 +319,8 @@ export default function Pedidos() {
                         )}
                     </table>
                 </div>
-                {seleccionado?.observaciones && (
-                    <p className="border-t border-edge px-5 py-3 text-sm text-warm-500">
-                        <span className="font-medium text-warm-900">Observaciones:</span> {seleccionado.observaciones}
-                    </p>
-                )}
-                {seleccionado?.estado === 'cancelado' && seleccionado.motivo_cancelacion && (
-                    <div className="border-t border-edge px-5 py-3">
-                        <Alert variant="warning">Cancelado: {seleccionado.motivo_cancelacion}</Alert>
-                    </div>
-                )}
-            </div>
-
-            <Modal
-                open={Boolean(cancelTarget)}
-                onClose={() => setCancelTarget(null)}
-                title="Cancelar pedido"
-                description={`Pedido ${cancelTarget?.serie}-${cancelTarget?.numero}. El stock reservado volverá a estar disponible.`}
-                size="sm"
-                footer={
-                    <>
-                        <Button variant="secondary" onClick={() => setCancelTarget(null)}>
-                            Volver
-                        </Button>
-                        <Button variant="danger" loading={cancelando} onClick={handleCancelar}>
-                            Cancelar pedido
-                        </Button>
-                    </>
-                }
-            >
-                <Input
-                    label="Motivo"
-                    placeholder="Ej: el cliente ya no lo necesita"
-                    value={motivo}
-                    onChange={(e) => setMotivo(e.target.value)}
-                />
-            </Modal>
-            <DetalleSheet
-                icon={ClipboardList}
-                open={detalleMovil && Boolean(seleccionado)}
-                onClose={() => setDetalleMovil(false)}
-                title={`Pedido ${seleccionado?.serie}-${seleccionado?.numero}`}
-                description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
-                summary={[
-                    { label: 'Cliente', value: seleccionado?.cliente?.nombre ?? 'Clientes varios' },
-                    { label: 'Fecha', value: fecha(seleccionado?.fecha_pedido) },
-                    { label: 'Entrega', value: fecha(seleccionado?.fecha_entrega) },
-                    { label: 'Estado', value: ESTADOS[seleccionado?.estado]?.label ?? seleccionado?.estado },
-                ]}
-            >
                 <LineCards
-                    empty={seleccionado ? 'Este pedido no tiene productos.' : 'Selecciona un pedido arriba para ver su detalle.'}
+                    empty={seleccionado ? 'Este pedido no tiene productos.' : 'Selecciona un pedido para ver su detalle.'}
                     items={detalles.map((d) => ({
                         key: d.id,
                         title: d.presentacion?.producto?.nombre ?? d.producto_nombre ?? '—',
@@ -373,6 +333,9 @@ export default function Pedidos() {
                     }))}
                     totals={[{ label: 'Total', value: money(seleccionado?.total), strong: true }]}
                 />
+                {seleccionado?.estado === 'cancelado' && seleccionado.motivo_cancelacion && (
+                    <Alert variant="warning" className="mt-3">Cancelado: {seleccionado.motivo_cancelacion}</Alert>
+                )}
             </DetalleSheet>
 
         </Layout>

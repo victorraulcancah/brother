@@ -30,10 +30,6 @@ export default function TomasInventario() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    const [filterEstado, setFilterEstado] = useState('');
-    const [filterAlmacen, setFilterAlmacen] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const load = useCallback(async () => {
         setLoading(true);
         setError(null);
@@ -122,64 +118,6 @@ export default function TomasInventario() {
         }
     };
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterEstado) next.estado = filterEstado;
-        if (filterAlmacen) next.almacen = filterAlmacen;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterEstado('');
-        setFilterAlmacen('');
-        setActiveFilters({});
-    };
-
-    const filtered = tomas.filter((t) => {
-        if (activeFilters.estado && t.estado !== activeFilters.estado) return false;
-        if (activeFilters.almacen) {
-            const id = t.almacen_id ?? t.almacen?.id;
-            if (String(id) !== activeFilters.almacen) return false;
-        }
-        return true;
-    });
-
-    const filterCount = Object.keys(activeFilters).length;
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Estado"
-                value={filterEstado}
-                onChange={(e) => setFilterEstado(e.target.value)}
-                options={[
-                    { value: '', label: 'Todas' },
-                    { value: 'en_proceso', label: 'En proceso' },
-                    { value: 'cerrado', label: 'Cerrada' },
-                ]}
-                className="w-40"
-            />
-            <Select
-                label="Almacén"
-                value={filterAlmacen}
-                onChange={(e) => setFilterAlmacen(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    ...almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
-                ]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     const columns = [
         {
             key: 'id',
@@ -264,12 +202,23 @@ export default function TomasInventario() {
 
             <DataTable
                 columns={columns}
-                rows={filtered}
+                rows={tomas}
+                filtros={[
+                    {
+                        key: 'estado',
+                        label: 'Estado',
+                        opciones: [{ value: 'en_proceso', label: 'En proceso' }, { value: 'cerrado', label: 'Cerrada' }],
+                        coincide: (r, v) => r.estado === v,
+                    },
+                    {
+                        key: 'almacen',
+                        label: 'Almacén',
+                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                        coincide: (r, v) => String(r.almacen_id ?? r.almacen?.id) === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar tomas..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
             />
 
             {/* Modal crear/editar */}

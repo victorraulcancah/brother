@@ -6,7 +6,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 
@@ -37,7 +37,7 @@ export default function Ajustes() {
     const [proveedores, setProveedores] = useState([]);
     /** Ajuste cuyo detalle se muestra en la segunda tabla. */
     const [seleccionado, setSeleccionado] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
+    const [verDetalle, setVerDetalle] = useState(false);
     const [pdfTarget, setPdfTarget] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -52,10 +52,6 @@ export default function Ajustes() {
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
-    const [filterEstado, setFilterEstado] = useState('');
-    const [filterTipo, setFilterTipo] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
-
     const [activeTab, setActiveTab] = useState('ajustes');
 
     const [motivos, setMotivos] = useState([]);
@@ -68,9 +64,6 @@ export default function Ajustes() {
     const [motivoSaving, setMotivoSaving] = useState(false);
     const [motivoDeleteTarget, setMotivoDeleteTarget] = useState(null);
     const [motivoDeleting, setMotivoDeleting] = useState(false);
-    const [motivoFilterTipo, setMotivoFilterTipo] = useState('');
-    const [motivoFilterEstado, setMotivoFilterEstado] = useState('');
-    const [motivoActiveFilters, setMotivoActiveFilters] = useState({});
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -391,128 +384,9 @@ export default function Ajustes() {
         }
     };
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterEstado) next.estado = filterEstado;
-        if (filterTipo) next.tipo = filterTipo;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterEstado('');
-        setFilterTipo('');
-        setActiveFilters({});
-    };
-
-    const filtered = ajustes.filter((a) => {
-        if (activeFilters.estado && a.estado !== activeFilters.estado) return false;
-        if (activeFilters.tipo && a.tipo !== activeFilters.tipo) return false;
-        return true;
-    });
-
-    const applyMotivoFilters = () => {
-        const next = {};
-        if (motivoFilterTipo) next.tipo = motivoFilterTipo;
-        if (motivoFilterEstado) next.activo = motivoFilterEstado;
-        setMotivoActiveFilters(next);
-    };
-
-    const clearMotivoFilters = () => {
-        setMotivoFilterTipo('');
-        setMotivoFilterEstado('');
-        setMotivoActiveFilters({});
-    };
-
-    const filteredMotivos = motivos.filter((m) => {
-        if (motivoActiveFilters.tipo && m.tipo !== motivoActiveFilters.tipo) return false;
-        if (motivoActiveFilters.activo === '1' && !m.activo) return false;
-        if (motivoActiveFilters.activo === '0' && m.activo) return false;
-        return true;
-    });
-
-    const filterCount = Object.keys(activeFilters).length;
-    const motivoFilterCount = Object.keys(motivoActiveFilters).length;
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Estado"
-                value={filterEstado}
-                onChange={(e) => setFilterEstado(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'pendiente', label: 'Pendiente' },
-                    { value: 'aprobado', label: 'Aprobado' },
-                    { value: 'rechazado', label: 'Rechazado' },
-                ]}
-                className="w-40"
-            />
-            <Select
-                label="Tipo"
-                value={filterTipo}
-                onChange={(e) => setFilterTipo(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'entrada', label: 'Entrada' },
-                    { value: 'salida', label: 'Salida' },
-                ]}
-                className="w-40"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
-    const motivoFilters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Tipo"
-                value={motivoFilterTipo}
-                onChange={(e) => setMotivoFilterTipo(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'entrada', label: 'Entrada' },
-                    { value: 'salida', label: 'Salida' },
-                ]}
-                className="w-40"
-            />
-            <Select
-                label="Estado"
-                value={motivoFilterEstado}
-                onChange={(e) => setMotivoFilterEstado(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: '1', label: 'Activos' },
-                    { value: '0', label: 'Inactivos' },
-                ]}
-                className="w-40"
-            />
-            <Button variant="primary" size="sm" onClick={applyMotivoFilters}>
-                Aplicar
-            </Button>
-            {motivoFilterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearMotivoFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     const detalleSeleccionado = seleccionado?.detalles ?? [];
 
     const columns = [
-        {
-            key: 'idx',
-            label: '#',
-            width: '56px',
-            render: (row) => <span className="text-warm-500">{ajustes.indexOf(row) + 1}</span>,
-        },
         {
             key: 'fecha',
             label: 'Fecha',
@@ -776,91 +650,28 @@ export default function Ajustes() {
 
                     <DataTable
                         columns={columns}
-                        rows={filtered}
+                        rows={ajustes}
+                        filtros={[
+                    {
+                        key: 'estado',
+                        label: 'Estado',
+                        opciones: [{ value: 'pendiente', label: 'Pendiente' }, { value: 'aprobado', label: 'Aprobado' }, { value: 'rechazado', label: 'Rechazado' }],
+                        coincide: (r, v) => r.estado === v,
+                    },
+                    {
+                        key: 'tipo',
+                        label: 'Tipo',
+                        opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
+                        coincide: (r, v) => r.tipo === v,
+                    },
+                ]}
                         loading={loading}
                         searchPlaceholder="Buscar ajustes..."
-                        filterable
-                        filters={filters}
-                        filterCount={filterCount}
                         onRowClick={(row) => {
                     setSeleccionado(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                        rowClassName={(row) => (row.id === seleccionado?.id ? 'bg-primary-50' : undefined)}
                     />
-
-                    {/* Detalle del ajuste seleccionado */}
-                    <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                        <div className="flex items-center justify-between border-b border-edge px-5 py-3">
-                            <h2 className="text-sm font-semibold text-warm-900">
-                                Detalle {seleccionado?.documento ? `de ${seleccionado.documento}` : ''}
-                            </h2>
-                            {seleccionado && (
-                                <span className="text-xs text-warm-500">
-                                    {detalleSeleccionado.length}{' '}
-                                    {detalleSeleccionado.length === 1 ? 'producto' : 'productos'} ·{' '}
-                                    <span className="font-semibold text-primary-600">
-                                        {money(seleccionado.total)}
-                                    </span>
-                                </span>
-                            )}
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[820px] text-sm">
-                                <thead>
-                                    <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                        <th className="w-12 px-3 py-2.5 text-center">#</th>
-                                        <th className="w-28 px-3 py-2.5">Código</th>
-                                        <th className="px-3 py-2.5">Descripción</th>
-                                        <th className="w-32 px-3 py-2.5">Marca</th>
-                                        <th className="w-24 px-3 py-2.5 text-right">Cantidad</th>
-                                        <th className="w-32 px-3 py-2.5">U. Medida</th>
-                                        <th className="w-28 px-3 py-2.5 text-right">Costo</th>
-                                        <th className="w-28 px-3 py-2.5 text-right">Total</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                    {detalleSeleccionado.length === 0 && (
-                                        <tr>
-                                            <td colSpan={8} className="px-3 py-10 text-center text-sm text-warm-500">
-                                                {seleccionado
-                                                    ? 'Este ajuste no tiene productos.'
-                                                    : 'Selecciona un ajuste arriba para ver su detalle.'}
-                                            </td>
-                                        </tr>
-                                    )}
-
-                                    {detalleSeleccionado.map((d, i) => {
-                                        const producto = d.presentacion?.producto;
-                                        return (
-                                            <tr key={d.id}>
-                                                <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
-                                                <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
-                                                <td className="px-3 py-2 font-semibold text-warm-900">
-                                                    {producto?.nombre ?? '—'}
-                                                </td>
-                                                <td className="px-3 py-2 text-warm-500">
-                                                    {producto?.marca?.nombre ?? '—'}
-                                                </td>
-                                                <td className="px-3 py-2 text-right font-medium text-warm-900">
-                                                    {num(d.cantidad)}
-                                                </td>
-                                                <td className="px-3 py-2 text-warm-500">
-                                                    {d.presentacion?.nombre ?? '—'}
-                                                </td>
-                                                <td className="px-3 py-2 text-right text-warm-900">
-                                                    {money(d.costo_unitario)}
-                                                </td>
-                                                <td className="px-3 py-2 text-right font-semibold text-primary-600">
-                                                    {money(d.subtotal)}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
                 </>
             ) : (
                 <>
@@ -868,12 +679,23 @@ export default function Ajustes() {
 
                     <DataTable
                         columns={motivoColumns}
-                        rows={filteredMotivos}
+                        rows={motivos}
+                        filtros={[
+                    {
+                        key: 'tipo',
+                        label: 'Tipo',
+                        opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
+                        coincide: (r, v) => r.tipo === v,
+                    },
+                    {
+                        key: 'activo',
+                        label: 'Estado',
+                        opciones: [{ value: '1', label: 'Activos' }, { value: '0', label: 'Inactivos' }],
+                        coincide: (r, v) => Boolean(r.activo) === (v === '1'),
+                    },
+                ]}
                         loading={motivosLoading}
                         searchPlaceholder="Buscar motivos..."
-                        filterable
-                        filters={motivoFilters}
-                        filterCount={motivoFilterCount}
                     />
                 </>
             )}
@@ -1240,11 +1062,67 @@ export default function Ajustes() {
             />
             <DetalleSheet
                 icon={Scale}
-                open={detalleMovil && Boolean(seleccionado)}
-                onClose={() => setDetalleMovil(false)}
+                open={verDetalle && Boolean(seleccionado)}
+                onClose={() => setVerDetalle(false)}
                 title={`Ajuste ${seleccionado?.documento ?? ''}`}
                 description={`${detalleSeleccionado.length} ${detalleSeleccionado.length === 1 ? 'producto' : 'productos'}`}
+                summary={[{ label: 'Total', value: money(seleccionado?.total) }]}
             >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
+                    <table className="w-full min-w-[820px] text-sm">
+                        <thead>
+                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                <th className="w-12 px-3 py-2.5 text-center">#</th>
+                                <th className="w-28 px-3 py-2.5">Código</th>
+                                <th className="px-3 py-2.5">Descripción</th>
+                                <th className="w-32 px-3 py-2.5">Marca</th>
+                                <th className="w-24 px-3 py-2.5 text-right">Cantidad</th>
+                                <th className="w-32 px-3 py-2.5">U. Medida</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Costo</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {detalleSeleccionado.length === 0 && (
+                                <tr>
+                                    <td colSpan={8} className="px-3 py-10 text-center text-sm text-warm-500">
+                                        {seleccionado
+                                            ? 'Este ajuste no tiene productos.'
+                                            : 'Selecciona un ajuste para ver su detalle.'}
+                                    </td>
+                                </tr>
+                            )}
+
+                            {detalleSeleccionado.map((d, i) => {
+                                const producto = d.presentacion?.producto;
+                                return (
+                                    <tr key={d.id}>
+                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
+                                        <td className="px-3 py-2 font-semibold text-warm-900">
+                                            {producto?.nombre ?? '—'}
+                                        </td>
+                                        <td className="px-3 py-2 text-warm-500">
+                                            {producto?.marca?.nombre ?? '—'}
+                                        </td>
+                                        <td className="px-3 py-2 text-right font-medium text-warm-900">
+                                            {num(d.cantidad)}
+                                        </td>
+                                        <td className="px-3 py-2 text-warm-500">
+                                            {d.presentacion?.nombre ?? '—'}
+                                        </td>
+                                        <td className="px-3 py-2 text-right text-warm-900">
+                                            {money(d.costo_unitario)}
+                                        </td>
+                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">
+                                            {money(d.subtotal)}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
                 <LineCards
                     empty="Este ajuste no tiene productos."
                     items={detalleSeleccionado.map((d) => ({

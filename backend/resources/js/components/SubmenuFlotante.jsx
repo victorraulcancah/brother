@@ -91,7 +91,7 @@ export default function SubmenuFlotante({
             role="menu"
             style={{ top: pos.top, bottom: pos.bottom, left: pos.left }}
             className={cn(
-                'fixed z-50 max-h-[70vh] w-56 overflow-y-auto rounded-xl border border-edge bg-white p-1.5 shadow-xl transition-all duration-150',
+                'fixed z-50 max-h-[70vh] w-56 overflow-y-auto rounded-[20px] border border-slate-200 bg-white p-1.5 shadow-[0_18px_45px_-18px_rgb(15_23_42/0.25)] transition-all duration-150',
                 arriba
                     ? 'origin-bottom'
                     : costado
@@ -129,13 +129,13 @@ export default function SubmenuFlotante({
                             // grueso a la izquierda.
                             'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-l-[3px] px-2.5 py-1.5 text-[13px] transition-colors',
                             activo
-                                ? 'border-primary-200 border-l-primary-600 bg-primary-50 font-semibold text-primary-700'
-                                : 'border-transparent text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+                                ? 'border-primary-600/30 border-l-primary-600 bg-primary-600/10 font-semibold text-primary-700'
+                                : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-900',
                         )}
                     >
                         <item.icon
                             size={15}
-                            className={cn('shrink-0', activo ? 'text-primary-600' : 'text-gray-400')}
+                            className={cn('shrink-0', activo && 'text-primary-600')}
                         />
                         <span className="flex-1 truncate text-left">{item.label}</span>
                     </button>

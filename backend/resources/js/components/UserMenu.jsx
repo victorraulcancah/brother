@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-    Check,
-    ChevronDown,
-    ChevronsUpDown,
-    LogOut,
-    PanelBottom,
-    PanelLeft,
-    PanelRight,
-    PanelTop,
-} from 'lucide-react';
+import { Check, ChevronDown, LogOut, PanelBottom, PanelLeft, PanelRight, PanelTop } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { cn } from './ui';
 
@@ -23,209 +14,128 @@ const LADOS = [
     { id: 'derecha', etiqueta: 'Derecha', icono: PanelRight },
 ];
 
-function Avatar({ user, size = 'md' }) {
-    const initials = (user?.name ?? '?')
-        .split(' ')
-        .map((p) => p[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
-
-    return (
-        <div
-            className={cn(
-                'flex shrink-0 items-center justify-center rounded-full bg-primary-600 font-semibold text-white',
-                size === 'md' ? 'h-9 w-9 text-xs' : 'h-8 w-8 text-[10px]',
-            )}
-        >
-            {initials}
-        </div>
-    );
-}
-
 /**
- * Menú del usuario. `variant="topbar"` es la versión de la barra superior (junto a la
- * campana): botón en forma de píldora y menú que se abre hacia abajo. La variante por
- * defecto es la del pie del menú lateral.
+ * La cuenta del usuario: una pastilla blanca con la inicial, el nombre y el
+ * correo. Al tocarla se elige la navegación y se cierra la sesión. En el
+ * celular solo va la inicial.
  */
-export default function UserMenu({ compact = false, variant = 'sidebar', formato, onFormato, lado, onLado }) {
+export default function UserMenu({ formato, onFormato, lado, onLado }) {
     const { user, logout } = useAuth();
-    const [open, setOpen] = useState(false);
-    const menuRef = useRef(null);
+    const [abierto, setAbierto] = useState(false);
+    const ref = useRef(null);
 
     useEffect(() => {
-        const handler = (e) => {
-            if (menuRef.current && !menuRef.current.contains(e.target)) {
-                setOpen(false);
-            }
+        if (!abierto) return undefined;
+        const fuera = (e) => {
+            if (!ref.current?.contains(e.target)) setAbierto(false);
         };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, []);
+        document.addEventListener('mousedown', fuera);
+        return () => document.removeEventListener('mousedown', fuera);
+    }, [abierto]);
 
-    if (variant === 'topbar') {
-        return (
-            <div ref={menuRef} className="relative">
-                <button
-                    onClick={() => setOpen((v) => !v)}
-                    aria-haspopup="menu"
-                    aria-expanded={open}
-                    aria-label={`Menú de ${user?.name ?? 'usuario'}`}
-                    className="flex h-10 items-center gap-2.5 rounded-full border border-edge bg-white p-0.5 shadow-sm transition hover:bg-primary-50 lg:pr-3"
-                >
-                    <Avatar user={user} size="md" />
-                    {/* Con poco ancho solo se ve la inicial: el nombre y el correo no caben. */}
-                    <span className="hidden min-w-0 text-left lg:block">
-                        <span className="block max-w-[11rem] truncate text-[13px] font-semibold leading-tight text-gray-900">
-                            {user?.name}
-                        </span>
-                        <span className="block max-w-[11rem] truncate text-[11px] leading-tight text-gray-500">
-                            {user?.email}
-                        </span>
-                    </span>
-                    <ChevronDown className="hidden h-4 w-4 shrink-0 text-gray-400 lg:block" />
-                </button>
-
-                {open && (
-                    <div
-                        role="menu"
-                        className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-edge bg-white shadow-lg"
-                    >
-                        <div className="border-b border-edge bg-gray-50 px-4 py-3">
-                            <p className="truncate text-sm font-medium text-gray-900">{user?.name}</p>
-                            <p className="truncate text-xs text-gray-500">{user?.email}</p>
-                        </div>
-
-                        {formato && onFormato && (
-                            <div className="border-b border-edge py-1">
-                                <p className="px-4 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                                    Navegación
-                                </p>
-                                {FORMATOS.map((f) => (
-                                    <button
-                                        key={f.id}
-                                        type="button"
-                                        role="menuitemradio"
-                                        aria-checked={formato === f.id}
-                                        onClick={() => {
-                                            onFormato(f.id);
-                                            setOpen(false);
-                                        }}
-                                        className={cn(
-                                            'flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-50',
-                                            formato === f.id
-                                                ? 'font-semibold text-primary-700'
-                                                : 'text-gray-900',
-                                        )}
-                                    >
-                                        <f.icono
-                                            size={16}
-                                            className={formato === f.id ? 'text-primary-600' : 'text-gray-400'}
-                                        />
-                                        <span className="flex-1">{f.etiqueta}</span>
-                                        {formato === f.id && <Check size={15} className="text-primary-600" />}
-                                    </button>
-                                ))}
-
-                                {formato === 'lateral' && lado && onLado && (
-                                    <div className="mt-1 border-t border-edge pt-1">
-                                        <p className="px-4 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                                            Lado del menú
-                                        </p>
-                                        <div className="flex gap-1 px-3 pb-1">
-                                            {LADOS.map((l) => (
-                                                <button
-                                                    key={l.id}
-                                                    type="button"
-                                                    role="menuitemradio"
-                                                    aria-checked={lado === l.id}
-                                                    onClick={() => {
-                                                        onLado(l.id);
-                                                        setOpen(false);
-                                                    }}
-                                                    className={cn(
-                                                        'flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors',
-                                                        lado === l.id
-                                                            ? 'border-primary-300 bg-primary-50 text-primary-700'
-                                                            : 'border-edge text-gray-500 hover:bg-gray-50 hover:text-gray-900',
-                                                    )}
-                                                >
-                                                    <l.icono size={14} />
-                                                    {l.etiqueta}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        <div className="p-1.5">
-                            <button
-                                role="menuitem"
-                                onClick={logout}
-                                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
-                            >
-                                <LogOut className="h-4 w-4" />
-                                Cerrar sesión
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
-        );
-    }
+    const elegir = (accion) => {
+        setAbierto(false);
+        accion();
+    };
 
     return (
-        <div ref={menuRef} className="relative">
+        <div ref={ref} className="relative">
             <button
-                onClick={() => setOpen((v) => !v)}
+                type="button"
+                onClick={() => setAbierto((v) => !v)}
                 aria-haspopup="menu"
-                aria-expanded={open}
-                title={compact ? user?.name : undefined}
-                className={cn(
-                    'flex w-full items-center rounded-lg transition hover:bg-gray-100',
-                    compact ? 'justify-center p-1.5' : 'gap-3 px-2 py-2 text-left',
-                )}
+                aria-expanded={abierto}
+                aria-label="Mi cuenta"
+                className="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white pl-1 pr-2.5 shadow-sm transition-shadow hover:shadow-md"
             >
-                <Avatar user={user} size={compact ? 'sm' : 'md'} />
-                {!compact && (
-                    <>
-                        <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium text-gray-900">
-                                {user?.name}
-                            </span>
-                            <span className="block truncate text-xs text-gray-500">
-                                {user?.email}
-                            </span>
-                        </span>
-                        <ChevronsUpDown className="h-4 w-4 shrink-0 text-gray-400" />
-                    </>
-                )}
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">
+                    {(user?.name ?? '?').charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden min-w-0 text-left sm:block">
+                    <span className="block max-w-44 truncate text-[13px] font-semibold leading-tight text-slate-900">
+                        {user?.name}
+                    </span>
+                    <span className="block max-w-44 truncate text-[11px] leading-tight text-slate-500">
+                        {user?.email}
+                    </span>
+                </span>
+                <ChevronDown
+                    size={15}
+                    className={cn('shrink-0 text-slate-400 transition-transform', abierto && 'rotate-180')}
+                />
             </button>
 
-            {open && (
+            {abierto && (
                 <div
                     role="menu"
-                    className={cn(
-                        'absolute bottom-full z-50 mb-2 overflow-hidden rounded-lg border border-edge bg-white shadow-lg',
-                        compact ? 'left-0 w-56' : 'left-0 right-0',
-                    )}
+                    className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-[20px] border border-slate-200 bg-white py-1 shadow-[0_18px_45px_-18px_rgb(15_23_42/0.25)]"
                 >
-                    <div className="border-b border-edge bg-gray-50 px-4 py-3">
-                        <p className="truncate text-sm font-medium text-gray-900">{user?.name}</p>
-                        <p className="truncate text-xs text-gray-500">{user?.email}</p>
+                    {/* En el celular la pastilla no dice quién es: el menú sí. */}
+                    <div className="border-b border-slate-200 px-4 py-2 sm:hidden">
+                        <p className="truncate text-sm font-semibold text-slate-900">{user?.name}</p>
+                        <p className="truncate text-[11px] text-slate-500">{user?.email}</p>
                     </div>
-                    <div className="p-1.5">
-                        <button
-                            role="menuitem"
-                            onClick={logout}
-                            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
-                        >
-                            <LogOut className="h-4 w-4" />
-                            Cerrar sesión
-                        </button>
+
+                    <div className="border-b border-slate-200 py-1">
+                        <p className="px-4 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                            Navegación
+                        </p>
+                        {FORMATOS.map((f) => (
+                            <button
+                                key={f.id}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={formato === f.id}
+                                onClick={() => elegir(() => onFormato(f.id))}
+                                className={cn(
+                                    'flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm hover:bg-slate-50',
+                                    formato === f.id ? 'font-semibold text-primary-700' : 'text-slate-900',
+                                )}
+                            >
+                                <f.icono size={16} className={formato === f.id ? 'text-primary-600' : 'text-slate-400'} />
+                                <span className="flex-1">{f.etiqueta}</span>
+                                {formato === f.id && <Check size={15} className="text-primary-600" />}
+                            </button>
+                        ))}
+
+                        {formato === 'lateral' && (
+                            <div className="mt-1 border-t border-slate-200 pt-1">
+                                <p className="px-4 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                                    Lado del menú
+                                </p>
+                                <div className="flex gap-1 px-3 pb-1">
+                                    {LADOS.map((l) => (
+                                        <button
+                                            key={l.id}
+                                            type="button"
+                                            role="menuitemradio"
+                                            aria-checked={lado === l.id}
+                                            onClick={() => elegir(() => onLado(l.id))}
+                                            className={cn(
+                                                'flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors',
+                                                lado === l.id
+                                                    ? 'border-primary-600/35 bg-primary-600/10 text-primary-700'
+                                                    : 'border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900',
+                                            )}
+                                        >
+                                            <l.icono size={14} />
+                                            {l.etiqueta}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
+
+                    <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => elegir(logout)}
+                        className="flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-900 hover:bg-slate-50"
+                    >
+                        <LogOut size={16} className="text-slate-400" />
+                        Cerrar sesión
+                    </button>
                 </div>
             )}
         </div>

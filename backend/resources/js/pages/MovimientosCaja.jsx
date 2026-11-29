@@ -45,7 +45,6 @@ export default function MovimientosCaja() {
     const [esSuperAdmin, setEsSuperAdmin] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [fTipo, setFTipo] = useState('');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [pdfTarget, setPdfTarget] = useState(null);
@@ -198,31 +197,18 @@ export default function MovimientosCaja() {
 
             <DataTable
                 columns={columns}
-                rows={fTipo ? rows.filter((r) => r.tipo === fTipo) : rows}
+                rows={rows}
+                filtros={[
+                    {
+                        key: 'tipo',
+                        label: 'Tipo',
+                        opciones: [{ value: 'ingreso', label: 'Ingresos' }, { value: 'egreso', label: 'Egresos' }],
+                        coincide: (r, v) => r.tipo === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar movimientos..."
                 emptyMessage="Aún no hay movimientos de caja registrados."
-                filterable
-                filterCount={fTipo ? 1 : 0}
-                filters={
-                    <div className="space-y-2">
-                        <Select
-                            label="Tipo"
-                            value={fTipo}
-                            onChange={(e) => setFTipo(e.target.value)}
-                            options={[
-                                { value: '', label: 'Todos' },
-                                { value: 'ingreso', label: 'Ingresos' },
-                                { value: 'egreso', label: 'Egresos' },
-                            ]}
-                        />
-                        {fTipo && (
-                            <button onClick={() => setFTipo('')} className="text-xs font-medium text-red-600 hover:text-red-700">
-                                Limpiar filtros
-                            </button>
-                        )}
-                    </div>
-                }
             />
 
             <Modal

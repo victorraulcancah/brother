@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import {
     Calendar,
     CalendarCheck,
@@ -20,9 +19,6 @@ import {
 } from 'lucide-react';
 import Button from './Button';
 import Modal from './Modal';
-
-/** ¿La pantalla es de celular? Debe coincidir con el breakpoint `md` de Tailwind (768px). */
-export const esMovil = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
 /** Ícono de cada dato de cabecera, según su etiqueta. Lo que no figura usa un ícono neutro. */
 const ICONOS = {
@@ -51,27 +47,14 @@ const ICONOS = {
 };
 
 /**
- * Detalle de un documento en celular. Las pantallas con lista + tabla de detalle
- * muestran la tabla solo desde `md`; en el celular, al tocar una tarjeta de la
- * lista, el detalle sube desde abajo como hoja inferior.
+ * Detalle de un documento: se abre al tocar una fila de la lista. En el celular
+ * sube como hoja inferior y muestra tarjetas; desde `md`, una ventana con la tabla.
  *
  * icon:     ícono (lucide-react) del documento, en la cabecera
  * summary:  [{ label, value }] — datos de cabecera del documento (opcional)
- * children: normalmente un <LineCards /> con las líneas
+ * children: las líneas (tabla desde `md` y <LineCards /> en el celular)
  */
 export default function DetalleSheet({ open, onClose, title, description, icon = FileText, summary, children }) {
-    // Si la pantalla se agranda (girar el celular, redimensionar), la hoja se cierra:
-    // desde `md` el detalle ya está visible en la tabla.
-    useEffect(() => {
-        if (!open) return;
-        const mq = window.matchMedia('(min-width: 768px)');
-        const alCambiar = (e) => {
-            if (e.matches) onClose();
-        };
-        mq.addEventListener('change', alCambiar);
-        return () => mq.removeEventListener('change', alCambiar);
-    }, [open, onClose]);
-
     return (
         <Modal
             open={open}
@@ -79,7 +62,7 @@ export default function DetalleSheet({ open, onClose, title, description, icon =
             title={title}
             description={description}
             icon={icon}
-            size="xl"
+            size="3xl"
             footer={
                 <Button variant="secondary" onClick={onClose}>
                     Cerrar

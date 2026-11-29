@@ -4,16 +4,13 @@ import api from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal } from '../components/ui';
 
 export default function Roles() {
     const toast = useToast();
     const [roles, setRoles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-
-    const [filterGuard, setFilterGuard] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -104,23 +101,6 @@ export default function Roles() {
         }
     };
 
-    const applyFilters = () => {
-        const next = {};
-        if (filterGuard) next.guard = filterGuard;
-        setActiveFilters(next);
-    };
-
-    const clearFilters = () => {
-        setFilterGuard('');
-        setActiveFilters({});
-    };
-
-    const filteredRoles = roles.filter(
-        (r) => !activeFilters.guard || r.guard_name === activeFilters.guard,
-    );
-
-    const filterCount = Object.keys(activeFilters).length;
-
     const roleColumns = [
         { key: 'id', label: 'ID' },
         {
@@ -164,29 +144,6 @@ export default function Roles() {
         },
     ];
 
-    const roleFilters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Guard"
-                value={filterGuard}
-                onChange={(e) => setFilterGuard(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    ...new Set(roles.map((r) => r.guard_name)),
-                ].map((g) => ({ value: g === 'Todos' ? '' : g, label: g === 'Todos' ? 'Todos' : g }))}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>
-                Aplicar
-            </Button>
-            {filterCount > 0 && (
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                    Limpiar
-                </Button>
-            )}
-        </div>
-    );
-
     return (
         <Layout>
             <PageHeader
@@ -199,12 +156,17 @@ export default function Roles() {
 
             <DataTable
                 columns={roleColumns}
-                rows={filteredRoles}
+                rows={roles}
+                filtros={[
+                    {
+                        key: 'guard_name',
+                        label: 'Guard',
+                        opciones: [...new Set(roles.map((r) => r.guard_name))].map((g) => ({ value: g, label: g })),
+                        coincide: (r, v) => r.guard_name === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar roles..."
-                filterable
-                filters={roleFilters}
-                filterCount={filterCount}
             />
 
             <Modal

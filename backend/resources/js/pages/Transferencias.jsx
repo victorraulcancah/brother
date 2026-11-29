@@ -7,7 +7,7 @@ import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ProductoPickerModal from '../components/ProductoPickerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, esMovil, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Select, Tabs } from '../components/ui';
 
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -74,11 +74,7 @@ export default function Transferencias() {
 
     /** Guía cuyo detalle se muestra en la segunda tabla. */
     const [seleccionada, setSeleccionada] = useState(null);
-    const [detalleMovil, setDetalleMovil] = useState(false);
-
-    const [filterEstado, setFilterEstado] = useState('');
-    const [filterAlmacen, setFilterAlmacen] = useState('');
-    const [activeFilters, setActiveFilters] = useState({});
+    const [verDetalle, setVerDetalle] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -396,52 +392,6 @@ export default function Transferencias() {
         }
     };
 
-    // ── Filtros ──
-    const applyFilters = () => {
-        const next = {};
-        if (filterEstado) next.estado = filterEstado;
-        if (filterAlmacen) next.almacen = filterAlmacen;
-        setActiveFilters(next);
-    };
-    const clearFilters = () => {
-        setFilterEstado('');
-        setFilterAlmacen('');
-        setActiveFilters({});
-    };
-    const filtered = transferencias.filter((t) => {
-        if (activeFilters.estado && t.estado !== activeFilters.estado) return false;
-        if (activeFilters.almacen) {
-            const a = activeFilters.almacen;
-            if (String(t.almacen_origen_id) !== a && String(t.almacen_destino_id) !== a) return false;
-        }
-        return true;
-    });
-    const filterCount = Object.keys(activeFilters).length;
-
-    const filters = (
-        <div className="flex flex-wrap items-end gap-3">
-            <Select
-                label="Estado"
-                value={filterEstado}
-                onChange={(e) => setFilterEstado(e.target.value)}
-                options={[
-                    { value: '', label: 'Todos' },
-                    ...Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
-                ]}
-                className="w-40"
-            />
-            <Select
-                label="Almacén"
-                value={filterAlmacen}
-                onChange={(e) => setFilterAlmacen(e.target.value)}
-                options={[{ value: '', label: 'Todos' }, ...almacenes.map((a) => ({ value: String(a.id), label: a.nombre }))]}
-                className="w-48"
-            />
-            <Button variant="primary" size="sm" onClick={applyFilters}>Aplicar</Button>
-            {filterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}>Limpiar</Button>}
-        </div>
-    );
-
     // ── Columnas ──
     const columns = [
         {
@@ -637,75 +587,28 @@ export default function Transferencias() {
             {tab === 'guias' && (<>
             <DataTable
                 columns={columns}
-                rows={filtered}
+                rows={transferencias}
+                filtros={[
+                    {
+                        key: 'estado',
+                        label: 'Estado',
+                        opciones: Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
+                        coincide: (r, v) => r.estado === v,
+                    },
+                    {
+                        key: 'almacen',
+                        label: 'Almacén',
+                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                        coincide: (r, v) => String(r.almacen_origen_id) === v || String(r.almacen_destino_id) === v,
+                    },
+                ]}
                 loading={loading}
                 searchPlaceholder="Buscar guías..."
-                filterable
-                filters={filters}
-                filterCount={filterCount}
                 onRowClick={(row) => {
                     setSeleccionada(row);
-                    if (esMovil()) setDetalleMovil(true);
+                    setVerDetalle(true);
                 }}
-                rowClassName={(row) => (row.id === seleccionada?.id ? 'bg-primary-50' : undefined)}
             />
-
-            {/* Detalle de la guía seleccionada */}
-            <div className="hidden md:block mt-6 rounded-xl border border-edge bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge px-5 py-3">
-                    <h2 className="text-sm font-semibold text-warm-900">
-                        Detalle {seleccionada?.documento ? `de ${seleccionada.documento}` : ''}
-                    </h2>
-                    {seleccionada && (
-                        <span className="flex flex-wrap gap-3 text-xs text-warm-500">
-                            <span>Motivo: <strong className="text-warm-900">{MOTIVO_LABEL[seleccionada.motivo_traslado] ?? '—'}</strong></span>
-                            <span>Transporte: <strong className="text-warm-900">{seleccionada.modalidad_transporte === 'publico' ? 'Público' : 'Privado'}</strong></span>
-                            {seleccionada.vehiculo_placa && <span>Placa: <strong className="text-warm-900">{seleccionada.vehiculo_placa}</strong></span>}
-                            {seleccionada.conductor_nombre && <span>Conductor: <strong className="text-warm-900">{seleccionada.conductor_nombre}</strong></span>}
-                            {seleccionada.numero_bultos != null && <span>Bultos: <strong className="text-warm-900">{seleccionada.numero_bultos}</strong></span>}
-                            {seleccionada.peso_bruto_kg != null && <span>Peso: <strong className="text-warm-900">{num(seleccionada.peso_bruto_kg)} kg</strong></span>}
-                        </span>
-                    )}
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[820px] text-sm">
-                        <thead>
-                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
-                                <th className="w-12 px-3 py-2.5 text-center">#</th>
-                                <th className="w-28 px-3 py-2.5">Código</th>
-                                <th className="px-3 py-2.5">Producto</th>
-                                <th className="w-32 px-3 py-2.5">Marca</th>
-                                <th className="w-32 px-3 py-2.5">Unidad</th>
-                                <th className="w-28 px-3 py-2.5 text-right">Enviado</th>
-                                <th className="w-28 px-3 py-2.5 text-right">Recibido</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {detalles.length === 0 && (
-                                <tr>
-                                    <td colSpan={7} className="px-3 py-10 text-center text-sm text-warm-500">
-                                        {seleccionada ? 'Esta guía no tiene productos.' : 'Selecciona una guía arriba para ver su detalle.'}
-                                    </td>
-                                </tr>
-                            )}
-                            {detalles.map((d, i) => {
-                                const producto = d.presentacion?.producto;
-                                return (
-                                    <tr key={d.id}>
-                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
-                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
-                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{num(d.cantidad_enviada)}</td>
-                                        <td className="px-3 py-2 text-right text-warm-900">{d.cantidad_recibida != null ? num(d.cantidad_recibida) : '—'}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
             </>)}
 
             {/* Modal de guía */}
@@ -956,8 +859,8 @@ export default function Transferencias() {
             />
             <DetalleSheet
                 icon={Repeat}
-                open={detalleMovil && Boolean(seleccionada)}
-                onClose={() => setDetalleMovil(false)}
+                open={verDetalle && Boolean(seleccionada)}
+                onClose={() => setVerDetalle(false)}
                 title={`Guía ${seleccionada?.documento ?? ''}`}
                 description={`${detalles.length} ${detalles.length === 1 ? 'producto' : 'productos'}`}
                 summary={[
@@ -969,6 +872,44 @@ export default function Transferencias() {
                     ...(seleccionada?.peso_bruto_kg != null ? [{ label: 'Peso', value: `${num(seleccionada.peso_bruto_kg)} kg` }] : []),
                 ]}
             >
+                <div className="hidden overflow-x-auto rounded-lg border border-edge md:block">
+                    <table className="w-full min-w-[820px] text-sm">
+                        <thead>
+                            <tr className="bg-primary-600 text-left text-xs font-semibold uppercase tracking-wide text-white">
+                                <th className="w-12 px-3 py-2.5 text-center">#</th>
+                                <th className="w-28 px-3 py-2.5">Código</th>
+                                <th className="px-3 py-2.5">Producto</th>
+                                <th className="w-32 px-3 py-2.5">Marca</th>
+                                <th className="w-32 px-3 py-2.5">Unidad</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Enviado</th>
+                                <th className="w-28 px-3 py-2.5 text-right">Recibido</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                            {detalles.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="px-3 py-10 text-center text-sm text-warm-500">
+                                        {seleccionada ? 'Esta guía no tiene productos.' : 'Selecciona una guía para ver su detalle.'}
+                                    </td>
+                                </tr>
+                            )}
+                            {detalles.map((d, i) => {
+                                const producto = d.presentacion?.producto;
+                                return (
+                                    <tr key={d.id}>
+                                        <td className="px-3 py-2 text-center text-warm-500">{i + 1}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.codigo ?? '—'}</td>
+                                        <td className="px-3 py-2 font-semibold text-warm-900">{producto?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{producto?.marca?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-warm-500">{d.presentacion?.nombre ?? '—'}</td>
+                                        <td className="px-3 py-2 text-right font-semibold text-primary-600">{num(d.cantidad_enviada)}</td>
+                                        <td className="px-3 py-2 text-right text-warm-900">{d.cantidad_recibida != null ? num(d.cantidad_recibida) : '—'}</td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
                 <LineCards
                     empty="Esta guía no tiene productos."
                     items={detalles.map((d) => ({

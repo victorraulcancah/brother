@@ -1,100 +1,47 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-    ArrowDown,
-    ArrowUp,
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
-    ChevronsUpDown,
-    Columns3,
-    Funnel,
-    Inbox,
-    Search,
-    X,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, GripVertical, Inbox, Search, X } from 'lucide-react';
 import useDebounce from '../../hooks/useDebounce';
 import { cn } from './cn';
 import Spinner from './Spinner';
+import { BotonColumnas, BotonFiltros, BuscadorColumna } from './datatable/Herramientas';
+import Paginacion from './datatable/Paginacion';
+import { useAltoLlenaPantalla } from './datatable/useAltoLlenaPantalla';
+import { anchoEnPx, comoTexto, comparar, valorDeBusqueda, valorDeOrden } from './datatable/utilidades';
 
-function ToolbarButton({ label, children, onClick }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            title={label}
-            className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
-        >
-            {children}
-        </button>
-    );
-}
+/** Ancho de la columna "#". */
+const ANCHO_NUMERO = 46;
+/** Ancho de la columna de acciones: el declarado, sin bajar de lo que ocupa su título. */
+const ANCHO_ACCIONES = 120;
+const ANCHO_MINIMO_ACCIONES = 100;
+/** Lo mínimo que mide una columna sin ancho propio. */
+const MINIMO_COLUMNA = 130;
+/** Filas por página en todo el sistema. */
+const FILAS_POR_PAGINA = 20;
 
-function Dropdown({ open, onClose, children, align = 'right', width = 'w-64' }) {
-    const ref = useRef(null);
+/** Las columnas de número que declara una vista: la tabla pone la suya en su lugar. */
+const esColumnaId = (col) => col.label === '#' || (col.key === 'id' && col.label === 'ID');
 
-    useEffect(() => {
-        const handler = (e) => {
-            if (ref.current && !ref.current.contains(e.target)) {
-                onClose();
-            }
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, [onClose]);
-
-    if (!open) return null;
-
-    return (
-        <div
-            ref={ref}
-            style={{ animation: 'dropdown-in 0.15s ease-out' }}
-            className={cn(
-                'absolute z-50 mt-1 rounded-lg border border-edge bg-white p-2 shadow-xl',
-                width,
-                align === 'right' ? 'right-0' : 'left-0',
-            )}
-        >
-            {children}
-        </div>
-    );
-}
-
-const colador = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
-
-/** Valor por el que se ordena una celda: el declarado o el de la fila. */
-function valorDe(row, col) {
-    return col.getSortValue ? col.getSortValue(row) : row[col.key];
-}
-
-function comparar(a, b) {
-    if (a == null && b == null) return 0;
-    if (a == null) return 1;
-    if (b == null) return -1;
-    if (typeof a === 'number' && typeof b === 'number') return a - b;
-    return colador.compare(String(a), String(b));
-}
-
-/** Números de página con puntos suspensivos cuando hay muchas. */
-function numerosDePagina(total, actual) {
-    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-    if (actual <= 4) return [1, 2, 3, 4, 5, '...', total];
-    if (actual >= total - 3) {
-        return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
-    }
-    return [1, '...', actual - 1, actual, actual + 1, '...', total];
-}
-
+/**
+ * Tabla de listado: columnas que se mueven, ensanchan y ocultan, orden y
+ * búsqueda por columna, buscador general y paginación. Los listados llenan la
+ * pantalla y se pasa de página también con la rueda. En el celular cada fila es
+ * una tarjeta.
+ */
 export default function DataTable({
     columns,
     rows = [],
     keyField = 'id',
     searchable = true,
     searchPlaceholder = 'Buscar...',
-    filterable = false,
-    filters = null,
-    filterCount = 0,
+    /** false quita el botón de filtros. */
+    filterable = true,
+    /**
+     * Filtros de lista: [{ key, label, opciones: [{ value, label }], coincide(row, valor) }].
+     * Las demás columnas se filtran por texto.
+     */
+    filtros = [],
+    /** Avisa de los filtros aplicados ({ key: valor }), para resúmenes fuera de la tabla. */
+    onFiltrosChange = null,
     toggleableColumns = true,
     loading = false,
     emptyMessage = 'No hay registros para mostrar',
@@ -104,611 +51,706 @@ export default function DataTable({
     maxHeight = '60vh',
     /** Alto fijo: la tabla lo mantiene aunque haya pocas filas. */
     height = null,
-    /** Filas más bajas (menos padding vertical). */
-    dense = false,
-    /** Numera las filas (útil para listados largos). */
-    numbered = false,
+    /** Columna "#" con el Id del registro. Por defecto, en los listados. */
+    numbered,
     /** Pagina en el cliente. Por defecto sí, salvo en tablas de alto fijo. */
     paginated,
-    /** Filas por página iniciales. */
-    pageSize = 15,
-    /** Permite cambiar cuántas filas se ven por página. */
-    pageSizeOptions = [10, 15, 25, 50, 100],
+    pageSize = FILAS_POR_PAGINA,
 }) {
     const [search, setSearch] = useState('');
-    const debouncedSearch = useDebounce(search, 300);
-    const [hiddenColumns, setHiddenColumns] = useState({});
-    const [filterOpen, setFilterOpen] = useState(false);
-    const [columnsOpen, setColumnsOpen] = useState(false);
+    const busqueda = useDebounce(search, 300);
+    const [porColumna, setPorColumna] = useState({});
+    const [aplicados, setAplicados] = useState({});
+    const [buscando, setBuscando] = useState(null); // { key, ancla }
+    const [ocultas, setOcultas] = useState([]);
+    const [ordenColumnas, setOrdenColumnas] = useState([]);
     const [orden, setOrden] = useState({ key: null, dir: 'asc' });
+    const [anchos, setAnchos] = useState({});
+    const [redimensionando, setRedimensionando] = useState(null);
+    const [arrastrada, setArrastrada] = useState(null);
+    const [destino, setDestino] = useState(null);
     const [page, setPage] = useState(1);
-    const [porPagina, setPorPagina] = useState(pageSize);
 
-    // En las tablas de alto fijo (modales) no se pagina: se desplazan.
-    const pagina = paginated ?? !height;
+    const paginado = paginated ?? !height;
+    const conFiltros = filterable && (searchable || filtros.length > 0);
+    const conBarra = searchable || conFiltros || toggleableColumns;
+    const numerar = numbered ?? (columns.some(esColumnaId) || (paginado && searchable));
+    const columnaAcciones = columns.find((c) => c.type === 'actions');
 
-    const visibleColumns = useMemo(
-        () => columns.filter((col) => !hiddenColumns[col.key]),
-        [columns, hiddenColumns],
+    // Con la columna "#" propia, la de id que declare la vista sobra.
+    const columnasDatos = useMemo(
+        () => columns.filter((c) => c.type !== 'actions' && !(numerar && esColumnaId(c))),
+        [columns, numerar],
     );
 
-    const filteredRows = useMemo(() => {
-        if (!debouncedSearch.trim()) return rows;
-        const q = debouncedSearch.trim().toLowerCase();
-        return rows.filter((row) =>
-            visibleColumns.some((col) => {
-                if (col.searchable === false || col.type === 'actions') return false;
-                const value = col.getSearchValue ? col.getSearchValue(row) : row[col.key];
-                return value != null && String(value).toLowerCase().includes(q);
-            }),
-        );
-    }, [rows, debouncedSearch, visibleColumns]);
+    // Orden elegido arrastrando cabeceras; las columnas nuevas van al final.
+    const columnasOrdenadas = useMemo(() => {
+        const lugar = (col) => {
+            const i = ordenColumnas.indexOf(col.key);
+            return i === -1 ? ordenColumnas.length : i;
+        };
+        return [...columnasDatos].sort((a, b) => lugar(a) - lugar(b));
+    }, [columnasDatos, ordenColumnas]);
 
-    const sortedRows = useMemo(() => {
-        if (!orden.key) return filteredRows;
-        const col = visibleColumns.find((c) => c.key === orden.key);
-        if (!col) return filteredRows;
+    const visibles = useMemo(
+        () => columnasOrdenadas.filter((c) => !ocultas.includes(c.key)),
+        [columnasOrdenadas, ocultas],
+    );
+
+    // Los de lista primero; después, por texto, las columnas que no tienen uno propio.
+    const campos = [
+        ...filtros,
+        ...columnasDatos.filter(
+            (c) => c.searchable !== false && c.key !== 'id' && !filtros.some((f) => f.key === c.key),
+        ),
+    ];
+
+    const aplicarFiltros = (valores) => {
+        setAplicados(valores);
+        onFiltrosChange?.(valores);
+    };
+
+    // Sin useMemo: los filtros llegan como funciones nuevas en cada render de la vista.
+    const pasaFiltros = (fila) =>
+        Object.entries(aplicados).every(([key, valor]) => {
+            const propio = filtros.find((f) => f.key === key);
+            if (propio) return propio.coincide(fila, valor);
+            const col = columnasDatos.find((c) => c.key === key);
+            return !col || comoTexto(valorDeBusqueda(fila, col)).includes(comoTexto(valor.trim()));
+        });
+
+    const buscadas = useMemo(() => {
+        let resultado = rows;
+        const termino = comoTexto(busqueda.trim());
+        if (termino) {
+            resultado = resultado.filter((fila) =>
+                visibles.some(
+                    (col) => col.searchable !== false && comoTexto(valorDeBusqueda(fila, col)).includes(termino),
+                ),
+            );
+        }
+        for (const [key, texto] of Object.entries(porColumna)) {
+            const col = columnasDatos.find((c) => c.key === key);
+            if (!col || !texto.trim()) continue;
+            resultado = resultado.filter((fila) =>
+                comoTexto(valorDeBusqueda(fila, col)).includes(comoTexto(texto.trim())),
+            );
+        }
+        return resultado;
+    }, [rows, busqueda, porColumna, visibles, columnasDatos]);
+
+    const filtradas = Object.keys(aplicados).length ? buscadas.filter(pasaFiltros) : buscadas;
+
+    const ordenadas = useMemo(() => {
+        if (!orden.key) return filtradas;
+        // La columna "#" ordena por el Id aunque no esté declarada.
+        const col = columns.find((c) => c.key === orden.key) ?? { key: orden.key };
         const factor = orden.dir === 'asc' ? 1 : -1;
-        return [...filteredRows].sort((a, b) => factor * comparar(valorDe(a, col), valorDe(b, col)));
-    }, [filteredRows, orden, visibleColumns]);
+        return [...filtradas].sort((a, b) => factor * comparar(valorDeOrden(a, col), valorDeOrden(b, col)));
+    }, [filtradas, orden, columns]);
 
-    const total = sortedRows.length;
-    const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+    const total = ordenadas.length;
+    const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
     const paginaActual = Math.min(page, totalPaginas);
-    const desde = pagina ? (paginaActual - 1) * porPagina : 0;
-    const visibles = pagina ? sortedRows.slice(desde, desde + porPagina) : sortedRows;
+    const desde = paginado ? (paginaActual - 1) * pageSize : 0;
+    const filas = paginado ? ordenadas.slice(desde, desde + pageSize) : ordenadas;
 
-    // Al buscar, reordenar o cambiar el tamaño de página se vuelve a la primera.
+    /** El Id del registro; si la fila no lo tiene numérico, su posición. */
+    const numeroDe = (fila, i) => (typeof fila[keyField] === 'number' ? fila[keyField] : desde + i + 1);
+
+    const cabeceraRef = useRef(null);
+    const cuerpoRef = useRef(null);
+    const pieRef = useRef(null);
+    /** Al retroceder con la rueda se cae al final de la página anterior. */
+    const irAlFondo = useRef(false);
+    const ultimoSalto = useRef(0);
+
+    // Al buscar o reordenar se vuelve a la primera página.
     useEffect(() => {
+        irAlFondo.current = false;
         setPage(1);
-    }, [debouncedSearch, orden.key, orden.dir, porPagina]);
+    }, [busqueda, porColumna, aplicados, orden]);
 
-    const ordenar = (col) => {
-        if (col.sortable === false || col.type === 'actions') return;
-        setOrden((prev) => {
-            if (prev.key !== col.key) return { key: col.key, dir: 'asc' };
-            return { key: col.key, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
-        });
-    };
-
-    const toggleColumn = (key) => {
-        setHiddenColumns((prev) => {
-            const next = { ...prev };
-            if (next[key]) {
-                delete next[key];
-            } else {
-                next[key] = true;
-            }
-            return next;
-        });
-    };
-
-    const resetColumns = () => setHiddenColumns({});
-
-    const isActionsColumn = (col) => col.type === 'actions';
-
-    // Ancho real de la barra de scroll (para reservar el hueco en el encabezado y que
-    // el encabezado fijo quede alineado con el cuerpo desplazable).
-    const [scrollbarW, setScrollbarW] = useState(0);
     useEffect(() => {
-        const el = document.createElement('div');
-        el.style.cssText = 'overflow:scroll;position:absolute;top:-9999px;width:100px;height:100px';
-        document.body.appendChild(el);
-        setScrollbarW(el.offsetWidth - el.clientWidth);
-        document.body.removeChild(el);
+        const el = cuerpoRef.current;
+        if (el) el.scrollTop = irAlFondo.current ? el.scrollHeight : 0;
+    }, [paginaActual]);
+
+    const irAPagina = (n) => {
+        irAlFondo.current = false;
+        setPage(Math.min(totalPaginas, Math.max(1, n)));
+    };
+
+    // Al fondo se avanza y al tope se retrocede; un salto por gesto.
+    const alRodar = (e) => {
+        if (!paginado || performance.now() - ultimoSalto.current < 500) return;
+        const el = e.currentTarget;
+        const sinDesborde = el.scrollHeight <= el.clientHeight + 4;
+        const alFondo = sinDesborde || el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+        const alTope = sinDesborde || el.scrollTop <= 4;
+        const paso = e.deltaY > 0 && alFondo ? 1 : e.deltaY < 0 && alTope ? -1 : 0;
+        const siguiente = paginaActual + paso;
+        if (!paso || siguiente < 1 || siguiente > totalPaginas) return;
+        ultimoSalto.current = performance.now();
+        irAlFondo.current = paso === -1;
+        setPage(siguiente);
+    };
+
+    const alturaFija = paginado && conBarra && !height;
+    const { alto, pieBajado } = useAltoLlenaPantalla({
+        activo: alturaFija,
+        cuerpo: cuerpoRef,
+        pie: pieRef,
+        filas: filas.length,
+        paginas: totalPaginas,
+    });
+
+    // La cabecera va fuera del área con scroll: se le descuenta el ancho de la barra.
+    const [anchoBarra, setAnchoBarra] = useState(0);
+    const [sombra, setSombra] = useState(false);
+
+    const medirSombra = useCallback((el) => {
+        setSombra(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
     }, []);
 
-    // Solo se reserva el hueco de la barra cuando el cuerpo realmente tiene
-    // scroll; si no, quedaba una franja blanca a la derecha.
-    const bodyRef = useRef(null);
-    const [hasScroll, setHasScroll] = useState(false);
     useEffect(() => {
-        const el = bodyRef.current;
-        if (!el) return;
-        const check = () => setHasScroll(el.scrollHeight > el.clientHeight + 1);
-        check();
-        const ro = new ResizeObserver(check);
-        ro.observe(el);
-        return () => ro.disconnect();
-    });
-    const gutter = pagina ? 0 : hasScroll ? scrollbarW : 0;
+        const el = cuerpoRef.current;
+        if (!el) return undefined;
+        const medir = () => {
+            setAnchoBarra(el.offsetWidth - el.clientWidth);
+            medirSombra(el);
+        };
+        medir();
+        const observador = new ResizeObserver(medir);
+        observador.observe(el);
+        if (el.firstElementChild) observador.observe(el.firstElementChild);
+        return () => observador.disconnect();
+    }, [medirSombra]);
 
-    // Ancho por columna (para alinear encabezado y cuerpo con table-fixed).
-    const colWidth = (col) =>
-        col.width ?? (col.type === 'actions' ? '120px' : col.key === 'id' ? '72px' : undefined);
+    const anchoDe = (col) => anchos[col.key] ?? anchoEnPx(col.width);
+    const anchoAcciones = columnaAcciones
+        ? Math.max(ANCHO_MINIMO_ACCIONES, anchoEnPx(columnaAcciones.width) ?? ANCHO_ACCIONES)
+        : 0;
+    const reservado = anchoAcciones + (numerar ? ANCHO_NUMERO : 0);
+    const fijo = visibles.reduce((suma, col) => suma + (anchoDe(col) ?? 0), 0);
+    const sueltas = visibles.filter((col) => anchoDe(col) === null).length;
+    const anchoMinimo = visibles.reduce((suma, col) => suma + (anchoDe(col) ?? MINIMO_COLUMNA), reservado);
+    const automatico = `calc((100% - ${fijo + reservado}px) / ${Math.max(1, sueltas)})`;
 
-    /**
-     * Ancho mínimo que necesita la tabla. Sin esto, con muchas columnas el
-     * table-fixed las comprime y las últimas quedan fuera del contenedor.
-     * Las columnas sin ancho declarado reservan un mínimo razonable.
-     */
-    const minTableWidth = visibleColumns.reduce((acc, col) => {
-        const w = colWidth(col);
-        const px = typeof w === 'string' && w.endsWith('px') ? parseFloat(w) : 170;
-        return acc + (Number.isFinite(px) ? px : 170);
-    }, numbered ? 56 : 0);
+    const colgroup = (
+        <colgroup>
+            {numerar && <col style={{ width: ANCHO_NUMERO }} />}
+            {visibles.map((col) => (
+                <col key={col.key} style={{ width: anchoDe(col) ?? automatico }} />
+            ))}
+            {columnaAcciones && <col style={{ width: anchoAcciones }} />}
+        </colgroup>
+    );
 
-    const numeroDe = (indice) => (pagina ? desde + indice + 1 : indice + 1);
+    const alternarOrden = (key) =>
+        setOrden((previo) => {
+            if (previo.key !== key) return { key, dir: 'asc' };
+            return previo.dir === 'asc' ? { key, dir: 'desc' } : { key: null, dir: 'asc' };
+        });
 
-    // Sin barra de herramientas el encabezado es lo primero: se redondea arriba.
-    const sinBarra = !(searchable || filterable || toggleableColumns);
-
-    // El tamaño actual siempre aparece, aunque no venga en las opciones.
-    const opcionesPagina = [...new Set([...pageSizeOptions, porPagina])].sort((a, b) => a - b);
-
-    const iconoOrden = (col) => {
-        if (orden.key !== col.key) return <ChevronsUpDown size={13} className="opacity-50" />;
-        return orden.dir === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />;
+    const soltar = (key) => {
+        if (arrastrada && arrastrada !== key) {
+            const claves = columnasOrdenadas.map((c) => c.key).filter((k) => k !== arrastrada);
+            claves.splice(claves.indexOf(key), 0, arrastrada);
+            setOrdenColumnas(claves);
+        }
+        setArrastrada(null);
+        setDestino(null);
     };
 
-    const celdaEncabezado = (col) => (
-        <button
-            type="button"
-            onClick={() => ordenar(col)}
-            disabled={col.sortable === false || isActionsColumn(col)}
-            className={cn(
-                'flex w-full items-center gap-1.5 text-left',
-                col.align === 'right' && 'justify-end text-right',
-                col.sortable !== false && !isActionsColumn(col) && 'cursor-pointer',
+    const empezarRedimension = (e, key) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const th = e.currentTarget.closest('th');
+        const x0 = e.clientX;
+        const ancho0 = th.getBoundingClientRect().width;
+        setRedimensionando(key);
+        document.body.style.userSelect = 'none';
+        document.body.style.cursor = 'col-resize';
+
+        const mover = (ev) => setAnchos((previo) => ({ ...previo, [key]: Math.max(70, ancho0 + ev.clientX - x0) }));
+        const fin = () => {
+            setRedimensionando(null);
+            document.body.style.userSelect = '';
+            document.body.style.cursor = '';
+            document.removeEventListener('mousemove', mover);
+            document.removeEventListener('mouseup', fin);
+        };
+        document.addEventListener('mousemove', mover);
+        document.addEventListener('mouseup', fin);
+    };
+
+    const cerrarBuscador = useCallback(() => setBuscando(null), []);
+    /** Tocar un botón o un desplegable de la fila no cuenta como tocar la fila. */
+    const alTocarFila = (e, fila) => {
+        if (e.target.closest('button, a, input, select, textarea, label')) return;
+        onRowClick(fila);
+    };
+    const columnaBuscada = buscando && columnasDatos.find((c) => c.key === buscando.key);
+    const chips = Object.entries(porColumna).filter(([, texto]) => texto.trim());
+
+    const pintar = (fila, col) => (col.render ? col.render(fila) : fila[col.key]);
+    const pintarAcciones = (fila) =>
+        columnaAcciones.render ? columnaAcciones.render(fila) : columnaAcciones.actions?.(fila);
+
+    const vacio = (
+        <>
+            <Inbox size={30} className="mx-auto mb-2 text-slate-300" />
+            <p className="text-sm font-medium text-slate-500">{emptyMessage}</p>
+            {rows.length > 0 && (
+                <p className="mt-1 text-xs text-slate-400">Prueba con otra búsqueda o quita los filtros.</p>
             )}
-        >
-            <span className="truncate">{col.label}</span>
-            {col.sortable !== false && !isActionsColumn(col) && iconoOrden(col)}
-        </button>
+        </>
     );
 
     return (
-        <div className="relative rounded-lg border border-edge bg-white shadow-sm">
-            {(searchable || filterable || toggleableColumns) && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-edge px-3 py-2.5 sm:px-4">
-                    <p className="mr-auto hidden text-xs font-medium text-gray-500 sm:block">
-                        {total} {total === 1 ? 'registro' : 'registros'}
-                    </p>
+        <div>
+            {conBarra && (
+                <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+                    {(chips.length > 0 || Object.keys(aplicados).length > 0) && (
+                        <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:flex-1">
+                            {Object.entries(aplicados).map(([key, valor]) => {
+                                const campo = campos.find((c) => c.key === key);
+                                return (
+                                    <span
+                                        key={`filtro-${key}`}
+                                        className="inline-flex items-center gap-1.5 rounded-full border border-primary-600/30 bg-primary-600/10 py-1 pl-2.5 pr-1.5 text-[11px] text-primary-700"
+                                    >
+                                        <span className="font-medium">{campo?.label}</span>
+                                        <span className="opacity-70">{campo?.opciones ? 'es igual a' : 'contiene'}</span>
+                                        <b>{campo?.opciones?.find((o) => o.value === valor)?.label ?? valor}</b>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const resto = { ...aplicados };
+                                                delete resto[key];
+                                                aplicarFiltros(resto);
+                                            }}
+                                            aria-label="Quitar filtro"
+                                            className="cursor-pointer rounded-full p-0.5 hover:bg-primary-600/20"
+                                        >
+                                            <X size={11} />
+                                        </button>
+                                    </span>
+                                );
+                            })}
+
+                            {chips.map(([key, texto]) => (
+                                <span
+                                    key={key}
+                                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white py-1 pl-2.5 pr-1.5 text-[11px] text-slate-600"
+                                >
+                                    <Search size={10} />
+                                    <span className="font-medium">
+                                        {columnasDatos.find((c) => c.key === key)?.label}
+                                    </span>
+                                    <span>{texto}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPorColumna((previo) => ({ ...previo, [key]: '' }))}
+                                        aria-label="Quitar búsqueda de columna"
+                                        className="cursor-pointer rounded-full p-0.5 hover:bg-slate-100"
+                                    >
+                                        <X size={11} />
+                                    </button>
+                                </span>
+                            ))}
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    aplicarFiltros({});
+                                    setPorColumna({});
+                                }}
+                                className="ml-1 cursor-pointer text-[11px] font-medium text-slate-500 hover:text-slate-800"
+                            >
+                                Limpiar todo
+                            </button>
+                        </div>
+                    )}
 
                     {searchable && (
-                        <div className="relative w-full sm:w-64">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-none sm:basis-80">
+                            <Search
+                                size={15}
+                                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-600"
+                            />
                             <input
-                                type="search"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="block w-full rounded-lg border-0 bg-white py-2 pl-9 pr-9 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600"
+                                aria-label={searchPlaceholder}
+                                className="w-full rounded-lg border border-primary-600/55 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-primary-600"
                             />
                             {search && (
                                 <button
                                     type="button"
                                     onClick={() => setSearch('')}
                                     aria-label="Limpiar búsqueda"
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 hover:text-gray-600"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-700"
                                 >
-                                    <X className="h-4 w-4" />
+                                    <X size={14} />
                                 </button>
                             )}
                         </div>
                     )}
 
-                    {(filterable || toggleableColumns) && (
-                        <div className="flex items-center gap-1">
-                            {filterable && (
-                                <div className="relative">
-                                    <ToolbarButton
-                                        label="Filtros"
-                                        onClick={() => {
-                                            setFilterOpen((v) => !v);
-                                            setColumnsOpen(false);
-                                        }}
-                                    >
-                                        <Funnel className="h-4 w-4" />
-                                        {filterCount > 0 && (
-                                            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary-600 text-[10px] font-bold text-white">
-                                                {filterCount}
-                                            </span>
-                                        )}
-                                    </ToolbarButton>
-                                    <Dropdown
-                                        open={filterOpen}
-                                        onClose={() => setFilterOpen(false)}
-                                        width="w-80"
-                                    >
-                                        <p className="px-2 pb-2 pt-0.5 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                                            Filtros
-                                        </p>
-                                        <div className="max-h-96 overflow-y-auto px-2 pb-1">
-                                            {filters}
-                                        </div>
-                                    </Dropdown>
-                                </div>
+                    {(conFiltros || toggleableColumns) && (
+                        <div className="flex items-center gap-2">
+                            {conFiltros && (
+                                <BotonFiltros campos={campos} aplicados={aplicados} onAplicar={aplicarFiltros} />
                             )}
-
                             {toggleableColumns && (
-                                <div className="relative">
-                                    <ToolbarButton
-                                        label="Alternar columnas"
-                                        onClick={() => {
-                                            setColumnsOpen((v) => !v);
-                                            setFilterOpen(false);
-                                        }}
-                                    >
-                                        <Columns3 className="h-4 w-4" />
-                                    </ToolbarButton>
-                                    <Dropdown
-                                        open={columnsOpen}
-                                        onClose={() => setColumnsOpen(false)}
-                                    >
-                                        <div className="flex items-center justify-between px-2 pb-1 pt-0.5">
-                                            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                                                Columnas
-                                            </p>
-                                            {Object.keys(hiddenColumns).length > 0 && (
-                                                <button
-                                                    type="button"
-                                                    onClick={resetColumns}
-                                                    className="text-xs font-medium text-red-600 hover:text-red-700"
-                                                >
-                                                    Restablecer
-                                                </button>
-                                            )}
-                                        </div>
-                                        {columns
-                                            .filter((col) => col.type !== 'actions')
-                                            .map((col) => (
-                                                <label
-                                                    key={col.key}
-                                                    className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={!hiddenColumns[col.key]}
-                                                        onChange={() => toggleColumn(col.key)}
-                                                        className="h-4 w-4 rounded border-gray-300 accent-primary-600"
-                                                    />
-                                                    {col.label}
-                                                </label>
-                                            ))}
-                                    </Dropdown>
-                                </div>
+                                <BotonColumnas
+                                    columnas={columnasOrdenadas}
+                                    ocultas={ocultas}
+                                    onAlternar={(key) =>
+                                        setOcultas((previo) =>
+                                            previo.includes(key) ? previo.filter((k) => k !== key) : [...previo, key],
+                                        )
+                                    }
+                                    onTodas={() => setOcultas([])}
+                                />
                             )}
                         </div>
                     )}
                 </div>
             )}
 
-            <div>
-                {loading ? (
-                    <div className="flex items-center justify-center py-16">
-                        <Spinner size="lg" className="text-primary-600" />
-                    </div>
-                ) : (
-                    <>
-                        {/* Scroll horizontal común: encabezado y cuerpo se desplazan juntos. */}
-                        <div className="hidden overflow-x-auto md:block">
-                            <div style={{ minWidth: minTableWidth }}>
-                                {/* Encabezado fijo (fuera del scroll vertical). Reserva el hueco de la
-                                    barra y lo pinta del mismo color para que no quede un espacio en blanco. */}
-                                <div
-                                    className={cn(
-                                        'bg-gradient-to-r from-primary-700 via-primary-600 to-primary-500',
-                                        sinBarra && 'rounded-t-lg',
+            {/* Escritorio */}
+            <div className="hidden overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-200 md:block">
+                <div className="relative">
+                    <div ref={cabeceraRef} className="overflow-hidden bg-gradient-to-br from-primary-600 to-primary-800">
+                        <table
+                            className="table-fixed border-collapse text-sm"
+                            style={{ width: `calc(100% - ${anchoBarra}px)`, minWidth: anchoMinimo }}
+                        >
+                            {colgroup}
+                            <thead>
+                                <tr className="text-white">
+                                    {numerar && (
+                                        <th scope="col" className="px-2 py-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => alternarOrden(keyField)}
+                                                aria-label="Ordenar por número"
+                                                className="w-full cursor-pointer text-center text-[11px] font-semibold tracking-wider"
+                                            >
+                                                #
+                                            </button>
+                                        </th>
                                     )}
-                                    style={{ paddingRight: gutter }}
-                                >
-                                    <table className="w-full table-fixed text-left text-sm">
-                                        <colgroup>
-                                            {numbered && <col style={{ width: '56px' }} />}
-                                            {visibleColumns.map((col) => (
-                                                <col key={col.key} style={{ width: colWidth(col) }} />
-                                            ))}
-                                        </colgroup>
-                                        <thead>
-                                            <tr className="text-white">
-                                                {numbered && (
-                                                    <th
-                                                        scope="col"
-                                                        className={cn(
-                                                            'px-3 text-center text-xs font-semibold uppercase tracking-wide',
-                                                            dense ? 'py-2' : 'py-3',
-                                                        )}
-                                                    >
-                                                        #
-                                                    </th>
+                                    {visibles.map((col) => {
+                                        const ordenada = orden.key === col.key;
+                                        return (
+                                            <th
+                                                key={col.key}
+                                                scope="col"
+                                                draggable={redimensionando === null}
+                                                onDragStart={() => setArrastrada(col.key)}
+                                                onDragEnd={() => {
+                                                    setArrastrada(null);
+                                                    setDestino(null);
+                                                }}
+                                                onDragOver={(e) => {
+                                                    e.preventDefault();
+                                                    setDestino(col.key);
+                                                }}
+                                                onDrop={() => soltar(col.key)}
+                                                className={cn(
+                                                    'group relative overflow-hidden px-3 py-1.5',
+                                                    arrastrada === col.key && 'opacity-40',
+                                                    arrastrada && destino === col.key && 'bg-white/15',
+                                                    col.headerClassName,
                                                 )}
-                                                {visibleColumns.map((col) => (
-                                                    <th
-                                                        key={col.key}
-                                                        scope="col"
-                                                        className={cn(
-                                                            'px-4 text-xs font-semibold uppercase tracking-wide',
-                                                            dense ? 'py-2' : 'py-3',
-                                                            col.align === 'right' && 'text-right',
-                                                            col.headerClassName,
-                                                        )}
-                                                    >
-                                                        {celdaEncabezado(col)}
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                        </thead>
-                                    </table>
-                                </div>
-                                {/* Cuerpo desplazable: la barra de scroll aparece solo aquí. */}
-                                <div
-                                    ref={bodyRef}
-                                    className="overflow-y-auto"
-                                    style={{
-                                        height: height ?? undefined,
-                                        // Al paginar no se limita el alto: la página entera
-                                        // se desplaza y se ven las filas de la página.
-                                        maxHeight: pagina ? undefined : (height ?? maxHeight),
-                                    }}
-                                >
-                                    <table className="w-full table-fixed text-left text-sm">
-                                        <colgroup>
-                                            {numbered && <col style={{ width: '56px' }} />}
-                                            {visibleColumns.map((col) => (
-                                                <col key={col.key} style={{ width: colWidth(col) }} />
-                                            ))}
-                                        </colgroup>
-                                        <tbody className="divide-y divide-gray-100">
-                                            {visibles.length === 0 && (
-                                                <tr>
-                                                    <td
-                                                        colSpan={visibleColumns.length + (numbered ? 1 : 0)}
-                                                        className="px-4 py-14 text-center"
-                                                    >
-                                                        <Inbox
-                                                            size={30}
-                                                            className="mx-auto mb-2 text-gray-300"
-                                                        />
-                                                        <p className="text-sm font-medium text-gray-500">
-                                                            {emptyMessage}
-                                                        </p>
-                                                        {debouncedSearch && (
-                                                            <p className="mt-1 text-xs text-gray-400">
-                                                                Prueba con otra búsqueda.
-                                                            </p>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            )}
-                                            {visibles.map((row, index) => (
-                                                <tr
-                                                    key={row[keyField] ?? index}
-                                                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                                            >
+                                                {/* Los controles aparecen al pasar el mouse; los que están en uso, siempre. */}
+                                                <div
                                                     className={cn(
-                                                        'transition',
-                                                        onRowClick
-                                                            ? 'cursor-pointer hover:bg-primary-50/60'
-                                                            : 'hover:bg-gray-50',
-                                                        rowClassName?.(row),
+                                                        'flex min-w-0 items-center gap-1',
+                                                        col.align === 'right' && 'justify-end',
                                                     )}
                                                 >
-                                                    {numbered && (
-                                                        <td
+                                                    <GripVertical
+                                                        size={13}
+                                                        aria-hidden="true"
+                                                        className="hidden shrink-0 cursor-grab opacity-40 group-hover:inline-block"
+                                                    />
+                                                    <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider">
+                                                        {col.label}
+                                                    </span>
+                                                    {col.sortable !== false && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => alternarOrden(col.key)}
+                                                            aria-label={`Ordenar por ${col.label}`}
                                                             className={cn(
-                                                                'px-3 text-center align-middle text-xs font-medium tabular-nums text-gray-400',
-                                                                dense ? 'py-2' : 'py-3',
+                                                                'shrink-0 cursor-pointer rounded p-0.5 hover:opacity-100',
+                                                                ordenada
+                                                                    ? 'opacity-100'
+                                                                    : 'hidden opacity-50 group-hover:block',
                                                             )}
                                                         >
-                                                            {numeroDe(index)}
-                                                        </td>
-                                                    )}
-                                                    {visibleColumns.map((col) => (
-                                                        <td
-                                                            key={col.key}
-                                                            className={cn(
-                                                                // overflow-hidden: con table-fixed, un contenido largo
-                                                                // se montaba sobre la columna siguiente.
-                                                                'overflow-hidden px-4 align-middle text-gray-700',
-                                                                dense ? 'py-2' : 'py-3',
-                                                                col.align === 'right' && 'text-right',
-                                                            )}
-                                                        >
-                                                            {isActionsColumn(col) ? (
-                                                                col.render ? (
-                                                                    col.render(row)
-                                                                ) : (
-                                                                    <span className="flex items-center justify-end gap-1">
-                                                                        {col.actions?.(row)}
-                                                                    </span>
-                                                                )
-                                                            ) : col.render ? (
-                                                                col.render(row)
+                                                            {!ordenada ? (
+                                                                <ChevronsUpDown size={13} />
+                                                            ) : orden.dir === 'asc' ? (
+                                                                <ArrowUp size={13} />
                                                             ) : (
-                                                                row[col.key]
+                                                                <ArrowDown size={13} />
                                                             )}
-                                                        </td>
-                                                    ))}
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
+                                                        </button>
+                                                    )}
+                                                    {col.searchable !== false && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) =>
+                                                                setBuscando({
+                                                                    key: col.key,
+                                                                    ancla: e.currentTarget.closest('th'),
+                                                                })
+                                                            }
+                                                            aria-label={`Buscar en ${col.label}`}
+                                                            className={cn(
+                                                                'shrink-0 cursor-pointer rounded p-0.5 hover:opacity-100',
+                                                                porColumna[col.key]?.trim()
+                                                                    ? 'opacity-100'
+                                                                    : 'hidden opacity-50 group-hover:block',
+                                                            )}
+                                                        >
+                                                            <Search size={13} />
+                                                        </button>
+                                                    )}
+                                                </div>
 
-                        {/* Sin alto máximo ni scroll propio: en celular las tarjetas crecen con la
-                            página. Una caja con scroll interno cortaba la última tarjeta y dejaba
-                            un hueco vacío debajo. */}
-                        <div className="space-y-3 bg-gray-50 p-3 md:hidden">
-                            {visibles.length === 0 && (
-                                <div className="px-4 py-12 text-center">
-                                    <Inbox size={28} className="mx-auto mb-2 text-gray-300" />
-                                    <p className="text-sm font-medium text-gray-500">{emptyMessage}</p>
-                                </div>
-                            )}
-                            {visibles.map((row, index) => {
-                                // La tarjeta se titula con la columna marcada o, si no,
-                                // con la primera que no sea el id ni las acciones.
-                                const titleCol =
-                                    columns.find((c) => c.mobileTitle) ??
-                                    columns.find(
-                                        (c) =>
-                                            c.type !== 'actions' &&
-                                            c.key !== 'id' &&
-                                            !hiddenColumns[c.key],
-                                    ) ??
-                                    columns[0];
-                                const title = titleCol?.render
-                                    ? titleCol.render(row)
-                                    : row[titleCol?.key];
-                                const bodyCols = columns.filter((col) => {
-                                    if (col === titleCol || hiddenColumns[col.key]) return false;
-                                    if (col.type === 'actions') return false;
-                                    return true;
-                                });
-                                const actionsCol = columns.find(isActionsColumn);
+                                                {/* Tirador para ensanchar; doble clic vuelve al ancho original. */}
+                                                <span
+                                                    role="separator"
+                                                    aria-orientation="vertical"
+                                                    aria-label={`Redimensionar ${col.label}`}
+                                                    onMouseDown={(e) => empezarRedimension(e, col.key)}
+                                                    onDoubleClick={() =>
+                                                        setAnchos((previo) => {
+                                                            const siguiente = { ...previo };
+                                                            delete siguiente[col.key];
+                                                            return siguiente;
+                                                        })
+                                                    }
+                                                    onDragStart={(e) => e.preventDefault()}
+                                                    className="absolute right-0 top-0 z-10 flex h-full w-2 cursor-col-resize items-center justify-center after:h-1/2 after:w-0.5 after:rounded-full after:bg-white after:opacity-40 hover:after:opacity-100"
+                                                />
+                                            </th>
+                                        );
+                                    })}
+                                    {columnaAcciones && (
+                                        <th
+                                            scope="col"
+                                            style={{ right: anchoBarra }}
+                                            className={cn(
+                                                'sticky z-20 whitespace-nowrap bg-primary-800 px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider',
+                                                sombra && 'shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.35)]',
+                                            )}
+                                        >
+                                            Acciones
+                                        </th>
+                                    )}
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+                    {/* Tapa el hueco de la barra vertical para que no asome la columna de atrás. */}
+                    {anchoBarra > 0 && (
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 right-0 z-30 bg-primary-800"
+                            style={{ width: anchoBarra }}
+                        />
+                    )}
+                </div>
 
-                                return (
-                                    <div
-                                        key={row[keyField] ?? index}
-                                        onClick={onRowClick ? () => onRowClick(row) : undefined}
+                <div
+                    ref={cuerpoRef}
+                    onScroll={(e) => {
+                        if (cabeceraRef.current) cabeceraRef.current.scrollLeft = e.currentTarget.scrollLeft;
+                        medirSombra(e.currentTarget);
+                    }}
+                    onWheel={alRodar}
+                    className={cn('overflow-auto', alturaFija && 'min-h-[140px] [scrollbar-gutter:stable]')}
+                    style={
+                        alturaFija
+                            ? { height: alto ?? undefined, maxHeight: alto === null ? '55vh' : undefined }
+                            : { height: height ?? undefined, maxHeight: paginado ? undefined : (height ?? maxHeight) }
+                    }
+                >
+                    <table
+                        className={cn(
+                            'w-full table-fixed border-collapse text-sm',
+                            // Sin filas, el aviso queda en el medio del espacio.
+                            (loading || filas.length === 0) && (alturaFija || height) && 'h-full',
+                        )}
+                        style={{ minWidth: anchoMinimo }}
+                    >
+                        {colgroup}
+                        <tbody>
+                            {loading || filas.length === 0 ? (
+                                <tr>
+                                    <td
+                                        colSpan={Math.max(
+                                            1,
+                                            visibles.length + (numerar ? 1 : 0) + (columnaAcciones ? 1 : 0),
+                                        )}
+                                        className="px-4 py-12 text-center"
+                                    >
+                                        {loading ? (
+                                            <div className="flex justify-center">
+                                                <Spinner size="lg" className="text-primary-600" />
+                                            </div>
+                                        ) : (
+                                            vacio
+                                        )}
+                                    </td>
+                                </tr>
+                            ) : (
+                                filas.map((fila, i) => (
+                                    <tr
+                                        key={fila[keyField] ?? i}
+                                        onClick={onRowClick ? (e) => alTocarFila(e, fila) : undefined}
                                         className={cn(
-                                            'rounded-xl border border-edge bg-white p-4 shadow-sm',
+                                            'group/fila border-b border-slate-100 transition-colors last:border-b-0',
+                                            // Fondo opaco: la celda fija de acciones lo hereda.
+                                            rowClassName?.(fila) || 'bg-white hover:bg-[#f4f7fe]',
                                             onRowClick && 'cursor-pointer',
-                                            rowClassName?.(row),
                                         )}
                                     >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex min-w-0 items-start gap-2.5">
-                                                {numbered && (
-                                                    <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 px-1.5 text-[11px] font-semibold tabular-nums text-primary-700">
-                                                        {numeroDe(index)}
-                                                    </span>
+                                        {numerar && (
+                                            <td className="px-2 py-1 text-center text-xs font-semibold tabular-nums text-primary-700">
+                                                {numeroDe(fila, i)}
+                                            </td>
+                                        )}
+                                        {visibles.map((col) => (
+                                            <td
+                                                key={col.key}
+                                                className={cn(
+                                                    'truncate px-3 py-1 text-slate-700',
+                                                    col.align === 'right' && 'text-right tabular-nums',
                                                 )}
-                                                <div className="min-w-0">
-                                                    <div className="text-sm font-semibold text-warm-900">
-                                                        {title}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            {actionsCol && (
+                                            >
+                                                {pintar(fila, col)}
+                                            </td>
+                                        ))}
+                                        {columnaAcciones && (
+                                            <td
+                                                className={cn(
+                                                    'sticky right-0 z-10 whitespace-nowrap bg-inherit px-3 py-1',
+                                                    sombra && 'shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.12)]',
+                                                )}
+                                            >
                                                 <div
-                                                    className="flex shrink-0 items-center gap-1"
+                                                    className="flex items-center justify-center gap-1.5"
                                                     onClick={(e) => e.stopPropagation()}
                                                 >
-                                                    {actionsCol.actions?.(row)}
+                                                    {pintarAcciones(fila)}
                                                 </div>
-                                            )}
-                                        </div>
-                                        {bodyCols.length > 0 && (
-                                            <dl className="mt-2 space-y-1">
-                                                {bodyCols.map((col) => (
-                                                    <div
-                                                        key={col.key}
-                                                        className="flex items-center justify-between gap-3 text-sm"
-                                                    >
-                                                        <dt className="shrink-0 text-xs text-gray-500">
-                                                            {col.label}
-                                                        </dt>
-                                                        <dd className="min-w-0 truncate text-right text-gray-800">
-                                                            {col.render
-                                                                ? col.render(row)
-                                                                : row[col.key]}
-                                                        </dd>
-                                                    </div>
-                                                ))}
-                                            </dl>
+                                            </td>
                                         )}
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {/* Celular: cada fila es una tarjeta y crece con la página. */}
+            <div className="space-y-2 md:hidden">
+                {loading ? (
+                    <div className="flex justify-center py-12">
+                        <Spinner size="lg" className="text-primary-600" />
+                    </div>
+                ) : filas.length === 0 ? (
+                    <div className="rounded-xl bg-white px-4 py-10 text-center ring-1 ring-slate-200">{vacio}</div>
+                ) : (
+                    filas.map((fila, i) => {
+                        const titulo = visibles.find((c) => c.mobileTitle) ?? visibles[0];
+                        const resto = visibles.filter((c) => c !== titulo);
+                        return (
+                            <div
+                                key={fila[keyField] ?? i}
+                                onClick={onRowClick ? (e) => alTocarFila(e, fila) : undefined}
+                                className={cn(
+                                    'relative overflow-hidden rounded-xl p-3 shadow-sm ring-1 ring-slate-200',
+                                    rowClassName?.(fila) || 'bg-white',
+                                    onRowClick && 'cursor-pointer',
+                                )}
+                            >
+                                {numerar && (
+                                    <span className="absolute left-0 top-0 grid h-6 min-w-6 place-items-center rounded-br-lg bg-primary-600 px-1.5 text-[11px] font-bold tabular-nums text-white">
+                                        {numeroDe(fila, i)}
+                                    </span>
+                                )}
+                                {titulo && (
+                                    <div
+                                        className={cn(
+                                            'mb-2.5 min-w-0 text-sm font-semibold text-slate-900',
+                                            numerar && 'pl-6',
+                                        )}
+                                    >
+                                        {pintar(fila, titulo)}
                                     </div>
-                                );
-                            })}
-                        </div>
-                    </>
+                                )}
+                                {columnaAcciones && (
+                                    <div
+                                        className="mb-2.5 flex flex-wrap items-center gap-1.5"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        {pintarAcciones(fila)}
+                                    </div>
+                                )}
+                                <dl className="space-y-1.5">
+                                    {resto.map((col) => {
+                                        const valor = pintar(fila, col);
+                                        return (
+                                            <div key={col.key} className="flex items-center justify-between gap-3">
+                                                <dt className="shrink-0 text-xs text-slate-500">{col.label}</dt>
+                                                <dd className="min-w-0 truncate text-right text-xs text-slate-800">
+                                                    {valor === null || valor === undefined || valor === '' ? (
+                                                        <span className="text-slate-300">—</span>
+                                                    ) : (
+                                                        valor
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        );
+                                    })}
+                                </dl>
+                            </div>
+                        );
+                    })
                 )}
             </div>
 
-            {pagina && !loading && total > 0 && (
-                <div className="flex flex-col items-center justify-between gap-3 border-t border-edge px-3 py-2.5 text-xs text-gray-500 sm:flex-row sm:px-4">
-                    <div className="flex items-center gap-3">
-                        <span>
-                            Mostrando{' '}
-                            <span className="font-semibold text-gray-700">
-                                {desde + 1}–{Math.min(desde + porPagina, total)}
-                            </span>{' '}
-                            de <span className="font-semibold text-gray-700">{total}</span>
-                        </span>
+            {columnaBuscada && (
+                <BuscadorColumna
+                    columna={columnaBuscada}
+                    ancla={buscando.ancla}
+                    valor={porColumna[columnaBuscada.key] ?? ''}
+                    onCambiar={(texto) => setPorColumna((previo) => ({ ...previo, [columnaBuscada.key]: texto }))}
+                    onCerrar={cerrarBuscador}
+                />
+            )}
 
-                        {pageSizeOptions.length > 0 && (
-                            <label className="hidden items-center gap-1.5 sm:flex">
-                                <span>Filas:</span>
-                                <select
-                                    value={porPagina}
-                                    onChange={(e) => setPorPagina(Number(e.target.value))}
-                                    className="rounded-md border border-edge bg-white py-1 pl-2 pr-6 text-xs text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-                                >
-                                    {opcionesPagina.map((n) => (
-                                        <option key={n} value={n}>
-                                            {n}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                        <button
-                            type="button"
-                            onClick={() => setPage(1)}
-                            disabled={paginaActual === 1}
-                            aria-label="Primera página"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <ChevronsLeft size={15} />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setPage((p) => Math.max(1, p - 1))}
-                            disabled={paginaActual === 1}
-                            aria-label="Página anterior"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <ChevronLeft size={15} />
-                        </button>
-
-                        {numerosDePagina(totalPaginas, paginaActual).map((n, i) =>
-                            n === '...' ? (
-                                <span key={`puntos-${i}`} className="px-1 text-gray-400">
-                                    …
-                                </span>
-                            ) : (
-                                <button
-                                    key={n}
-                                    type="button"
-                                    onClick={() => setPage(n)}
-                                    aria-current={n === paginaActual ? 'page' : undefined}
-                                    className={cn(
-                                        'inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs font-medium transition',
-                                        n === paginaActual
-                                            ? 'bg-primary-600 text-white shadow-sm'
-                                            : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
-                                    )}
-                                >
-                                    {n}
-                                </button>
-                            ),
-                        )}
-
-                        <button
-                            type="button"
-                            onClick={() => setPage((p) => Math.min(totalPaginas, p + 1))}
-                            disabled={paginaActual === totalPaginas}
-                            aria-label="Página siguiente"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <ChevronRight size={15} />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setPage(totalPaginas)}
-                            disabled={paginaActual === totalPaginas}
-                            aria-label="Última página"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <ChevronsRight size={15} />
-                        </button>
-                    </div>
+            {/* Solo los botones de página, y solo si hay más de una. */}
+            {paginado && !loading && totalPaginas > 1 && (
+                <div
+                    ref={pieRef}
+                    className="mt-3 flex justify-center md:justify-end"
+                    style={pieBajado > 0 ? { marginBottom: -pieBajado } : undefined}
+                >
+                    <Paginacion pagina={paginaActual} total={totalPaginas} onIr={irAPagina} />
                 </div>
             )}
         </div>

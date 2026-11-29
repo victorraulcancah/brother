@@ -60,17 +60,17 @@ export default function AlertsBell() {
                     if (!open) load();
                 }}
                 aria-label="Alertas"
-                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-white text-warm-600 shadow-sm transition hover:bg-primary-50 hover:text-primary-700"
+                className="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:text-slate-900"
             >
-                <Bell className="h-5 w-5" />
+                <Bell size={17} />
                 {total > 0 && (
                     <span
                         className={cn(
-                            'absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white',
+                            'absolute -right-1.5 -top-1.5 flex size-[1.125rem] items-center justify-center rounded-full text-[9px] font-bold text-white ring-2 ring-white',
                             badgeColor,
                         )}
                     >
-                        {total > 99 ? '99+' : total}
+                        {total > 9 ? '9+' : total}
                     </span>
                 )}
             </button>

@@ -21,7 +21,6 @@ export default function MotivosMovimiento() {
     const [motivos, setMotivos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [fEstado, setFEstado] = useState('');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -115,9 +114,7 @@ export default function MotivosMovimiento() {
         }
     };
 
-    const rows = motivos.filter(
-        (m) => m.tipo === tab && (!fEstado || (fEstado === 'activo' ? m.activo : !m.activo)),
-    );
+    const rows = motivos.filter((m) => m.tipo === tab);
 
     const columns = [
         {
@@ -218,31 +215,19 @@ export default function MotivosMovimiento() {
 
             <DataTable
                 columns={columns}
+                key={tab}
+                filtros={[
+                    {
+                        key: 'activo',
+                        label: 'Estado',
+                        opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
+                        coincide: (r, v) => (v === 'activo' ? Boolean(r.activo) : !r.activo),
+                    },
+                ]}
                 rows={rows}
                 loading={loading}
                 searchPlaceholder="Buscar motivos..."
                 emptyMessage="No hay motivos de este tipo."
-                filterable
-                filterCount={fEstado ? 1 : 0}
-                filters={
-                    <div className="space-y-2">
-                        <Select
-                            label="Estado"
-                            value={fEstado}
-                            onChange={(e) => setFEstado(e.target.value)}
-                            options={[
-                                { value: '', label: 'Todos' },
-                                { value: 'activo', label: 'Activos' },
-                                { value: 'inactivo', label: 'Inactivos' },
-                            ]}
-                        />
-                        {fEstado && (
-                            <button onClick={() => setFEstado('')} className="text-xs font-medium text-red-600 hover:text-red-700">
-                                Limpiar filtros
-                            </button>
-                        )}
-                    </div>
-                }
             />
 
             <Modal
