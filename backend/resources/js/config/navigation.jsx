@@ -115,6 +115,7 @@ export const navigation = [
     {
         label: 'Gestión',
         sys: 'gestion',
+        soloAdmin: true,
         icon: SlidersHorizontal,
         children: [
             { label: 'Roles', icon: Shield, to: '/roles' },
@@ -138,8 +139,16 @@ export const navGroups = navigation
         label: item.label,
         icon: item.icon,
         sys: item.sys,
+        soloAdmin: Boolean(item.soloAdmin),
         items: item.children ?? [{ label: item.label, icon: item.icon, to: item.to }],
     }));
+
+/** Quien puede manejar usuarios, roles y empresa (la API lo exige igual). */
+export const esAdministrador = (user) =>
+    Boolean(user?.roles?.some((rol) => rol.name === 'admin' || rol.name === 'super-admin'));
+
+/** Los módulos que le corresponde ver a una persona. */
+export const gruposPara = (user) => navGroups.filter((group) => !group.soloAdmin || esAdministrador(user));
 
 /** Busca el módulo y la vista a la que pertenece una ruta. */
 export function resolverRuta(pathname) {

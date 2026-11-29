@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Home } from 'lucide-react';
-import { coincideRuta, navGroups } from '../config/navigation';
+import { coincideRuta, gruposPara } from '../config/navigation';
+import { useAuth } from '../lib/auth';
 import { cn } from './ui';
 import SubmenuFlotante from './SubmenuFlotante';
 import { IconoModulo } from './iconos';
@@ -31,7 +32,8 @@ export default function BarraNavegacion({ colocacion = 'superior', active, onSel
     const ir = onSelect ?? ((to) => navigate(to));
     const [abierto, setAbierto] = useState(null);
 
-    const grupos = useMemo(() => navGroups, []);
+    const { user } = useAuth();
+    const grupos = useMemo(() => gruposPara(user), [user]);
     const grupoActivo = grupos.find((grupo) => grupo.items.some((item) => coincideRuta(ruta, item.to)));
     const grupoAbierto = grupos.find((grupo) => grupo.id === abierto?.id);
 

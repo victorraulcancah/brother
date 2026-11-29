@@ -50,9 +50,9 @@ const routes = [
     // "En construcción" al entrar por la URL base o al volver del login.
     { path: '/', element: <Navigate to="/dashboard" replace /> },
     { path: '/dashboard', element: <Dashboard /> },
-    { path: '/roles', element: <Roles /> },
-    { path: '/usuarios', element: <Usuarios /> },
-    { path: '/empresa', element: <Empresa /> },
+    { path: '/roles', element: <Roles />, soloAdmin: true },
+    { path: '/usuarios', element: <Usuarios />, soloAdmin: true },
+    { path: '/empresa', element: <Empresa />, soloAdmin: true },
     { path: '/productos', element: <Productos /> },
     { path: '/categorias', element: <Categorias /> },
     { path: '/marcas', element: <Marcas /> },
@@ -102,11 +102,11 @@ createRoot(document.getElementById('root')).render(
                 <AuthProvider>
                     <Routes>
                     <Route path="/login" element={<Login />} />
-                    {routes.map(({ path, element }) => (
+                    {routes.map(({ path, element, soloAdmin }) => (
                         <Route
                             key={path}
                             path={path}
-                            element={<ProtectedRoute>{element}</ProtectedRoute>}
+                            element={<ProtectedRoute soloAdmin={soloAdmin}>{element}</ProtectedRoute>}
                         />
                     ))}
                         {/* Rutas del menú aún sin página: muestran "En construcción"

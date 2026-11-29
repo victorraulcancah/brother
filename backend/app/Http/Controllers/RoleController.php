@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
@@ -37,6 +38,10 @@ class RoleController extends Controller
     {
         $role = Role::where('guard_name', 'web')->findOrFail($id);
 
+        if ($this->esDelSistema($role)) {
+            return $this->rechazarCambio($role);
+        }
+
         $data = $request->validate([
             'name' => 'required|string|max:255|unique:roles,name,' . $role->id,
         ]);
@@ -48,8 +53,28 @@ class RoleController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        Role::where('guard_name', 'web')->findOrFail($id)->delete();
+        $role = Role::where('guard_name', 'web')->findOrFail($id);
+
+        if ($this->esDelSistema($role)) {
+            return $this->rechazarCambio($role);
+        }
+
+        $role->delete();
 
         return response()->json(['message' => 'Rol eliminado']);
+    }
+
+    /** Sin estos roles nadie podría volver a entrar a Gestión. */
+    private function esDelSistema(Role $role): bool
+    {
+        return in_array($role->name, User::ROLES_ADMINISTRADOR, true);
+    }
+
+    private function rechazarCambio(Role $role): JsonResponse
+    {
+        return response()->json(
+            ['message' => "El rol \"{$role->name}\" es del sistema: no se puede cambiar ni eliminar."],
+            422,
+        );
     }
 }

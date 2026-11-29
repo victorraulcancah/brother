@@ -1,8 +1,9 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { Spinner } from '../components/ui';
+import { esAdministrador } from '../config/navigation';
 import { useAuth } from '../lib/auth';
 
-export default function ProtectedRoute({ children }) {
+export default function ProtectedRoute({ children, soloAdmin = false }) {
     const { user, loading } = useAuth();
     const location = useLocation();
 
@@ -16,6 +17,10 @@ export default function ProtectedRoute({ children }) {
 
     if (!user) {
         return <Navigate to="/login" state={{ from: location }} replace />;
+    }
+
+    if (soloAdmin && !esAdministrador(user)) {
+        return <Navigate to="/dashboard" replace />;
     }
 
     return children;

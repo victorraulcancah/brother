@@ -107,8 +107,6 @@ Route::middleware('auth:api')->group(function () {
     Route::post('notas-venta/{notaVenta}/anular', [NotaVentaController::class, 'anular']);
 
     // Facturación electrónica (SUNAT)
-    Route::get('facturacion/configuracion', [FacturacionConfiguracionController::class, 'show']);
-    Route::post('facturacion/configuracion', [FacturacionConfiguracionController::class, 'update']);
     Route::get('comprobantes', [ComprobanteController::class, 'index']);
     Route::post('comprobantes', [ComprobanteController::class, 'store']);
     Route::get('comprobantes/catalogos', [ComprobanteController::class, 'catalogos']);
@@ -151,13 +149,21 @@ Route::post('movimientos-caja', [MovimientoCajaController::class, 'store']);
     Route::put('cuentas-por-pagar/pagos/{pago}', [CuentaPorPagarController::class, 'actualizarPago']);
     Route::delete('cuentas-por-pagar/pagos/{pago}', [CuentaPorPagarController::class, 'anularPago']);
 
-    // Gestión
-    Route::apiResource('empresas', EmpresaController::class);
+    // La lista de usuarios la necesita Cajas; a quien no es administrador le llega recortada.
     Route::get('users', [UserController::class, 'index']);
-    Route::post('users', [UserController::class, 'store']);
-    Route::get('users/{id}', [UserController::class, 'show']);
-    Route::put('users/{id}', [UserController::class, 'update']);
-    Route::delete('users/{id}', [UserController::class, 'destroy']);
-    Route::post('users/{id}/assign-role', [UserController::class, 'assignRole']);
-    Route::apiResource('roles', RoleController::class);
+
+    // Gestión: solo administradores
+    Route::middleware('solo-admin')->group(function () {
+        Route::apiResource('empresas', EmpresaController::class);
+        Route::post('users', [UserController::class, 'store']);
+        Route::get('users/{id}', [UserController::class, 'show']);
+        Route::put('users/{id}', [UserController::class, 'update']);
+        Route::delete('users/{id}', [UserController::class, 'destroy']);
+        Route::post('users/{id}/assign-role', [UserController::class, 'assignRole']);
+        Route::apiResource('roles', RoleController::class);
+
+        // La firma electrónica y los datos SOL permiten emitir a nombre de la empresa.
+        Route::get('facturacion/configuracion', [FacturacionConfiguracionController::class, 'show']);
+        Route::post('facturacion/configuracion', [FacturacionConfiguracionController::class, 'update']);
+    });
 });

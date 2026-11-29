@@ -15,7 +15,8 @@ import {
     PanelRightOpen,
     X,
 } from 'lucide-react';
-import { coincideRuta, navGroups } from '../config/navigation';
+import { coincideRuta, gruposPara, navGroups } from '../config/navigation';
+import { useAuth } from '../lib/auth';
 import SubmenuFlotante from './SubmenuFlotante';
 import { cn } from './ui';
 import { IconoModulo } from './iconos';
@@ -41,6 +42,8 @@ export default function Sidebar({
     onLado,
 }) {
     const derecha = lado === 'derecha';
+    const { user } = useAuth();
+    const grupos = gruposPara(user);
 
     // Contraído, el sider se despliega solo al pasar el cursor y vuelve a su
     // ancho de iconos al salir.
@@ -210,7 +213,7 @@ export default function Sidebar({
                         />
                     </div>
 
-                    {navGroups.map((group) => (
+                    {grupos.map((group) => (
                         <NavGroupBlock
                             key={group.id}
                             group={group}

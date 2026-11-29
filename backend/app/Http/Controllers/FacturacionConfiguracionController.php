@@ -29,9 +29,6 @@ class FacturacionConfiguracionController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        // El certificado y la clave SOL permiten emitir a nombre de la empresa.
-        abort_unless($this->puedeConfigurar($request), 403, 'Solo un administrador puede cambiar la facturación electrónica.');
-
         $datos = $request->validate([
             'entorno' => 'required|in:beta,produccion',
             'ubigeo' => 'nullable|digits:6',
@@ -80,11 +77,6 @@ class FacturacionConfiguracionController extends Controller
         } catch (InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
-    }
-
-    private function puedeConfigurar(Request $request): bool
-    {
-        return (bool) $request->user()?->roles->whereIn('name', ['super-admin', 'admin'])->count();
     }
 
     private function respuesta(): JsonResponse

@@ -18,6 +18,8 @@ class User extends Authenticatable implements JWTSubject
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, HasRoles;
 
+    public const ROLES_ADMINISTRADOR = ['super-admin', 'admin'];
+
     protected $guard_name = 'web';
 
     protected function casts(): array
@@ -36,6 +38,12 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims(): array
     {
         return [];
+    }
+
+    /** Quien puede manejar usuarios, roles, empresa y facturación. */
+    public function esAdministrador(): bool
+    {
+        return $this->roles->whereIn('name', self::ROLES_ADMINISTRADOR)->isNotEmpty();
     }
 
     public function empresa()

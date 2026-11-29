@@ -41,6 +41,9 @@ class AppSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esAdmin =
+        context.watch<AuthProvider>().user?.esAdministrador ?? false;
+
     return SafeArea(
       child: Column(
         children: [
@@ -57,7 +60,8 @@ class AppSidebar extends StatelessWidget {
                       active: entry.route == currentRoute,
                       onTap: () => _go(context, entry.route),
                     )
-                  else if (entry is MenuGroup)
+                  else if (entry is MenuGroup &&
+                      (esAdmin || !entry.soloAdmin))
                     _SidebarGroup(
                       group: entry,
                       currentRoute: currentRoute,

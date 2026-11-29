@@ -17,6 +17,10 @@ class User {
     this.createdAt,
   });
 
+  /// Quien puede manejar usuarios, roles y empresa (la API lo exige igual).
+  bool get esAdministrador =>
+      roles.any((r) => r == 'admin' || r == 'super-admin');
+
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
       id: json['id'],

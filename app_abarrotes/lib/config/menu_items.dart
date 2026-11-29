@@ -21,11 +21,13 @@ class MenuGroup extends MenuEntry {
   final IconData icon;
   final String label;
   final List<MenuLink> children;
+  final bool soloAdmin;
 
   const MenuGroup({
     required this.icon,
     required this.label,
     required this.children,
+    this.soloAdmin = false,
   });
 }
 
@@ -100,6 +102,7 @@ class AppMenu {
     MenuGroup(
       icon: Icons.tune,
       label: 'Gestión',
+      soloAdmin: true,
       children: [
         MenuLink(icon: Icons.shield_outlined, label: 'Roles', route: AppRoutes.roles),
         MenuLink(icon: Icons.people_alt_outlined, label: 'Usuarios', route: AppRoutes.usuarios),

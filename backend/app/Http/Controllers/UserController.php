@@ -7,6 +7,7 @@ use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
@@ -16,8 +17,13 @@ class UserController extends Controller
     {
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        // Para elegir al responsable de una caja bastan estos datos.
+        if (! $request->user()->esAdministrador()) {
+            return response()->json(User::latest('id')->get(['id', 'name', 'email', 'caja_id']));
+        }
+
         return response()->json(User::with('empresa', 'caja', 'roles')->latest('id')->get());
     }
 
