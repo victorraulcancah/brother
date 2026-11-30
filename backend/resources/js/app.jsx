@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './lib/toast';
 import ProtectedRoute from './components/ProtectedRoute';
+import ProveedorAccesos from './components/accesos/ProveedorAccesos';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Roles from './pages/Roles';
@@ -95,11 +96,15 @@ const routes = [
     { path: '/reportes/ganancias', element: <Ganancias /> },
 ];
 
+/** Las vistas por su ruta: los accesos rápidos del menú montan en el fondo la del botón elegido. */
+const vistas = Object.fromEntries(routes.map(({ path, element }) => [path, element]));
+
 createRoot(document.getElementById('root')).render(
     <StrictMode>
         <BrowserRouter>
             <ToastProvider>
                 <AuthProvider>
+                    <ProveedorAccesos vistas={vistas}>
                     <Routes>
                     <Route path="/login" element={<Login />} />
                     {routes.map(({ path, element, soloAdmin }) => (
@@ -121,6 +126,7 @@ createRoot(document.getElementById('root')).render(
                             }
                         />
                     </Routes>
+                    </ProveedorAccesos>
                 </AuthProvider>
             </ToastProvider>
         </BrowserRouter>

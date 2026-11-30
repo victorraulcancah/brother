@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { VistaEnFondoContexto } from '../accesos/contextos';
 import { cn } from './cn';
 
 /** El ancho máximo solo aplica desde `sm`: en el celular el modal ocupa todo el ancho. */
@@ -23,6 +24,8 @@ const sizes = {
  * inicio del contenido.
  */
 export default function Modal({ open, onClose, title, mensaje, footer, size = 'md', children }) {
+    const sys = useContext(VistaEnFondoContexto)?.sys;
+
     useEffect(() => {
         if (!open) return;
 
@@ -41,7 +44,7 @@ export default function Modal({ open, onClose, title, mensaje, footer, size = 'm
     if (!open) return null;
 
     return createPortal(
-        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
+        <div data-sys={sys} className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4">
             <div
                 className="fixed inset-0 animate-[fade-in_0.2s_ease-out] bg-slate-900/40 backdrop-blur-[2px] motion-reduce:animate-none"
                 onClick={onClose}

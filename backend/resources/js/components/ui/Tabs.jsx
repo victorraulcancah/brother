@@ -19,6 +19,9 @@ export default function Tabs({ items = [], value, onChange, color = 'primary' })
                     <button
                         key={item.key}
                         type="button"
+                        role="tab"
+                        aria-selected={active}
+                        data-pestana={item.label}
                         onClick={() => onChange(item.key)}
                         className={cn(
                             'flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',

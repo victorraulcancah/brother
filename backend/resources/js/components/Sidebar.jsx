@@ -18,11 +18,14 @@ import {
 import { coincideRuta, gruposPara, navGroups } from '../config/navigation';
 import { useAuth } from '../lib/auth';
 import SubmenuFlotante from './SubmenuFlotante';
+import { useAccesosAlPasar } from './accesos/useAccesosAlPasar';
 import { cn } from './ui';
 import { IconoModulo } from './iconos';
 
 /** Espera corta antes de desplegar al pasar el cursor: evita que se abra al cruzar el borde sin querer. */
 const ESPERA_HOVER = 140;
+/** Antes de replegarse: da tiempo a cruzar del menú a su panel de accesos. */
+const ESPERA_SALIDA = 200;
 
 /**
  * Menú lateral. Se puede contraer a iconos, desplegar al pasar el cursor,
@@ -44,6 +47,8 @@ export default function Sidebar({
     const derecha = lado === 'derecha';
     const { user } = useAuth();
     const grupos = gruposPara(user);
+    // Con el menú abierto, pasar el mouse por una vista muestra al lado sus botones.
+    const accesos = useAccesosAlPasar({ onAbrirVista: onSelect });
 
     // Contraído, el sider se despliega solo al pasar el cursor y vuelve a su
     // ancho de iconos al salir.
@@ -83,15 +88,17 @@ export default function Sidebar({
     }, [active]);
 
     const entrar = () => {
-        if (!collapsed || oculto || !escritorio) return;
         cancelarEspera();
+        if (!collapsed || oculto || !escritorio) return;
         temporizador.current = window.setTimeout(() => setDesplegadoAlPasar(true), ESPERA_HOVER);
     };
 
     const salir = () => {
         cancelarEspera();
-        setDesplegadoAlPasar(false);
-        if (collapsed) setOpen([]);
+        temporizador.current = window.setTimeout(() => {
+            setDesplegadoAlPasar(false);
+            if (collapsed) setOpen([]);
+        }, ESPERA_SALIDA);
     };
 
     // El tirador y el botón del pie fijan el estado: si el cursor lo desplegó,
@@ -201,7 +208,10 @@ export default function Sidebar({
                 </div>
 
                 {/* Navegación */}
-                <nav className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-2">
+                <nav
+                    onMouseLeave={accesos.salir}
+                    className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-2"
+                >
                     <div data-sys="brand">
                         <NavButton
                             icon={<IconoModulo icon={Home} size={18} />}
@@ -223,8 +233,10 @@ export default function Sidebar({
                             open={open.includes(group.id)}
                             onToggle={() => toggleGroup(group.id)}
                             onSelect={onSelect}
+                            accesos={accesos}
                         />
                     ))}
+                    {accesos.panel}
                 </nav>
 
                 {/* Pie: contraer, cambiar de lado y ocultar. */}
@@ -292,7 +304,7 @@ export default function Sidebar({
     );
 }
 
-function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelect }) {
+function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelect, accesos }) {
     const hasActive = group.items.some((item) => coincideRuta(active, item.to));
     const GroupIcon = group.icon;
     const derecha = lado === 'derecha';
@@ -376,6 +388,11 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
                                 collapsed={false}
                                 lado={lado}
                                 onClick={() => onSelect(item.to)}
+                                onMouseEnter={(e) => {
+                                    const menu = e.currentTarget.closest('aside').getBoundingClientRect();
+                                    accesos.entrar(item, group.sys, e.currentTarget.getBoundingClientRect(), menu);
+                                }}
+                                conAccesos={accesos.tieneAccesos(item.to)}
                                 small
                             />
                         ))}
@@ -386,13 +403,24 @@ function NavGroupBlock({ group, active, collapsed, lado, open, onToggle, onSelec
     );
 }
 
-function NavButton({ icon, label, active, collapsed, lado = 'izquierda', onClick, small = false }) {
+function NavButton({
+    icon,
+    label,
+    active,
+    collapsed,
+    lado = 'izquierda',
+    onClick,
+    onMouseEnter,
+    conAccesos = false,
+    small = false,
+}) {
     const derecha = lado === 'derecha';
 
     return (
         <button
             type="button"
             onClick={onClick}
+            onMouseEnter={onMouseEnter}
             title={collapsed ? label : undefined}
             aria-current={active ? 'page' : undefined}
             className={cn(
@@ -414,6 +442,9 @@ function NavButton({ icon, label, active, collapsed, lado = 'izquierda', onClick
             )}
             <span className={cn('shrink-0', active && 'text-primary-600')}>{icon}</span>
             {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
+            {conAccesos && !collapsed && (
+                <ChevronRight size={13} aria-hidden="true" className="shrink-0 opacity-0 group-hover:opacity-70" />
+            )}
         </button>
     );
 }

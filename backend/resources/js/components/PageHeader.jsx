@@ -5,7 +5,12 @@ export default function PageHeader({ title, actions }) {
     return (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-xl font-bold tracking-tight text-warm-900">{title}</h1>
-            {actions && <div className="flex items-center gap-2">{actions}</div>}
+            {actions && (
+                // Los accesos rápidos del menú buscan aquí los botones de la vista.
+                <div data-acciones-cabecera className="flex items-center gap-2">
+                    {actions}
+                </div>
+            )}
         </div>
     );
 }

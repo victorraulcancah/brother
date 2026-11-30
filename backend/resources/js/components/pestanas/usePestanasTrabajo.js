@@ -32,14 +32,23 @@ export function usePestanasTrabajo({
         if (esValida(claveRuta)) despachar({ tipo: 'ir', clave: claveRuta });
     }, [claveRuta, esValida]);
 
+    /** La dirección exacta pedida al abrir una pestaña, cuando no es la de la vista (p. ej. su formulario de alta). */
+    const destino = useRef(null);
+
     // Pestañas → URL
     useEffect(() => {
-        if (estado.activa !== ruta.current.claveRuta) ruta.current.onNavegar(estado.activa);
+        const pedido = destino.current;
+        destino.current = null;
+        if (estado.activa === ruta.current.claveRuta) return;
+        ruta.current.onNavegar(pedido?.clave === estado.activa ? pedido.ruta : estado.activa);
     }, [estado.activa]);
 
     useEffect(() => guardarPestanas(claveGuardado, estado), [claveGuardado, estado]);
 
-    const abrir = useCallback((clave) => despachar({ tipo: 'abrir', clave }), []);
+    const abrir = useCallback((clave, rutaPedida = clave) => {
+        destino.current = { clave, ruta: rutaPedida };
+        despachar({ tipo: 'abrir', clave });
+    }, []);
     const cerrar = useCallback((clave) => despachar({ tipo: 'cerrar', clave }), []);
     const cerrarOtras = useCallback((clave) => despachar({ tipo: 'cerrarOtras', clave }), []);
     const cerrarDerecha = useCallback((clave) => despachar({ tipo: 'cerrarDerecha', clave }), []);

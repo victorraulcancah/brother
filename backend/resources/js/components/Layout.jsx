@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FileText, Home, Menu, PanelLeftOpen, PanelRightOpen } from 'lucide-react';
 import { claveDeRuta, resolverRuta, sistemaDeRuta } from '../config/navigation';
 import { useAuth } from '../lib/auth';
 import { useFormatoNavegacion, useLadoNavegacion } from '../lib/formatoNavegacion';
+import { VistaEnFondoContexto } from './accesos/contextos';
 import AlertsBell from './AlertsBell';
 import BarraNavegacion from './BarraNavegacion';
 import { DegradadosIconos } from './iconos';
@@ -41,12 +42,18 @@ function datosPestana(clave) {
     };
 }
 
+export default function Layout({ children }) {
+    // Una vista montada en el fondo (acceso rápido del menú) solo aporta su contenido y sus ventanas.
+    const enFondo = useContext(VistaEnFondoContexto);
+    return enFondo ? children : <Estructura>{children}</Estructura>;
+}
+
 /**
  * Estructura de la aplicación: la navegación (menú lateral, barra inferior o
  * barra superior), la franja con las pestañas, la cuenta y las alertas, y el
  * área de trabajo.
  */
-export default function Layout({ children }) {
+function Estructura({ children }) {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -116,7 +123,7 @@ export default function Layout({ children }) {
     // Entrar a una vista desde el menú abre su pestaña (o enfoca la que ya la tiene).
     const abrir = (to) => {
         const clave = claveDeRuta(to);
-        if (pestanas.claves.includes(clave) || pestanas.caben) pestanas.abrir(clave);
+        if (pestanas.claves.includes(clave) || pestanas.caben) pestanas.abrir(clave, to);
         navigate(to);
         setMobileOpen(false);
     };
@@ -241,7 +248,10 @@ export default function Layout({ children }) {
                     </header>
                 )}
 
-                <main className={cn('flex-1 px-4 pt-3 sm:px-6', barra ? 'pb-[3.75rem]' : 'pb-3 sm:pb-4')}>
+                <main
+                    data-vista={claveDeRuta(pathname)}
+                    className={cn('flex-1 px-4 pt-3 sm:px-6', barra ? 'pb-[3.75rem]' : 'pb-3 sm:pb-4')}
+                >
                     {children}
                 </main>
             </div>

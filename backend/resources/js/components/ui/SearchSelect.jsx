@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ListFilter, Search, X } from 'lucide-react';
+import { VistaEnFondoContexto } from '../accesos/contextos';
 import { cn } from './cn';
 
 /** Minúsculas y sin tildes, para que "nunez" encuentre "Nuñez". */
@@ -57,6 +58,7 @@ const SearchSelect = function SearchSelect({
     id: idProp,
 }) {
     const autoId = useId();
+    const sys = useContext(VistaEnFondoContexto)?.sys;
     const id = idProp ?? autoId;
     const listboxId = `${id}-listbox`;
 
@@ -220,6 +222,7 @@ const SearchSelect = function SearchSelect({
                       ref={menuRef}
                       id={listboxId}
                       role="listbox"
+                      data-sys={sys}
                       // Por encima de los modales (z-100), que también pueden contener un SearchSelect.
                       style={{ position: 'fixed', ...menuStyle, zIndex: 200 }}
                       className="overflow-y-auto rounded-lg border border-edge bg-white py-1 shadow-lg"
