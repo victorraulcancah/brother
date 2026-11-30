@@ -5,7 +5,8 @@ import { calcularPresentaciones, describirContenido } from '../lib/unidades';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 /** Soles con hasta 4 decimales: el costo por gramo puede ser S/ 0.0028. */
@@ -47,6 +48,8 @@ const ventaVacia = () => ({ unidad_id: '', margen: '25', precio_venta: '' });
 export default function Productos() {
     const toast = useToast();
     const [productos, setProductos] = useState([]);
+    /** Cuántos hay en el servidor, aunque la lista traiga un tope. */
+    const [totalProductos, setTotalProductos] = useState(null);
     const [categorias, setCategorias] = useState([]);
     const [marcas, setMarcas] = useState([]);
     const [subMarcas, setSubMarcas] = useState([]);
@@ -73,13 +76,14 @@ export default function Productos() {
         setError(null);
         try {
             const [prodsRes, catRes, marRes, subRes, uniRes] = await Promise.all([
-                api.get('/productos'),
+                api.get('/productos', { params: { per_page: 500 } }),
                 api.get('/categorias'),
                 api.get('/marcas'),
                 api.get('/sub-marcas'),
                 api.get('/unidades-medida'),
             ]);
             setProductos(asList(prodsRes));
+            setTotalProductos(prodsRes.data?.meta?.total ?? null);
             setCategorias(asList(catRes));
             setMarcas(asList(marRes));
             setSubMarcas(asList(subRes));
@@ -473,20 +477,22 @@ export default function Productos() {
                 </Alert>
             )}
 
-            <DataTable
-                columns={columns}
-                rows={productos}
-                filtros={[
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: 'activos', label: 'Solo activos' }, { value: 'inactivos', label: 'Solo inactivos' }],
-                        coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar productos..."
-            />
+            <ConResumen cifras={cifrasDe.productos(productos, totalProductos)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={productos}
+                    filtros={[
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: 'activos', label: 'Solo activos' }, { value: 'inactivos', label: 'Solo inactivos' }],
+                            coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar productos..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

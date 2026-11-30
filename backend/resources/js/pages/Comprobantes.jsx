@@ -7,7 +7,8 @@ import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import NotaElectronicaModal from '../components/comprobantes/NotaElectronicaModal';
-import { Alert, Badge, Button, DataTable, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const money = (n, moneda = 'PEN') =>
@@ -176,28 +177,30 @@ export default function Comprobantes() {
                 </Alert>
             )}
 
-            <DataTable
-                columns={columns}
-                rows={filas}
-                loading={loading}
-                searchPlaceholder="Buscar comprobantes..."
-                emptyMessage="Aún no hay comprobantes electrónicos"
-                onRowClick={setDetalle}
-                filtros={[
-                    {
-                        key: 'tipo_nombre',
-                        label: 'Tipo',
-                        opciones: ['Factura', 'Boleta', 'Nota de crédito', 'Nota de débito'].map((t) => ({ value: t, label: t })),
-                        coincide: (r, v) => r.tipo_nombre === v,
-                    },
-                    {
-                        key: 'estado',
-                        label: 'SUNAT',
-                        opciones: Object.entries(ESTADOS_SUNAT).map(([value, e]) => ({ value, label: e.label })),
-                        coincide: (r, v) => r.estado === v,
-                    },
-                ]}
-            />
+            <ConResumen cifras={cifrasDe.comprobantes(filas)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={filas}
+                    loading={loading}
+                    searchPlaceholder="Buscar comprobantes..."
+                    emptyMessage="Aún no hay comprobantes electrónicos"
+                    onRowClick={setDetalle}
+                    filtros={[
+                        {
+                            key: 'tipo_nombre',
+                            label: 'Tipo',
+                            opciones: ['Factura', 'Boleta', 'Nota de crédito', 'Nota de débito'].map((t) => ({ value: t, label: t })),
+                            coincide: (r, v) => r.tipo_nombre === v,
+                        },
+                        {
+                            key: 'estado',
+                            label: 'SUNAT',
+                            opciones: Object.entries(ESTADOS_SUNAT).map(([value, e]) => ({ value, label: e.label })),
+                            coincide: (r, v) => r.estado === v,
+                        },
+                    ]}
+                />
+            </ConResumen>
 
             <Modal
                 open={Boolean(detalle)}

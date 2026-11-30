@@ -5,7 +5,8 @@ import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = { almacen_id: '', estado: 'en_proceso', observaciones: '' };
@@ -201,26 +202,28 @@ export default function TomasInventario() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={tomas}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: [{ value: 'en_proceso', label: 'En proceso' }, { value: 'cerrado', label: 'Cerrada' }],
-                        coincide: (r, v) => r.estado === v,
-                    },
-                    {
-                        key: 'almacen',
-                        label: 'Almacén',
-                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
-                        coincide: (r, v) => String(r.almacen_id ?? r.almacen?.id) === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar tomas..."
-            />
+            <ConResumen cifras={cifrasDe.tomas(tomas)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={tomas}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: [{ value: 'en_proceso', label: 'En proceso' }, { value: 'cerrado', label: 'Cerrada' }],
+                            coincide: (r, v) => r.estado === v,
+                        },
+                        {
+                            key: 'almacen',
+                            label: 'Almacén',
+                            opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                            coincide: (r, v) => String(r.almacen_id ?? r.almacen?.id) === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar tomas..."
+                />
+            </ConResumen>
 
             {/* Modal crear/editar */}
             <Modal

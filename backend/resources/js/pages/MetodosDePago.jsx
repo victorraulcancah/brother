@@ -12,7 +12,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const TABS = [
@@ -242,21 +243,23 @@ export default function MetodosDePago() {
                 <Tabs items={TABS} value={tab} onChange={setTab} />
             </div>
 
-            <DataTable
-                columns={columns}
-                rows={data[tab] ?? []}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
-                        coincide: (r, v) => (tab === 'tarjetas' ? r.estado === 'activa' : Boolean(r.activo)) === (v === 'activo'),
-                    },
-                ]}
-                key={tab}
-                loading={loading}
-                searchPlaceholder={`Buscar en ${TABS.find((t) => t.key === tab)?.label.toLowerCase()}...`}
-            />
+            <ConResumen cifras={cifrasDe.medios(tab, data[tab] ?? [])} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={data[tab] ?? []}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
+                            coincide: (r, v) => (tab === 'tarjetas' ? r.estado === 'activa' : Boolean(r.activo)) === (v === 'activo'),
+                        },
+                    ]}
+                    key={tab}
+                    loading={loading}
+                    searchPlaceholder={`Buscar en ${TABS.find((t) => t.key === tab)?.label.toLowerCase()}...`}
+                />
+            </ConResumen>
 
             {/* Modal crear/editar */}
             <Modal

@@ -10,7 +10,8 @@ import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import FormularioDocumento, { Observaciones } from '../components/productos/FormularioDocumento';
 import TablaLineas from '../components/productos/TablaLineas';
 import { sumarLineas } from '../components/productos/lineas';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Seccion, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, SearchSelect, Seccion, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -752,55 +753,59 @@ export default function Ajustes() {
                 <>
                     {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-                    <DataTable
-                        columns={columns}
-                        rows={ajustes}
-                        filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: [{ value: 'pendiente', label: 'Pendiente' }, { value: 'aprobado', label: 'Aprobado' }, { value: 'rechazado', label: 'Rechazado' }],
-                        coincide: (r, v) => r.estado === v,
-                    },
-                    {
-                        key: 'tipo',
-                        label: 'Tipo',
-                        opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
-                        coincide: (r, v) => r.tipo === v,
-                    },
-                ]}
-                        loading={loading}
-                        searchPlaceholder="Buscar ajustes..."
-                        onRowClick={(row) => {
-                    setSeleccionado(row);
-                    setVerDetalle(true);
-                }}
-                    />
+                    <ConResumen cifras={cifrasDe.ajustes(ajustes)} cargando={loading}>
+                        <DataTable
+                            columns={columns}
+                            rows={ajustes}
+                            filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: [{ value: 'pendiente', label: 'Pendiente' }, { value: 'aprobado', label: 'Aprobado' }, { value: 'rechazado', label: 'Rechazado' }],
+                            coincide: (r, v) => r.estado === v,
+                        },
+                        {
+                            key: 'tipo',
+                            label: 'Tipo',
+                            opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
+                            coincide: (r, v) => r.tipo === v,
+                        },
+                    ]}
+                            loading={loading}
+                            searchPlaceholder="Buscar ajustes..."
+                            onRowClick={(row) => {
+                        setSeleccionado(row);
+                        setVerDetalle(true);
+                    }}
+                        />
+                    </ConResumen>
                 </>
             ) : (
                 <>
                     {motivosError && <Alert variant="error" className="mb-4">{motivosError}</Alert>}
 
-                    <DataTable
-                        columns={motivoColumns}
-                        rows={motivos}
-                        filtros={[
-                    {
-                        key: 'tipo',
-                        label: 'Tipo',
-                        opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
-                        coincide: (r, v) => r.tipo === v,
-                    },
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: '1', label: 'Activos' }, { value: '0', label: 'Inactivos' }],
-                        coincide: (r, v) => Boolean(r.activo) === (v === '1'),
-                    },
-                ]}
-                        loading={motivosLoading}
-                        searchPlaceholder="Buscar motivos..."
-                    />
+                    <ConResumen cifras={cifrasDe.motivosInventario(motivos)} cargando={motivosLoading}>
+                        <DataTable
+                            columns={motivoColumns}
+                            rows={motivos}
+                            filtros={[
+                        {
+                            key: 'tipo',
+                            label: 'Tipo',
+                            opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
+                            coincide: (r, v) => r.tipo === v,
+                        },
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: '1', label: 'Activos' }, { value: '0', label: 'Inactivos' }],
+                            coincide: (r, v) => Boolean(r.activo) === (v === '1'),
+                        },
+                    ]}
+                            loading={motivosLoading}
+                            searchPlaceholder="Buscar motivos..."
+                        />
+                    </ConResumen>
                 </>
             )}
 

@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = {
@@ -200,26 +201,28 @@ export default function Clientes() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={clientes}
-                filtros={[
-                    {
-                        key: 'tipo_documento',
-                        label: 'Tipo de documento',
-                        opciones: [{ value: 'DNI', label: 'DNI' }, { value: 'RUC', label: 'RUC' }, { value: 'CE', label: 'Carné de extranjería' }, { value: 'SIN', label: 'Sin documento' }],
-                        coincide: (r, v) => r.tipo_documento === v,
-                    },
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
-                        coincide: (r, v) => (v === 'activo' ? Boolean(r.activo) : !r.activo),
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar clientes..."
-            />
+            <ConResumen cifras={cifrasDe.clientes(clientes)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={clientes}
+                    filtros={[
+                        {
+                            key: 'tipo_documento',
+                            label: 'Tipo de documento',
+                            opciones: [{ value: 'DNI', label: 'DNI' }, { value: 'RUC', label: 'RUC' }, { value: 'CE', label: 'Carné de extranjería' }, { value: 'SIN', label: 'Sin documento' }],
+                            coincide: (r, v) => r.tipo_documento === v,
+                        },
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
+                            coincide: (r, v) => (v === 'activo' ? Boolean(r.activo) : !r.activo),
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar clientes..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

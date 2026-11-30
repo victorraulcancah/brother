@@ -4,7 +4,8 @@ import api from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 export default function Roles() {
@@ -155,20 +156,22 @@ export default function Roles() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={roleColumns}
-                rows={roles}
-                filtros={[
-                    {
-                        key: 'guard_name',
-                        label: 'Guard',
-                        opciones: [...new Set(roles.map((r) => r.guard_name))].map((g) => ({ value: g, label: g })),
-                        coincide: (r, v) => r.guard_name === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar roles..."
-            />
+            <ConResumen cifras={cifrasDe.roles(roles)} cargando={loading}>
+                <DataTable
+                    columns={roleColumns}
+                    rows={roles}
+                    filtros={[
+                        {
+                            key: 'guard_name',
+                            label: 'Guard',
+                            opciones: [...new Set(roles.map((r) => r.guard_name))].map((g) => ({ value: g, label: g })),
+                            coincide: (r, v) => r.guard_name === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar roles..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

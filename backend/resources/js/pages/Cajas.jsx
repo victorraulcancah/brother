@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = {
@@ -203,20 +204,22 @@ export default function Cajas() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={cajas}
-                filtros={[
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: 'activas', label: 'Activas' }, { value: 'inactivas', label: 'Inactivas' }],
-                        coincide: (r, v) => (v === 'activas' ? Boolean(r.activo) : !r.activo),
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar cajas..."
-            />
+            <ConResumen cifras={cifrasDe.cajas(cajas)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={cajas}
+                    filtros={[
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: 'activas', label: 'Activas' }, { value: 'inactivas', label: 'Inactivas' }],
+                            coincide: (r, v) => (v === 'activas' ? Boolean(r.activo) : !r.activo),
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar cajas..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

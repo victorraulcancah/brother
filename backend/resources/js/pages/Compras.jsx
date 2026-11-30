@@ -8,7 +8,8 @@ import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ActionsMenu from '../components/ActionsMenu';
 import RecepcionarCompraModal from '../components/RecepcionarCompraModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 const estadoCompra = {
     registrada: { label: 'Registrada', variant: 'green' },
@@ -219,16 +220,18 @@ export default function Compras() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={compras}
-                loading={loading}
-                searchPlaceholder="Buscar compras..."
-                onRowClick={(row) => {
-                    setSeleccionada(row);
-                    setVerDetalle(true);
-                }}
-            />
+            <ConResumen cifras={cifrasDe.compras(compras)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={compras}
+                    loading={loading}
+                    searchPlaceholder="Buscar compras..."
+                    onRowClick={(row) => {
+                        setSeleccionada(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
 
             <Modal
                 open={Boolean(deleteTarget)}

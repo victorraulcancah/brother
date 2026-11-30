@@ -12,7 +12,8 @@ import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import FormularioDocumento, { Observaciones } from '../components/productos/FormularioDocumento';
 import TablaLineas from '../components/productos/TablaLineas';
 import { sumarLineas } from '../components/productos/lineas';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 const emptyForm = {
     tipo: 'prestado',
@@ -491,30 +492,32 @@ export default function Prestamos() {
                 />
             </div>
 
-            <DataTable
-                columns={columns}
-                rows={prestamos.filter((p) => p.tipo === tab)}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: [...Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })), { value: 'vencido', label: 'Vencidos' }],
-                        coincide: (r, v) => (v === 'vencido' ? vencido(r) : r.estado === v),
-                    },
-                    {
-                        key: 'almacen',
-                        label: 'Almacén',
-                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
-                        coincide: (r, v) => String(r.almacen_id) === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar por documento o tercero..."
-                onRowClick={(row) => {
-                    setSeleccionado(row);
-                    setVerDetalle(true);
-                }}
-            />
+            <ConResumen cifras={cifrasDe.prestamos(prestamos.filter((p) => p.tipo === tab))} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={prestamos.filter((p) => p.tipo === tab)}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: [...Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })), { value: 'vencido', label: 'Vencidos' }],
+                            coincide: (r, v) => (v === 'vencido' ? vencido(r) : r.estado === v),
+                        },
+                        {
+                            key: 'almacen',
+                            label: 'Almacén',
+                            opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                            coincide: (r, v) => String(r.almacen_id) === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar por documento o tercero..."
+                    onRowClick={(row) => {
+                        setSeleccionado(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
 
             </>
             )}

@@ -8,7 +8,8 @@ import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import EmitirComprobanteModal from '../components/comprobantes/EmitirComprobanteModal';
 import { ESTADOS_SUNAT } from '../lib/comprobantes';
-import { Alert, Badge, Button, DataTable, Input, Modal, Spinner } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Spinner, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const fecha = (v) => (v ? new Date(v).toLocaleDateString('es-PE') : '—');
@@ -23,6 +24,8 @@ export default function NotasVenta() {
     const navigate = useNavigate();
     /** Venta cuyo detalle se muestra en la segunda tabla. */
     const [notas, setNotas] = useState([]);
+    /** Las cifras de las tarjetas, calculadas en el servidor sobre todas las ventas. */
+    const [resumen, setResumen] = useState(null);
     /** Nota cuyo PDF se está viendo. */
     const [pdfTarget, setPdfTarget] = useState(null);
     /** Venta a la que se le va a emitir boleta o factura. */
@@ -44,7 +47,9 @@ export default function NotasVenta() {
         setLoading(true);
         setError(null);
         try {
-            setNotas(asList(await api.get('/notas-venta')));
+            const res = await api.get('/notas-venta', { params: { per_page: 200 } });
+            setNotas(asList(res));
+            setResumen(res.data?.resumen ?? null);
         } catch {
             setError('No se pudieron cargar las ventas.');
         } finally {
@@ -221,27 +226,29 @@ export default function NotasVenta() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={notas}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: [{ value: 'emitida', label: 'Emitida' }, { value: 'anulada', label: 'Anulada' }],
-                        coincide: (r, v) => r.estado === v,
-                    },
-                    {
-                        key: 'tipo_pago',
-                        label: 'Pago',
-                        opciones: [{ value: 'contado', label: 'Contado' }, { value: 'credito', label: 'Crédito' }],
-                        coincide: (r, v) => r.tipo_pago === v,
-                    },
-                ]}
-                loading={loading}
-                onRowClick={verDetalle}
-                searchPlaceholder="Buscar ventas..."
-            />
+            <ConResumen cifras={cifrasDe.notasVenta(resumen)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={notas}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: [{ value: 'emitida', label: 'Emitida' }, { value: 'anulada', label: 'Anulada' }],
+                            coincide: (r, v) => r.estado === v,
+                        },
+                        {
+                            key: 'tipo_pago',
+                            label: 'Pago',
+                            opciones: [{ value: 'contado', label: 'Contado' }, { value: 'credito', label: 'Crédito' }],
+                            coincide: (r, v) => r.tipo_pago === v,
+                        },
+                    ]}
+                    loading={loading}
+                    onRowClick={verDetalle}
+                    searchPlaceholder="Buscar ventas..."
+                />
+            </ConResumen>
 
             {facturar && (
                 <EmitirComprobanteModal

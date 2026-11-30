@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = { nombre: '', tipo: 'salida', categoria_gasto: 'operativo', activo: true };
@@ -214,22 +215,24 @@ export default function MotivosMovimiento() {
                 />
             </div>
 
-            <DataTable
-                columns={columns}
-                key={tab}
-                filtros={[
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
-                        coincide: (r, v) => (v === 'activo' ? Boolean(r.activo) : !r.activo),
-                    },
-                ]}
-                rows={rows}
-                loading={loading}
-                searchPlaceholder="Buscar motivos..."
-                emptyMessage="No hay motivos de este tipo."
-            />
+            <ConResumen cifras={cifrasDe.motivosCaja(motivos)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    key={tab}
+                    filtros={[
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: 'activo', label: 'Activos' }, { value: 'inactivo', label: 'Inactivos' }],
+                            coincide: (r, v) => (v === 'activo' ? Boolean(r.activo) : !r.activo),
+                        },
+                    ]}
+                    rows={rows}
+                    loading={loading}
+                    searchPlaceholder="Buscar motivos..."
+                    emptyMessage="No hay motivos de este tipo."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

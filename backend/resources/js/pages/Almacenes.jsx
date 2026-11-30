@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = { nombre: '', codigo: '', tipo: 'principal', direccion: '', activo: true };
@@ -269,20 +270,22 @@ export default function Almacenes() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={almacenes}
-                filtros={[
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: 'activos', label: 'Solo activos' }, { value: 'inactivos', label: 'Solo inactivos' }],
-                        coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar almacenes..."
-            />
+            <ConResumen cifras={cifrasDe.almacenes(almacenes)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={almacenes}
+                    filtros={[
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: 'activos', label: 'Solo activos' }, { value: 'inactivos', label: 'Solo inactivos' }],
+                            coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar almacenes..."
+                />
+            </ConResumen>
 
             {/* Modal crear/editar */}
             <Modal

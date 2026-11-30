@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 export default function SubMarcas() {
@@ -175,20 +176,22 @@ export default function SubMarcas() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={subMarcas}
-                filtros={[
-                    {
-                        key: 'marca',
-                        label: 'Marca',
-                        opciones: marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
-                        coincide: (r, v) => String(r.marca_id) === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar sub-marcas..."
-            />
+            <ConResumen cifras={cifrasDe.subMarcas(subMarcas)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={subMarcas}
+                    filtros={[
+                        {
+                            key: 'marca',
+                            label: 'Marca',
+                            opciones: marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
+                            coincide: (r, v) => String(r.marca_id) === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar sub-marcas..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

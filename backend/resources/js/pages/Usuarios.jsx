@@ -3,7 +3,8 @@ import { Edit, Trash2, User as UserIcon } from 'lucide-react';
 import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 export default function Usuarios() {
@@ -195,20 +196,22 @@ export default function Usuarios() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={userColumns}
-                rows={users}
-                filtros={[
-                    {
-                        key: 'role',
-                        label: 'Rol',
-                        opciones: roles.map((r) => ({ value: r.name, label: r.name })),
-                        coincide: (r, v) => r.roles?.[0]?.name === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar usuarios..."
-            />
+            <ConResumen cifras={cifrasDe.usuarios(users)} cargando={loading}>
+                <DataTable
+                    columns={userColumns}
+                    rows={users}
+                    filtros={[
+                        {
+                            key: 'role',
+                            label: 'Rol',
+                            opciones: roles.map((r) => ({ value: r.name, label: r.name })),
+                            coincide: (r, v) => r.roles?.[0]?.name === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar usuarios..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

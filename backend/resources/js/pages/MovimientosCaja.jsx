@@ -6,7 +6,8 @@ import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import MetodoCajaPicker from '../components/MetodoCajaPicker';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
@@ -195,21 +196,23 @@ export default function MovimientosCaja() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={rows}
-                filtros={[
-                    {
-                        key: 'tipo',
-                        label: 'Tipo',
-                        opciones: [{ value: 'ingreso', label: 'Ingresos' }, { value: 'egreso', label: 'Egresos' }],
-                        coincide: (r, v) => r.tipo === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar movimientos..."
-                emptyMessage="Aún no hay movimientos de caja registrados."
-            />
+            <ConResumen cifras={cifrasDe.movimientosCaja(rows)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={rows}
+                    filtros={[
+                        {
+                            key: 'tipo',
+                            label: 'Tipo',
+                            opciones: [{ value: 'ingreso', label: 'Ingresos' }, { value: 'egreso', label: 'Egresos' }],
+                            coincide: (r, v) => r.tipo === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar movimientos..."
+                    emptyMessage="Aún no hay movimientos de caja registrados."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

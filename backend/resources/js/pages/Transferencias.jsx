@@ -11,7 +11,8 @@ import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import FormularioDocumento, { Observaciones } from '../components/productos/FormularioDocumento';
 import TablaLineas from '../components/productos/TablaLineas';
 import { sumarLineas } from '../components/productos/lineas';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 
@@ -655,34 +656,38 @@ export default function Transferencias() {
             </div>
 
             {tab === 'motivos' && (
-                <DataTable columns={motivoColumns} rows={motivos} loading={loading} searchPlaceholder="Buscar motivos..." emptyMessage="No hay motivos de traslado" />
+                <ConResumen cifras={cifrasDe.motivosTraslado(motivos)} cargando={loading}>
+                    <DataTable columns={motivoColumns} rows={motivos} loading={loading} searchPlaceholder="Buscar motivos..." emptyMessage="No hay motivos de traslado" />
+                </ConResumen>
             )}
 
             {tab === 'guias' && (<>
-            <DataTable
-                columns={columns}
-                rows={transferencias}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
-                        coincide: (r, v) => r.estado === v,
-                    },
-                    {
-                        key: 'almacen',
-                        label: 'Almacén',
-                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
-                        coincide: (r, v) => String(r.almacen_origen_id) === v || String(r.almacen_destino_id) === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar guías..."
-                onRowClick={(row) => {
-                    setSeleccionada(row);
-                    setVerDetalle(true);
-                }}
-            />
+            <ConResumen cifras={cifrasDe.transferencias(transferencias)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={transferencias}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
+                            coincide: (r, v) => r.estado === v,
+                        },
+                        {
+                            key: 'almacen',
+                            label: 'Almacén',
+                            opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                            coincide: (r, v) => String(r.almacen_origen_id) === v || String(r.almacen_destino_id) === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar guías..."
+                    onRowClick={(row) => {
+                        setSeleccionada(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
             </>)}
 
             </>

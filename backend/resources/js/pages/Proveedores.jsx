@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptyForm = {
@@ -212,12 +213,14 @@ export default function Proveedores() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={proveedores}
-                loading={loading}
-                searchPlaceholder="Buscar proveedores..."
-            />
+            <ConResumen cifras={cifrasDe.proveedores(proveedores)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={proveedores}
+                    loading={loading}
+                    searchPlaceholder="Buscar proveedores..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

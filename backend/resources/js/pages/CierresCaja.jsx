@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { Alert, Badge, DataTable, DetalleSheet } from '../components/ui';
+import { Alert, Badge, DataTable, DetalleSheet, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
@@ -248,35 +249,37 @@ export default function CierresCaja() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={cierres}
-                filtros={[
-                    {
-                        key: 'caja',
-                        label: 'Caja',
-                        opciones: cajasPresentes,
-                        coincide: (r, v) => String(r.apertura?.caja?.id) === v,
-                    },
-                    {
-                        key: 'diferencia',
-                        label: 'Diferencia',
-                        opciones: [{ value: 'cuadra', label: 'Cuadró' }, { value: 'falta', label: 'Faltó dinero' }, { value: 'sobra', label: 'Sobró dinero' }],
-                        coincide: (r, v) => {
-                            const dif = Number(r.diferencia) || 0;
-                            if (v === 'cuadra') return Math.abs(dif) <= 0.001;
-                            return v === 'falta' ? dif < -0.001 : dif > 0.001;
+            <ConResumen cifras={cifrasDe.cierres(cierres)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={cierres}
+                    filtros={[
+                        {
+                            key: 'caja',
+                            label: 'Caja',
+                            opciones: cajasPresentes,
+                            coincide: (r, v) => String(r.apertura?.caja?.id) === v,
                         },
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar cierres..."
-                emptyMessage="Todavía no hay cierres de caja registrados."
-                onRowClick={(row) => {
-                    setSeleccionado(row);
-                    setVerDetalle(true);
-                }}
-            />
+                        {
+                            key: 'diferencia',
+                            label: 'Diferencia',
+                            opciones: [{ value: 'cuadra', label: 'Cuadró' }, { value: 'falta', label: 'Faltó dinero' }, { value: 'sobra', label: 'Sobró dinero' }],
+                            coincide: (r, v) => {
+                                const dif = Number(r.diferencia) || 0;
+                                if (v === 'cuadra') return Math.abs(dif) <= 0.001;
+                                return v === 'falta' ? dif < -0.001 : dif > 0.001;
+                            },
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar cierres..."
+                    emptyMessage="Todavía no hay cierres de caja registrados."
+                    onRowClick={(row) => {
+                        setSeleccionado(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
 
 
             {/* Movimientos entre la apertura y el cierre elegido */}

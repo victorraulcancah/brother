@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 export default function Categorias() {
@@ -199,23 +200,25 @@ export default function Categorias() {
                 />
             </div>
 
-            <DataTable
-                columns={columns}
-                filtros={[
-                    {
-                        key: 'nivel',
-                        label: 'Nivel',
-                        opciones: [1, 2, 3].map((n) => ({ value: String(n), label: `Nivel ${n}` })),
-                        coincide: (r, v) => String(r.nivel) === v,
-                    },
-                ]}
-                key={tab}
-                rows={filtered}
-                loading={loading}
-                searchPlaceholder={
-                    tab === 'categorias' ? 'Buscar categorías...' : 'Buscar sub-categorías...'
-                }
-            />
+            <ConResumen cifras={cifrasDe.categorias(categorias)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    filtros={[
+                        {
+                            key: 'nivel',
+                            label: 'Nivel',
+                            opciones: [1, 2, 3].map((n) => ({ value: String(n), label: `Nivel ${n}` })),
+                            coincide: (r, v) => String(r.nivel) === v,
+                        },
+                    ]}
+                    key={tab}
+                    rows={filtered}
+                    loading={loading}
+                    searchPlaceholder={
+                        tab === 'categorias' ? 'Buscar categorías...' : 'Buscar sub-categorías...'
+                    }
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

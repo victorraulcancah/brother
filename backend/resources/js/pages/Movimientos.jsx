@@ -3,7 +3,8 @@ import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Package } from 'lucide-rea
 import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, DataTable } from '../components/ui';
+import { Alert, Badge, DataTable, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 /** Fecha y hora en dos líneas: cabe en una columna estrecha sin desbordarse. */
 const fmtFecha = (value) => {
@@ -298,26 +299,28 @@ export default function Movimientos() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={movimientos}
-                filtros={[
-                    {
-                        key: 'tipo',
-                        label: 'Tipo',
-                        opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
-                        coincide: (r, v) => r.tipo_movimiento === v,
-                    },
-                    {
-                        key: 'almacen',
-                        label: 'Almacén',
-                        opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
-                        coincide: (r, v) => String(r.almacen_id ?? r.almacen?.id) === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar en el kardex..."
-            />
+            <ConResumen cifras={cifrasDe.kardex(movimientos)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={movimientos}
+                    filtros={[
+                        {
+                            key: 'tipo',
+                            label: 'Tipo',
+                            opciones: [{ value: 'entrada', label: 'Entrada' }, { value: 'salida', label: 'Salida' }],
+                            coincide: (r, v) => r.tipo_movimiento === v,
+                        },
+                        {
+                            key: 'almacen',
+                            label: 'Almacén',
+                            opciones: almacenes.map((a) => ({ value: String(a.id), label: a.nombre })),
+                            coincide: (r, v) => String(r.almacen_id ?? r.almacen?.id) === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar en el kardex..."
+                />
+            </ConResumen>
         </Layout>
     );
 }

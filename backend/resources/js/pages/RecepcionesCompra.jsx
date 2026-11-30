@@ -6,7 +6,8 @@ import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import ActionsMenu from '../components/ActionsMenu';
-import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 
@@ -174,16 +175,18 @@ export default function RecepcionesCompra() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columnasRecepcion}
-                rows={recepciones}
-                loading={loading}
-                searchPlaceholder="Buscar recepciones..."
-                onRowClick={(row) => {
-                    setSeleccionada(row);
-                    setVerDetalle(true);
-                }}
-            />
+            <ConResumen cifras={cifrasDe.recepciones(recepciones)} cargando={loading}>
+                <DataTable
+                    columns={columnasRecepcion}
+                    rows={recepciones}
+                    loading={loading}
+                    searchPlaceholder="Buscar recepciones..."
+                    onRowClick={(row) => {
+                        setSeleccionada(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
 
             {/* Deshacer */}
             <Modal

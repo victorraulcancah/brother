@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 export default function UnidadesMedida() {
@@ -147,23 +148,25 @@ export default function UnidadesMedida() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={unidades}
-                filtros={[
-                    {
-                        key: 'abreviatura',
-                        label: 'Abreviatura',
-                        opciones: [{ value: 'corta', label: 'Corta (1-2 caracteres)' }, { value: 'larga', label: 'Larga (3+ caracteres)' }],
-                        coincide: (r, v) => {
-                            const largo = (r.abreviatura ?? '').length;
-                            return v === 'corta' ? largo > 0 && largo <= 2 : largo >= 3;
+            <ConResumen cifras={cifrasDe.unidades(unidades)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={unidades}
+                    filtros={[
+                        {
+                            key: 'abreviatura',
+                            label: 'Abreviatura',
+                            opciones: [{ value: 'corta', label: 'Corta (1-2 caracteres)' }, { value: 'larga', label: 'Larga (3+ caracteres)' }],
+                            coincide: (r, v) => {
+                                const largo = (r.abreviatura ?? '').length;
+                                return v === 'corta' ? largo > 0 && largo <= 2 : largo >= 3;
+                            },
                         },
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar unidades..."
-            />
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar unidades..."
+                />
+            </ConResumen>
 
             <Modal
                 open={modalOpen}

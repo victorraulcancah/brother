@@ -6,7 +6,8 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
-import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, LineCards, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) => new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -165,36 +166,38 @@ export default function OrdenesCompra() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={ordenes}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
-                        coincide: (r, v) => (r.estado ?? 'pendiente') === v,
-                    },
-                    {
-                        key: 'compra',
-                        label: 'Compra',
-                        opciones: [{ value: 'no', label: 'Sin compra' }, { value: 'si', label: 'Transformadas' }],
-                        coincide: (r, v) => (r.compras_count > 0) === (v === 'si'),
-                    },
-                    {
-                        key: 'proveedor',
-                        label: 'Proveedor',
-                        opciones: proveedoresOptions,
-                        coincide: (r, v) => String(r.proveedor_id) === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar órdenes..."
-                onRowClick={(row) => {
-                    setSeleccionada(row);
-                    setVerDetalle(true);
-                }}
-            />
+            <ConResumen cifras={cifrasDe.ordenesCompra(ordenes)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={ordenes}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: Object.entries(estadoInfo).map(([value, info]) => ({ value, label: info.label })),
+                            coincide: (r, v) => (r.estado ?? 'pendiente') === v,
+                        },
+                        {
+                            key: 'compra',
+                            label: 'Compra',
+                            opciones: [{ value: 'no', label: 'Sin compra' }, { value: 'si', label: 'Transformadas' }],
+                            coincide: (r, v) => (r.compras_count > 0) === (v === 'si'),
+                        },
+                        {
+                            key: 'proveedor',
+                            label: 'Proveedor',
+                            opciones: proveedoresOptions,
+                            coincide: (r, v) => String(r.proveedor_id) === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar órdenes..."
+                    onRowClick={(row) => {
+                        setSeleccionada(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
 
             <Modal
                 open={Boolean(deleteTarget)}

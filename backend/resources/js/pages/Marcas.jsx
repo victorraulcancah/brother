@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs } from '../components/ui';
+import { Alert, Badge, Button, DataTable, Input, Modal, Select, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const emptySubMarca = { marca_id: '', nombre: '', activo: true };
@@ -331,37 +332,41 @@ export default function Marcas() {
             </div>
 
             {tab === 'marcas' ? (
-                <DataTable
-                    columns={marcaColumns}
-                    rows={marcas}
-                    filtros={[
-                    {
-                        key: 'activo',
-                        label: 'Estado',
-                        opciones: [{ value: 'activos', label: 'Solo activas' }, { value: 'inactivos', label: 'Solo inactivas' }],
-                        coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
-                    },
-                ]}
-                    key="marcas"
-                    loading={loading}
-                    searchPlaceholder="Buscar marcas..."
-                />
+                <ConResumen cifras={cifrasDe.marcas(marcas, subMarcas)} cargando={loading}>
+                    <DataTable
+                        columns={marcaColumns}
+                        rows={marcas}
+                        filtros={[
+                        {
+                            key: 'activo',
+                            label: 'Estado',
+                            opciones: [{ value: 'activos', label: 'Solo activas' }, { value: 'inactivos', label: 'Solo inactivas' }],
+                            coincide: (r, v) => (v === 'activos' ? r.activo !== false : r.activo === false),
+                        },
+                    ]}
+                        key="marcas"
+                        loading={loading}
+                        searchPlaceholder="Buscar marcas..."
+                    />
+                </ConResumen>
             ) : (
-                <DataTable
-                    columns={subColumns}
-                    rows={subMarcas}
-                    filtros={[
-                    {
-                        key: 'marca',
-                        label: 'Marca',
-                        opciones: marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
-                        coincide: (r, v) => String(r.marca_id) === v,
-                    },
-                ]}
-                    key="sub-marcas"
-                    loading={loading}
-                    searchPlaceholder="Buscar sub-marcas..."
-                />
+                <ConResumen cifras={cifrasDe.subMarcas(subMarcas)} cargando={loading}>
+                    <DataTable
+                        columns={subColumns}
+                        rows={subMarcas}
+                        filtros={[
+                        {
+                            key: 'marca',
+                            label: 'Marca',
+                            opciones: marcas.map((m) => ({ value: String(m.id), label: m.nombre })),
+                            coincide: (r, v) => String(r.marca_id) === v,
+                        },
+                    ]}
+                        key="sub-marcas"
+                        loading={loading}
+                        searchPlaceholder="Buscar sub-marcas..."
+                    />
+                </ConResumen>
             )}
 
             {/* Modal marca */}

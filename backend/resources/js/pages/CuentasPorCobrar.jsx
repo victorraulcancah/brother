@@ -4,7 +4,8 @@ import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PagosCuentaModal from '../components/PagosCuentaModal';
-import { Alert, Badge, Button, DataTable } from '../components/ui';
+import { Alert, Badge, Button, DataTable, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 const ESTADOS = [
     { value: '', label: 'Todos los estados' },
@@ -89,21 +90,23 @@ export default function CuentasPorCobrar() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <DataTable
-                columns={columns}
-                rows={rows}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: ESTADOS.filter((e) => e.value),
-                        coincide: (r, v) => r.estado === v,
-                    },
-                ]}
-                loading={loading}
-                searchPlaceholder="Buscar por cliente..."
-                emptyMessage="No hay cuentas por cobrar registradas."
-            />
+            <ConResumen cifras={cifrasDe.porCobrar(rows)} cargando={loading}>
+                <DataTable
+                    columns={columns}
+                    rows={rows}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: ESTADOS.filter((e) => e.value),
+                            coincide: (r, v) => r.estado === v,
+                        },
+                    ]}
+                    loading={loading}
+                    searchPlaceholder="Buscar por cliente..."
+                    emptyMessage="No hay cuentas por cobrar registradas."
+                />
+            </ConResumen>
 
             <PagosCuentaModal
                 open={!!pagoCuenta}

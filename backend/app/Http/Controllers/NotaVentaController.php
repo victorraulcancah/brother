@@ -7,6 +7,7 @@ use App\Http\Requests\NotaVenta\StoreNotaVentaRequest;
 use App\Http\Resources\NotaVentaResource;
 use App\Models\NotaVenta;
 use App\Services\NotaVentaService;
+use Illuminate\Http\Request;
 
 class NotaVentaController extends Controller
 {
@@ -14,13 +15,27 @@ class NotaVentaController extends Controller
         protected NotaVentaService $notaVentaService
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $notas = NotaVenta::with(['cliente', 'almacen', 'vendedor', 'detalles.presentacion.producto.marca', 'pagos.metodoPago', 'comprobantes'])
             ->orderBy('created_at', 'desc')
-            ->paginate(15);
+            ->paginate(min(max($request->integer('per_page', 15), 1), 200));
 
-        return NotaVentaResource::collection($notas);
+        return NotaVentaResource::collection($notas)->additional(['resumen' => $this->resumen()]);
+    }
+
+    /** Las cifras del listado, sobre todas las ventas y no solo la página pedida. Las anuladas no suman. */
+    private function resumen(): array
+    {
+        $vigentes = fn () => NotaVenta::where('estado', '!=', 'anulada');
+        $delMes = fn () => $vigentes()->whereDate('fecha_emision', '>=', today()->startOfMonth()->toDateString());
+
+        return [
+            'vendido_hoy' => (float) $vigentes()->whereDate('fecha_emision', today()->toDateString())->sum('total'),
+            'vendido_mes' => (float) $delMes()->sum('total'),
+            'credito_mes' => (float) $delMes()->where('tipo_pago', 'credito')->sum('total'),
+            'anuladas' => NotaVenta::where('estado', 'anulada')->count(),
+        ];
     }
 
     public function store(StoreNotaVentaRequest $request)
