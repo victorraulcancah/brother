@@ -366,7 +366,7 @@ export default function Existencias() {
                 <Tabs items={tabItems} value={tab} onChange={setTab} />
             </div>
 
-            <ConResumen cifras={cifrasDe.existencias(resumen)} cargando={loading}>
+            <ConResumen cifras={cifrasDe.existencias(resumen, coincideStock)} cargando={loading}>
                 <DataTable
                     columns={columns}
                     rows={delAlmacen}

@@ -200,7 +200,7 @@ export default function Categorias() {
                 />
             </div>
 
-            <ConResumen cifras={cifrasDe.categorias(categorias)} cargando={loading}>
+            <ConResumen cifras={cifrasDe.categorias(categorias, filtered, setTab)} cargando={loading}>
                 <DataTable
                     columns={columns}
                     filtros={[

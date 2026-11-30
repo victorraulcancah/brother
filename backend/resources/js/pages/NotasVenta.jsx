@@ -226,7 +226,7 @@ export default function NotasVenta() {
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            <ConResumen cifras={cifrasDe.notasVenta(resumen)} cargando={loading}>
+            <ConResumen cifras={cifrasDe.notasVenta(resumen, notas)} cargando={loading}>
                 <DataTable
                     columns={columns}
                     rows={notas}

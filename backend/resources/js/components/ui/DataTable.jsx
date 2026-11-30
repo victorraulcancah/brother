@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, GripVertical, Inbox, Search, X } from 'lucide-react';
 import useDebounce from '../../hooks/useDebounce';
 import { cn } from './cn';
 import Spinner from './Spinner';
+import { FiltroTarjetaContexto } from './filtroTarjeta';
 import { BotonColumnas, BotonFiltros, BuscadorColumna } from './datatable/Herramientas';
 import Paginacion from './datatable/Paginacion';
 import { useAltoLlenaPantalla } from './datatable/useAltoLlenaPantalla';
@@ -57,6 +58,8 @@ export default function DataTable({
     paginated,
     pageSize = FILAS_POR_PAGINA,
 }) {
+    /** El filtro de la tarjeta elegida al costado de la tabla, si la hay. */
+    const tarjeta = useContext(FiltroTarjetaContexto);
     const [search, setSearch] = useState('');
     const busqueda = useDebounce(search, 300);
     const [porColumna, setPorColumna] = useState({});
@@ -142,7 +145,8 @@ export default function DataTable({
         return resultado;
     }, [rows, busqueda, porColumna, visibles, columnasDatos]);
 
-    const filtradas = Object.keys(aplicados).length ? buscadas.filter(pasaFiltros) : buscadas;
+    const sinTarjeta = Object.keys(aplicados).length ? buscadas.filter(pasaFiltros) : buscadas;
+    const filtradas = tarjeta ? sinTarjeta.filter(tarjeta.coincide) : sinTarjeta;
 
     const ordenadas = useMemo(() => {
         if (!orden.key) return filtradas;
@@ -172,7 +176,7 @@ export default function DataTable({
     useEffect(() => {
         irAlFondo.current = false;
         setPage(1);
-    }, [busqueda, porColumna, aplicados, orden]);
+    }, [busqueda, porColumna, aplicados, orden, tarjeta?.etiqueta]);
 
     useEffect(() => {
         const el = cuerpoRef.current;
@@ -315,8 +319,23 @@ export default function DataTable({
         <div>
             {conBarra && (
                 <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-                    {(chips.length > 0 || Object.keys(aplicados).length > 0) && (
+                    {(tarjeta || chips.length > 0 || Object.keys(aplicados).length > 0) && (
                         <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:flex-1">
+                            {tarjeta && (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-600/30 bg-primary-600/10 py-1 pl-2.5 pr-1.5 text-[11px] text-primary-700">
+                                    <b>{tarjeta.etiqueta}</b>
+                                    {tarjeta.aviso && <span className="opacity-70">{tarjeta.aviso}</span>}
+                                    <button
+                                        type="button"
+                                        onClick={tarjeta.quitar}
+                                        aria-label="Quitar filtro"
+                                        className="cursor-pointer rounded-full p-0.5 hover:bg-primary-600/20"
+                                    >
+                                        <X size={11} />
+                                    </button>
+                                </span>
+                            )}
+
                             {Object.entries(aplicados).map(([key, valor]) => {
                                 const campo = campos.find((c) => c.key === key);
                                 return (
@@ -369,6 +388,7 @@ export default function DataTable({
                                 onClick={() => {
                                     aplicarFiltros({});
                                     setPorColumna({});
+                                    tarjeta?.quitar();
                                 }}
                                 className="ml-1 cursor-pointer text-[11px] font-medium text-slate-500 hover:text-slate-800"
                             >

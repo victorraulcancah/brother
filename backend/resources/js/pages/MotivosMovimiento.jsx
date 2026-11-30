@@ -215,7 +215,7 @@ export default function MotivosMovimiento() {
                 />
             </div>
 
-            <ConResumen cifras={cifrasDe.motivosCaja(motivos)} cargando={loading}>
+            <ConResumen cifras={cifrasDe.motivosCaja(motivos, rows, setTab)} cargando={loading}>
                 <DataTable
                     columns={columns}
                     key={tab}

@@ -36,8 +36,13 @@ export function useAltoLlenaPantalla({ activo, cuerpo, pie, filas, paginas }) {
             const ultimo = [...main.children].reverse().find((hijo) => hijo.getBoundingClientRect().height > 0);
             if (!ultimo) return;
             const relleno = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+            // La paginación bajada puede asomar fuera de su contenedor: dentro de una columna
+            // (tabla con tarjetas al costado) su margen negativo lo encoge en vez de salir de él.
+            // Sin contarla, el alto oscilaba entre dos valores y la pantalla parpadeaba.
+            const finPie = pie.current?.getBoundingClientRect().bottom ?? 0;
+            const fondo = Math.max(ultimo.getBoundingClientRect().bottom, finPie);
             const debajo =
-                Math.max(0, ultimo.getBoundingClientRect().bottom - caja.bottom) +
+                Math.max(0, fondo - caja.bottom) +
                 (parseFloat(getComputedStyle(ultimo).marginBottom) || 0) +
                 relleno;
 
@@ -45,8 +50,7 @@ export function useAltoLlenaPantalla({ activo, cuerpo, pie, filas, paginas }) {
             const barra = document.querySelector('[data-barra-inferior]');
             const botones = pie.current?.querySelector('nav');
             if (barra && botones) {
-                const esLoUltimo =
-                    Math.abs(pie.current.getBoundingClientRect().bottom - ultimo.getBoundingClientRect().bottom) < 2;
+                const esLoUltimo = Math.abs(finPie - fondo) < 2;
                 const alCostado =
                     botones.getBoundingClientRect().left > barra.getBoundingClientRect().right + SEPARACION_BARRA;
                 if (esLoUltimo && alCostado) bajar = Math.max(0, relleno - 16);
