@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { AlignLeft, ArrowLeft } from 'lucide-react';
 import PageHeader from '../PageHeader';
 import { Badge, Button, Seccion } from '../ui';
 import { money } from './lineas';
@@ -72,13 +72,19 @@ export function Observaciones({ value, onChange, placeholder }) {
     return (
         <label className="block">
             <span className="mb-1 block text-sm font-medium text-gray-700">Observaciones</span>
-            <textarea
-                rows={2}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder}
-                className="block w-full resize-none rounded-md border-0 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600"
-            />
+            <span className="relative block">
+                <AlignLeft
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-primary-600"
+                />
+                <textarea
+                    rows={2}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder={placeholder}
+                    className="block w-full resize-none rounded-md border-0 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600"
+                />
+            </span>
         </label>
     );
 }

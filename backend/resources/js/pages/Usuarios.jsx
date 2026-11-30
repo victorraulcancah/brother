@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Edit, Trash2, User as UserIcon } from 'lucide-react';
+import { Edit, Trash2, User as UserIcon, UserRound } from 'lucide-react';
 import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
@@ -230,7 +230,7 @@ export default function Usuarios() {
             >
                 <form id="user-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={UserRound}
                         name="name"
                         value={form.name}
                         onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Edit, Layers, Trash2 } from 'lucide-react';
+import { Edit, Layers, Trash2, Tags } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
@@ -218,7 +218,7 @@ export default function SubMarcas() {
                         error={errors.marca_id}
                     />
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Tags}
                         name="nombre"
                         placeholder="Ej: Crackers, Galletas, Saborizados"
                         value={form.nombre}

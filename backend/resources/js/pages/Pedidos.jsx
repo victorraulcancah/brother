@@ -5,7 +5,8 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, ConResumen, TarjetaResumen } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
@@ -168,9 +169,6 @@ export default function Pedidos() {
     const detalles = seleccionado?.detalles ?? [];
     const totalCantidad = detalles.reduce((acc, d) => acc + (Number(d.cantidad) || 0), 0);
 
-    const pendientes = pedidos.filter((p) => p.estado === 'pendiente');
-    const totalPendiente = pendientes.reduce((acc, p) => acc + (Number(p.total) || 0), 0);
-
     return (
         <Layout>
             <PageHeader
@@ -184,22 +182,7 @@ export default function Pedidos() {
                 </Alert>
             )}
 
-            <ConResumen
-                tarjetas={
-                    [
-                        { label: 'Pedidos', valor: pedidos.length, tono: 'text-warm-900' },
-                        { label: 'Pendientes', valor: pendientes.length, tono: 'text-amber-600' },
-                        { label: 'Por vender', valor: money(totalPendiente), tono: 'text-primary-600' },
-                        {
-                            label: 'Convertidos',
-                            valor: pedidos.filter((p) => p.estado === 'convertido').length,
-                            tono: 'text-green-600',
-                        },
-                    ].map((c) => (
-                        <TarjetaResumen key={c.label} {...c} />
-                    ))
-                }
-            >
+            <ConResumen cifras={cifrasDe.pedidos(pedidos)} cargando={loading}>
                 <DataTable
                     columns={columns}
                     rows={pedidos}

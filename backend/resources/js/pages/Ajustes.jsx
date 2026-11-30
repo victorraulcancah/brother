@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, BadgeCheck, Edit, Lock, Printer, Scale, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BadgeCheck, Edit, Lock, Printer, Scale, Trash2, ListChecks } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
@@ -891,7 +891,7 @@ export default function Ajustes() {
             >
                 <form id="motivo-form" onSubmit={handleMotivoSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={ListChecks}
                         name="nombre"
                         placeholder="Ej: Entrada por compra"
                         value={motivoForm.nombre}

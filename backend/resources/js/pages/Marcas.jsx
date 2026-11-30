@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BadgeCheck, Edit, Layers, Tag, Trash2 } from 'lucide-react';
+import { BadgeCheck, Edit, Layers, Tag, Trash2, Tags } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
@@ -387,7 +387,7 @@ export default function Marcas() {
             >
                 <form id="marca-form" onSubmit={handleSubmitMarca} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Tag}
                         name="nombre"
                         placeholder="Ej: Nestlé, Coca-Cola, Gloria"
                         value={marcaForm.nombre}
@@ -448,7 +448,7 @@ export default function Marcas() {
                         error={subErrors.marca_id}
                     />
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Tags}
                         name="nombre"
                         placeholder="Ej: Crackers, Galletas, Saborizados"
                         value={subForm.nombre}

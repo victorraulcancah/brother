@@ -251,7 +251,7 @@ export default function MotivosMovimiento() {
             >
                 <form id="motivo-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={ListChecks}
                         name="nombre"
                         placeholder="Ej: Luz, Alquiler, Agua, Sueldo..."
                         value={form.nombre}

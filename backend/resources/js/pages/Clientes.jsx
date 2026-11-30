@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Edit, IdCard, Mail, Phone, Trash2, User } from 'lucide-react';
+import { Edit, IdCard, Mail, Phone, Trash2, User, UserRound } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
@@ -237,7 +237,7 @@ export default function Clientes() {
                 }
             >
                 <form id="cliente-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
-                    <Input label="Nombre" value={form.nombre} onChange={(e) => field('nombre', e.target.value)} error={formErrors.nombre} />
+                    <Input label="Nombre" icon={UserRound} value={form.nombre} onChange={(e) => field('nombre', e.target.value)} error={formErrors.nombre} />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <Select
                             label="Tipo doc."

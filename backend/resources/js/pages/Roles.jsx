@@ -194,7 +194,7 @@ export default function Roles() {
             >
                 <form id="role-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Shield}
                         name="name"
                         placeholder="Ej: cajero"
                         value={form.name}

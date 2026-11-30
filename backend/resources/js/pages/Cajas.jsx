@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Banknote, Coins, CreditCard, Edit, Smartphone, Trash2 } from 'lucide-react';
+import { Banknote, Coins, CreditCard, Edit, Smartphone, Trash2, Wallet } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
@@ -235,7 +235,7 @@ export default function Cajas() {
             >
                 <form id="caja-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Wallet}
                         placeholder="Ej: Caja principal"
                         value={form.nombre}
                         onChange={(e) => {

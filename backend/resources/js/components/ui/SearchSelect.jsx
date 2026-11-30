@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ListFilter, Search, X } from 'lucide-react';
 import { VistaEnFondoContexto } from '../accesos/contextos';
 import { cn } from './cn';
+import CampoIcono from './CampoIcono';
+import { iconoDe } from './iconoCampo';
 
 /** Minúsculas y sin tildes, para que "nunez" encuentre "Nuñez". */
 const normalize = (texto) =>
@@ -41,6 +43,7 @@ function Coincidencia({ texto, busqueda, activo }) {
  */
 const SearchSelect = function SearchSelect({
     label,
+    icon,
     value = '',
     onChange,
     options = [],
@@ -58,6 +61,9 @@ const SearchSelect = function SearchSelect({
     id: idProp,
 }) {
     const autoId = useId();
+    // El buscador destacado ya lleva su lupa.
+    const propio = icon === undefined ? iconoDe(label) : icon;
+    const icono = destacado ? Search : propio;
     const sys = useContext(VistaEnFondoContexto)?.sys;
     const id = idProp ?? autoId;
     const listboxId = `${id}-listbox`;
@@ -284,9 +290,7 @@ const SearchSelect = function SearchSelect({
             )}
 
             <div ref={anchorRef} className="relative">
-                {destacado && (
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-amber-600" />
-                )}
+                <CampoIcono icono={icono} className={destacado ? 'text-amber-600' : 'text-primary-600'} />
                 <input
                     id={id}
                     ref={inputRef}
@@ -311,7 +315,8 @@ const SearchSelect = function SearchSelect({
                         onSearch ? 'pr-[5.25rem]' : 'pr-14',
                         'placeholder:text-gray-400 focus:cursor-text focus:ring-2 focus:ring-inset focus:ring-primary-600',
                         'disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500',
-                        destacado && 'bg-amber-50 pl-9 ring-amber-300 focus:ring-amber-500',
+                        icono && 'pl-9',
+                        destacado && 'bg-amber-50 ring-amber-300 focus:ring-amber-500',
                         error && 'ring-red-500 focus:ring-red-500',
                         className,
                     )}

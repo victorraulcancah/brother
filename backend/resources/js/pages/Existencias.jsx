@@ -3,7 +3,8 @@ import { Package, Store } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, DataTable, DetalleSheet, LineCards, Tabs, ConResumen, TarjetaResumen } from '../components/ui';
+import { Alert, Badge, DataTable, DetalleSheet, LineCards, Tabs, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -365,19 +366,7 @@ export default function Existencias() {
                 <Tabs items={tabItems} value={tab} onChange={setTab} />
             </div>
 
-            <ConResumen
-                tarjetas={
-                    [
-                        { label: 'Productos', valor: resumen.items, tono: 'text-warm-900' },
-                        { label: 'Sin stock', valor: resumen.sinStock, tono: 'text-red-600' },
-                        { label: 'Bajo el mínimo', valor: resumen.bajoMinimo, tono: 'text-amber-600' },
-                        { label: 'Con reservas', valor: resumen.conReservas, tono: 'text-amber-600' },
-                        { label: 'Valorizado', valor: money(resumen.valorizado), tono: 'text-primary-600' },
-                    ].map((c) => (
-                        <TarjetaResumen key={c.label} {...c} />
-                    ))
-                }
-            >
+            <ConResumen cifras={cifrasDe.existencias(resumen)} cargando={loading}>
                 <DataTable
                     columns={columns}
                     rows={delAlmacen}

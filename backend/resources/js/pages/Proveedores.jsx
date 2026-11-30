@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, Edit, Mail, Phone, Trash2, User } from 'lucide-react';
+import { Building2, Edit, Mail, Phone, Trash2, User, Truck } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
@@ -240,7 +240,7 @@ export default function Proveedores() {
             >
                 <form id="proveedor-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Input label="Nombre" value={form.nombre} onChange={(e) => field('nombre', e.target.value)} error={formErrors.nombre} />
+                        <Input label="Nombre" icon={Truck} value={form.nombre} onChange={(e) => field('nombre', e.target.value)} error={formErrors.nombre} />
                         <Input label="Código" value={form.codigo} onChange={(e) => field('codigo', e.target.value)} error={formErrors.codigo} />
                         <Input label="RUC" value={form.ruc} onChange={(e) => field('ruc', e.target.value)} error={formErrors.ruc} />
                         <Input label="Contacto" value={form.contacto_nombre} onChange={(e) => field('contacto_nombre', e.target.value)} error={formErrors.contacto_nombre} />

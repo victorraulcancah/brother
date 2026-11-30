@@ -185,7 +185,7 @@ export default function UnidadesMedida() {
             >
                 <form id="unidad-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Ruler}
                         name="nombre"
                         placeholder="Ej: Kilogramo, Litro, Unidad"
                         value={form.nombre}

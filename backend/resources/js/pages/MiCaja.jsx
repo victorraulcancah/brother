@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Lock, LockOpen, PiggyBank, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Lock, LockOpen, Wallet } from 'lucide-react';
 import api from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import MetodoCajaPicker from '../components/MetodoCajaPicker';
 import { Alert, Badge, Button, Card, DataTable, Input, Modal, Select, Spinner, ConResumen } from '../components/ui';
+import { cifrasDe } from '../lib/resumenes';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -24,21 +25,6 @@ const metodoLabel = (row) => {
 };
 
 const emptyMov = () => ({ motivo_movimiento_id: '', metodoTipo: '', cuentaId: '', billeteraId: '', numero_operacion: '', monto: '', descripcion: '' });
-
-/** Tarjeta compacta de resumen. No usa Card porque su padding (p-6) es muy alto. */
-function Stat({ icon: Icon, label, value, accent = 'text-warm-900', bg = 'bg-gray-100' }) {
-    return (
-        <div className="flex items-center gap-2.5 rounded-lg border border-edge bg-white px-3 py-2.5 shadow-sm">
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${bg} ${accent}`}>
-                <Icon className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-                <p className="truncate text-[11px] uppercase tracking-wide text-warm-500">{label}</p>
-                <p className={`truncate text-base font-bold ${accent}`}>{value}</p>
-            </div>
-        </div>
-    );
-}
 
 export default function MiCaja() {
     const toast = useToast();
@@ -218,16 +204,7 @@ export default function MiCaja() {
                                 <Button variant="secondary" onClick={() => { setCerrarOpen(true); setMontoContado(''); }}><Lock className="h-4 w-4" /> Cerrar caja</Button>
                             </div>
 
-                            <ConResumen
-                                tarjetas={
-                                    <>
-                                        <Stat icon={PiggyBank} label="Monto inicial" value={money(resumen?.monto_inicial)} />
-                                        <Stat icon={ArrowUpCircle} label="Ingresos" value={money(resumen?.ingresos)} accent="text-green-600" bg="bg-green-50" />
-                                        <Stat icon={ArrowDownCircle} label="Gastos" value={money(resumen?.egresos)} accent="text-red-600" bg="bg-red-50" />
-                                        <Stat icon={Wallet} label="Efectivo esperado" value={money(esperado)} accent="text-primary-600" bg="bg-primary-50" />
-                                    </>
-                                }
-                            >
+                            <ConResumen cifras={cifrasDe.miCaja(resumen, esperado)}>
                                 <h3 className="mb-2 text-sm font-bold text-warm-900">Movimientos de esta apertura</h3>
                                 <DataTable
                                     columns={columns}

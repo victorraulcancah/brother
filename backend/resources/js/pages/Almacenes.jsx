@@ -305,7 +305,7 @@ export default function Almacenes() {
             >
                 <form id="almacen-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <Input
-                        label="Nombre"
+                        label="Nombre" icon={Warehouse}
                         name="nombre"
                         placeholder="Ej: Almacén Central"
                         value={form.nombre}

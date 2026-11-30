@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Edit, HandCoins, Handshake, Printer, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, Edit, HandCoins, Handshake, Printer, Trash2, Undo2, Repeat } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
@@ -301,7 +301,7 @@ export default function Prestamos() {
 
     const camposPrestamo = (
         <>
-            <Select label="Dirección" value={form.tipo} disabled={Boolean(editing)}
+            <Select label="Dirección" icon={Repeat} value={form.tipo} disabled={Boolean(editing)}
                 onChange={(e) => { setField('tipo', e.target.value); setItems([]); }}
                 options={[{ value: 'prestado', label: 'Presté (la tienda presta)' }, { value: 'recibido', label: 'Me prestaron (la tienda recibe)' }]} />
             <Select label={esPrestado ? 'Sale del almacén' : 'Entra al almacén'} value={form.almacen_id} disabled={Boolean(editing)}

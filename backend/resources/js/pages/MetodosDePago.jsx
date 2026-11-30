@@ -265,7 +265,7 @@ export default function MetodosDePago() {
             <Modal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
-                title={`${editing ? 'Editar' : 'Nueva'} ${SINGULAR[tab]}`}
+                title={editing ? `Editar ${SINGULAR[tab]}` : createLabels[tab]}
                 size={tab === 'tarjetas' || tab === 'cuentas' ? 'lg' : 'md'}
                 footer={
                     <>
@@ -282,7 +282,7 @@ export default function MetodosDePago() {
                     {tab === 'bancos' && (
                         <>
                             <Input
-                                label="Nombre"
+                                label="Nombre" icon={Landmark}
                                 placeholder="Ej: BCP, Interbank"
                                 value={form.nombre}
                                 onChange={(e) => setField('nombre', e.target.value)}

@@ -740,7 +740,7 @@ export default function Transferencias() {
                     <Button type="submit" form="motivo-form" loading={motivoSaving}>{motivoModal?.editing ? 'Guardar' : 'Crear'}</Button>
                 </>}>
                 <form id="motivo-form" onSubmit={guardarMotivo} noValidate className="space-y-4">
-                    <Input label="Nombre" placeholder="Ej: Traslado a feria" value={motivoForm.nombre}
+                    <Input label="Nombre" icon={ListChecks} placeholder="Ej: Traslado a feria" value={motivoForm.nombre}
                         disabled={Boolean(motivoModal?.editing?.es_sistema)}
                         onChange={(e) => setMotivoForm((f) => ({ ...f, nombre: e.target.value }))} />
                     <label className="flex items-center gap-2 text-sm text-gray-700">
