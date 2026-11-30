@@ -4,6 +4,7 @@ import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
 import { useAuth } from '../lib/auth';
+import { hoy } from '../lib/fechas';
 import Layout from '../components/Layout';
 import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import CajaPagos from '../components/productos/CajaPagos';
@@ -11,9 +12,6 @@ import FormularioDocumento, { Observaciones, Total } from '../components/product
 import TablaLineas from '../components/productos/TablaLineas';
 import { PRECIO_VENTA, num, sumarLineas } from '../components/productos/lineas';
 import { Alert, Input, SearchSelect, Seccion, Select, Spinner } from '../components/ui';
-
-/** La fecha local: con la de UTC, de noche saldría el día siguiente y SUNAT la rechaza. */
-const hoy = () => new Date().toLocaleDateString('en-CA');
 
 /** Venta al paso: no se identifica al comprador. */
 const CLIENTE_GENERICO = 'Clientes varios';

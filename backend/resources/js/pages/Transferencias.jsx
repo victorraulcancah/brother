@@ -3,6 +3,7 @@ import { ArrowRight, Ban, Edit, ListChecks, Lock, PackageCheck, PlusCircle, Prin
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
+import { hoy } from '../lib/fechas';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
@@ -13,8 +14,6 @@ import { sumarLineas } from '../components/productos/lineas';
 import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs } from '../components/ui';
 import { claseAccion } from '../components/ui/acciones';
 
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 const emptyForm = {
     almacen_origen_id: '',

@@ -3,7 +3,7 @@ import { Coins, Download, PackageOpen, Percent, PiggyBank, Receipt, TrendingUp }
 import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Button, Select, Spinner, cn } from '../components/ui';
+import { Alert, Button, Select, Spinner, cn, ConResumen } from '../components/ui';
 import {
     AMBER, BLUE, ChartCard, GREEN, KpiCard, PRIMARY, PeriodoPicker, RankingChart, ReportTable, ShareBar, TendenciaChart,
     descargarCsv, etiquetaPeriodo, money, num, pct, rangoPreset, textoRango,
@@ -169,75 +169,78 @@ export default function Utilidades() {
                     <Spinner size="lg" className="text-primary-600" />
                 </div>
             ) : data ? (
-                <>
-                    {/* KPIs con variación contra el periodo anterior de igual duración */}
-                    <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                        <KpiCard
-                            icon={Coins} label="Ventas" value={money(tot.ventas)}
-                            hint={`${num(tot.num_ventas)} ventas · ticket ${money(tot.ticket_promedio)}`}
-                            actual={tot.ventas} anterior={ant.ventas}
-                        />
-                        <KpiCard
-                            icon={PackageOpen} label="Costo" value={money(tot.costo)} accent="text-amber-600" bg="bg-amber-50"
-                            hint={`${costoPct} de las ventas`}
-                            actual={tot.costo} anterior={ant.costo} invertir
-                        />
-                        <KpiCard
-                            icon={TrendingUp} label="Ganancia" value={money(tot.ganancia)} accent="text-blue-600" bg="bg-blue-50"
-                            hint={`${pct(tot.margen_ganancia)} sobre el costo`}
-                            actual={tot.ganancia} anterior={ant.ganancia}
-                        />
-                        <KpiCard
-                            icon={Receipt} label="Gastos" value={money(tot.gastos)} accent="text-red-600" bg="bg-red-50"
-                            hint="gastos operativos de caja"
-                            actual={tot.gastos} anterior={ant.gastos} invertir
-                        />
-                        <KpiCard
-                            icon={PiggyBank} label="Utilidad neta" value={money(tot.utilidad_neta)} accent="text-green-600" bg="bg-green-50"
-                            hint={`${pct(tot.margen)} de las ventas`}
-                            actual={tot.utilidad_neta} anterior={ant.utilidad_neta}
-                        />
-                        <KpiCard
-                            icon={Percent} label="Margen neto" value={pct(tot.margen)} accent="text-purple-600" bg="bg-purple-50"
-                            hint={`antes ${pct(ant.margen)}`}
-                        />
-                    </div>
+                <ConResumen
+                    ancho="xl:w-72"
+                    tarjetas={
+                        <>
+                            <KpiCard
+                                icon={Coins} label="Ventas" value={money(tot.ventas)}
+                                hint={`${num(tot.num_ventas)} ventas · ticket ${money(tot.ticket_promedio)}`}
+                                actual={tot.ventas} anterior={ant.ventas}
+                            />
+                            <KpiCard
+                                icon={PackageOpen} label="Costo" value={money(tot.costo)} accent="text-amber-600" bg="bg-amber-50"
+                                hint={`${costoPct} de las ventas`}
+                                actual={tot.costo} anterior={ant.costo} invertir
+                            />
+                            <KpiCard
+                                icon={TrendingUp} label="Ganancia" value={money(tot.ganancia)} accent="text-blue-600" bg="bg-blue-50"
+                                hint={`${pct(tot.margen_ganancia)} sobre el costo`}
+                                actual={tot.ganancia} anterior={ant.ganancia}
+                            />
+                            <KpiCard
+                                icon={Receipt} label="Gastos" value={money(tot.gastos)} accent="text-red-600" bg="bg-red-50"
+                                hint="gastos operativos de caja"
+                                actual={tot.gastos} anterior={ant.gastos} invertir
+                            />
+                            <KpiCard
+                                icon={PiggyBank} label="Utilidad neta" value={money(tot.utilidad_neta)} accent="text-green-600" bg="bg-green-50"
+                                hint={`${pct(tot.margen)} de las ventas`}
+                                actual={tot.utilidad_neta} anterior={ant.utilidad_neta}
+                            />
+                            <KpiCard
+                                icon={Percent} label="Margen neto" value={pct(tot.margen)} accent="text-purple-600" bg="bg-purple-50"
+                                hint={`antes ${pct(ant.margen)}`}
+                            />
+                        </>
+                    }
+                >
 
-                    {/* Tendencia / ranking + estado de resultados */}
-                    <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                        <ChartCard className="lg:col-span-2" title={titulos.grafico} subtitle={textoRango(desde, hasta)}>
-                            {esTiempo ? (
-                                <TendenciaChart data={filas} agrupar={agrupar} series={SERIES} />
-                            ) : (
-                                <RankingChart data={top} dataKey="ganancia" color={BLUE} label="Ganancia" />
+                        {/* Tendencia / ranking + estado de resultados */}
+                        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                            <ChartCard className="lg:col-span-2" title={titulos.grafico} subtitle={textoRango(desde, hasta)}>
+                                {esTiempo ? (
+                                    <TendenciaChart data={filas} agrupar={agrupar} series={SERIES} />
+                                ) : (
+                                    <RankingChart data={top} dataKey="ganancia" color={BLUE} label="Ganancia" />
+                                )}
+                            </ChartCard>
+                            <ChartCard title="Estado de resultados" subtitle="Cómo se reparte cada sol vendido">
+                                <EstadoResultados tot={tot} />
+                            </ChartCard>
+                        </div>
+
+                        {/* Detalle */}
+                        <ChartCard
+                            title={titulos.tabla}
+                            subtitle={esTiempo ? 'Incluye los días/meses sin ventas. Ordena haciendo clic en una columna.' : 'Ordena haciendo clic en una columna.'}
+                        >
+                            <ReportTable
+                                key={agrupar}
+                                columns={columns}
+                                rows={filas}
+                                totales={tot}
+                                loading={loading}
+                                searchable={!esTiempo}
+                                searchPlaceholder={`Buscar ${titulos.columna.toLowerCase()}…`}
+                            />
+                            {!esTiempo && (
+                                <p className="mt-3 text-xs text-warm-400">
+                                    Los gastos operativos no se reparten por producto/categoría: aquí se muestra la ganancia (ventas − costo) y su participación en la ganancia total.
+                                </p>
                             )}
                         </ChartCard>
-                        <ChartCard title="Estado de resultados" subtitle="Cómo se reparte cada sol vendido">
-                            <EstadoResultados tot={tot} />
-                        </ChartCard>
-                    </div>
-
-                    {/* Detalle */}
-                    <ChartCard
-                        title={titulos.tabla}
-                        subtitle={esTiempo ? 'Incluye los días/meses sin ventas. Ordena haciendo clic en una columna.' : 'Ordena haciendo clic en una columna.'}
-                    >
-                        <ReportTable
-                            key={agrupar}
-                            columns={columns}
-                            rows={filas}
-                            totales={tot}
-                            loading={loading}
-                            searchable={!esTiempo}
-                            searchPlaceholder={`Buscar ${titulos.columna.toLowerCase()}…`}
-                        />
-                        {!esTiempo && (
-                            <p className="mt-3 text-xs text-warm-400">
-                                Los gastos operativos no se reparten por producto/categoría: aquí se muestra la ganancia (ventas − costo) y su participación en la ganancia total.
-                            </p>
-                        )}
-                    </ChartCard>
-                </>
+                </ConResumen>
             ) : null}
         </Layout>
     );

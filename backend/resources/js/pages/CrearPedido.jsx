@@ -4,14 +4,13 @@ import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
 import { useAuth } from '../lib/auth';
+import { hoy } from '../lib/fechas';
 import Layout from '../components/Layout';
 import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import FormularioDocumento, { Observaciones, Total } from '../components/productos/FormularioDocumento';
 import TablaLineas from '../components/productos/TablaLineas';
 import { PRECIO_VENTA, num, sumarLineas } from '../components/productos/lineas';
 import { Alert, Input, SearchSelect, Seccion, Select, Spinner } from '../components/ui';
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 const CLIENTE_GENERICO = 'Clientes varios';
 

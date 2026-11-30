@@ -3,7 +3,7 @@ import { Package, Store } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, DataTable, DetalleSheet, LineCards, Tabs } from '../components/ui';
+import { Alert, Badge, DataTable, DetalleSheet, LineCards, Tabs, ConResumen, TarjetaResumen } from '../components/ui';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -365,42 +365,40 @@ export default function Existencias() {
                 <Tabs items={tabItems} value={tab} onChange={setTab} />
             </div>
 
-            {/* Resumen de lo que se está viendo */}
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                {[
-                    { label: 'Productos', valor: resumen.items, tono: 'text-warm-900' },
-                    { label: 'Sin stock', valor: resumen.sinStock, tono: 'text-red-600' },
-                    { label: 'Bajo el mínimo', valor: resumen.bajoMinimo, tono: 'text-amber-600' },
-                    { label: 'Con reservas', valor: resumen.conReservas, tono: 'text-amber-600' },
-                    { label: 'Valorizado', valor: money(resumen.valorizado), tono: 'text-primary-600' },
-                ].map((c) => (
-                    <div key={c.label} className="rounded-xl border border-edge bg-white p-4 shadow-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-warm-500">{c.label}</p>
-                        <p className={`mt-1 text-xl font-bold ${c.tono}`}>{c.valor}</p>
-                    </div>
-                ))}
-            </div>
-
-            <DataTable
-                columns={columns}
-                rows={delAlmacen}
-                filtros={[
-                    {
-                        key: 'stock',
-                        label: 'Stock',
-                        opciones: [{ value: 'sin', label: 'Sin stock' }, { value: 'bajo', label: 'Bajo el mínimo' }, { value: 'sobre', label: 'Sobre el máximo' }, { value: 'reservado', label: 'Con reservas (pedidos)' }, { value: 'normal', label: 'Stock normal' }],
-                        coincide: coincideStock,
-                    },
-                ]}
-                onFiltrosChange={setFiltrosTabla}
-                loading={loading}
-                searchPlaceholder="Buscar existencias..."
-                emptyMessage="Sin existencias en este almacén"
-                onRowClick={(row) => {
-                    setSeleccionada(row);
-                    setVerDetalle(true);
-                }}
-            />
+            <ConResumen
+                tarjetas={
+                    [
+                        { label: 'Productos', valor: resumen.items, tono: 'text-warm-900' },
+                        { label: 'Sin stock', valor: resumen.sinStock, tono: 'text-red-600' },
+                        { label: 'Bajo el mínimo', valor: resumen.bajoMinimo, tono: 'text-amber-600' },
+                        { label: 'Con reservas', valor: resumen.conReservas, tono: 'text-amber-600' },
+                        { label: 'Valorizado', valor: money(resumen.valorizado), tono: 'text-primary-600' },
+                    ].map((c) => (
+                        <TarjetaResumen key={c.label} {...c} />
+                    ))
+                }
+            >
+                <DataTable
+                    columns={columns}
+                    rows={delAlmacen}
+                    filtros={[
+                        {
+                            key: 'stock',
+                            label: 'Stock',
+                            opciones: [{ value: 'sin', label: 'Sin stock' }, { value: 'bajo', label: 'Bajo el mínimo' }, { value: 'sobre', label: 'Sobre el máximo' }, { value: 'reservado', label: 'Con reservas (pedidos)' }, { value: 'normal', label: 'Stock normal' }],
+                            coincide: coincideStock,
+                        },
+                    ]}
+                    onFiltrosChange={setFiltrosTabla}
+                    loading={loading}
+                    searchPlaceholder="Buscar existencias..."
+                    emptyMessage="Sin existencias en este almacén"
+                    onRowClick={(row) => {
+                        setSeleccionada(row);
+                        setVerDetalle(true);
+                    }}
+                />
+            </ConResumen>
             <DetalleSheet
                 open={verDetalle && Boolean(seleccionada)}
                 onClose={() => setVerDetalle(false)}

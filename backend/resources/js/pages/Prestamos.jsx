@@ -3,6 +3,7 @@ import { AlertTriangle, Edit, HandCoins, Handshake, Printer, Trash2, Undo2 } fro
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
+import { hoy } from '../lib/fechas';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
@@ -12,8 +13,6 @@ import FormularioDocumento, { Observaciones } from '../components/productos/Form
 import TablaLineas from '../components/productos/TablaLineas';
 import { sumarLineas } from '../components/productos/lineas';
 import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, Seccion, Select, Tabs } from '../components/ui';
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 const emptyForm = {
     tipo: 'prestado',

@@ -2,13 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Plus, Trash2, Wallet, X } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
+import { hoy } from '../lib/fechas';
 import MetodoCajaPicker from './MetodoCajaPicker';
 import { Alert, Badge, Button, Input, Modal } from './ui';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 const estadoBadge = (estado) => {
     const map = { pendiente: 'red', parcial: 'amber', pagado: 'green', anulado: 'gray' };

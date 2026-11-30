@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
+import { hoy } from '../lib/fechas';
 import Layout from '../components/Layout';
 import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import CajaPagos from '../components/productos/CajaPagos';
@@ -9,8 +10,6 @@ import FormularioDocumento, { Observaciones, Total } from '../components/product
 import TablaLineas from '../components/productos/TablaLineas';
 import { COSTO_COMPRA, money, sumarLineas } from '../components/productos/lineas';
 import { Alert, Input, SearchSelect, Seccion, Select, Spinner } from '../components/ui';
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 const emptyPago = () => ({ tipo: 'efectivo', cuentaId: '', billeteraId: '', monto: '' });
 

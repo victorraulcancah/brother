@@ -3,9 +3,8 @@ import { PackageCheck } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
+import { hoy } from '../lib/fechas';
 import { Alert, Button, Input, Modal, Select, Spinner } from './ui';
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 const num = (n) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 

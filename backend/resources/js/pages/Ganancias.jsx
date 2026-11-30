@@ -5,7 +5,7 @@ import {
 import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Button, Spinner, Tabs } from '../components/ui';
+import { Alert, Button, Spinner, Tabs, ConResumen } from '../components/ui';
 import {
     AMBER, ChartCard, GREEN, HeroBanner, KpiCard, PRIMARY, PeriodoPicker, ReportTable, ShareBar, TendenciaChart,
     descargarCsv, fechaLarga, money, num, pct, rangoPreset, textoRango,
@@ -120,68 +120,71 @@ export default function Ganancias() {
                     <Spinner size="lg" className="text-primary-600" />
                 </div>
             ) : data ? (
-                <>
-                    {/* KPIs */}
-                    <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                        <KpiCard
-                            icon={Coins} label="Ventas" value={money(tot.ventas)}
-                            hint={`${num(tot.num_ventas)} ventas · ticket ${money(tot.ticket_promedio)}`}
-                            actual={tot.ventas} anterior={ant.ventas}
-                        />
-                        <KpiCard
-                            icon={PackageOpen} label="Costo" value={money(tot.costo)} accent="text-amber-600" bg="bg-amber-50"
-                            hint={`${num(tot.unidades, 2)} unidades vendidas`}
-                            actual={tot.costo} anterior={ant.costo} invertir
-                        />
-                        <KpiCard
-                            icon={TrendingUp} label="Ganancia" value={money(tot.ganancia)} accent="text-green-600" bg="bg-green-50"
-                            hint={`${pct(tot.margen_bruto)} de las ventas`}
-                            actual={tot.ganancia} anterior={ant.ganancia}
-                        />
-                        <KpiCard
-                            icon={Percent} label="% Ganancia" value={pct(tot.margen_ganancia)} accent="text-blue-600" bg="bg-blue-50"
-                            hint={`sobre el costo · antes ${pct(ant.margen_ganancia)}`}
-                        />
-                        <KpiCard
-                            icon={PieChart} label="Margen" value={pct(tot.margen_bruto)} accent="text-purple-600" bg="bg-purple-50"
-                            hint={`sobre las ventas · antes ${pct(ant.margen_bruto)}`}
-                        />
-                        <KpiCard
-                            icon={ReceiptText} label="N° de ventas" value={num(tot.num_ventas)}
-                            hint={`antes ${num(ant.num_ventas)} ventas`}
-                            actual={tot.num_ventas} anterior={ant.num_ventas}
-                        />
-                    </div>
+                <ConResumen
+                    ancho="xl:w-72"
+                    tarjetas={
+                        <>
+                            <KpiCard
+                                icon={Coins} label="Ventas" value={money(tot.ventas)}
+                                hint={`${num(tot.num_ventas)} ventas · ticket ${money(tot.ticket_promedio)}`}
+                                actual={tot.ventas} anterior={ant.ventas}
+                            />
+                            <KpiCard
+                                icon={PackageOpen} label="Costo" value={money(tot.costo)} accent="text-amber-600" bg="bg-amber-50"
+                                hint={`${num(tot.unidades, 2)} unidades vendidas`}
+                                actual={tot.costo} anterior={ant.costo} invertir
+                            />
+                            <KpiCard
+                                icon={TrendingUp} label="Ganancia" value={money(tot.ganancia)} accent="text-green-600" bg="bg-green-50"
+                                hint={`${pct(tot.margen_bruto)} de las ventas`}
+                                actual={tot.ganancia} anterior={ant.ganancia}
+                            />
+                            <KpiCard
+                                icon={Percent} label="% Ganancia" value={pct(tot.margen_ganancia)} accent="text-blue-600" bg="bg-blue-50"
+                                hint={`sobre el costo · antes ${pct(ant.margen_ganancia)}`}
+                            />
+                            <KpiCard
+                                icon={PieChart} label="Margen" value={pct(tot.margen_bruto)} accent="text-purple-600" bg="bg-purple-50"
+                                hint={`sobre las ventas · antes ${pct(ant.margen_bruto)}`}
+                            />
+                            <KpiCard
+                                icon={ReceiptText} label="N° de ventas" value={num(tot.num_ventas)}
+                                hint={`antes ${num(ant.num_ventas)} ventas`}
+                                actual={tot.num_ventas} anterior={ant.num_ventas}
+                            />
+                        </>
+                    }
+                >
 
-                    {top && top.ganancia > 0 && (
-                        <HeroBanner icon={Award} label={`${tabActual.hero} · ${textoRango(desde, hasta)}`} title={top.grupo}>
-                            <strong>{money(top.ganancia)} de ganancia</strong> · {money(top.ventas)} vendidos · {pct(top.margen_ganancia)} sobre el costo · {pct(top.participacion)} del total
-                        </HeroBanner>
-                    )}
+                        {top && top.ganancia > 0 && (
+                            <HeroBanner icon={Award} label={`${tabActual.hero} · ${textoRango(desde, hasta)}`} title={top.grupo}>
+                                <strong>{money(top.ganancia)} de ganancia</strong> · {money(top.ventas)} vendidos · {pct(top.margen_ganancia)} sobre el costo · {pct(top.participacion)} del total
+                            </HeroBanner>
+                        )}
 
-                    <ChartCard
-                        className="mb-6"
-                        title="Tendencia de ganancia"
-                        subtitle={`Ventas, costo y ganancia por ${seriePor === 'dia' ? 'día' : 'mes'} · ${textoRango(desde, hasta)}`}
-                    >
-                        <TendenciaChart data={data.serie ?? []} agrupar={seriePor} series={SERIES} />
-                    </ChartCard>
+                        <ChartCard
+                            className="mb-6"
+                            title="Tendencia de ganancia"
+                            subtitle={`Ventas, costo y ganancia por ${seriePor === 'dia' ? 'día' : 'mes'} · ${textoRango(desde, hasta)}`}
+                        >
+                            <TendenciaChart data={data.serie ?? []} agrupar={seriePor} series={SERIES} />
+                        </ChartCard>
 
-                    <ChartCard title="Detalle de ganancias" subtitle="Ordena haciendo clic en una columna. La participación es sobre la ganancia total del periodo.">
-                        <div className="mb-4">
-                            <Tabs items={TABS} value={tab} onChange={setTab} />
-                        </div>
-                        <ReportTable
-                            key={tab}
-                            columns={columns}
-                            rows={filas}
-                            totales={tot}
-                            keyField="id"
-                            loading={loading}
-                            searchPlaceholder={`Buscar ${tabActual.col.toLowerCase()}…`}
-                        />
-                    </ChartCard>
-                </>
+                        <ChartCard title="Detalle de ganancias" subtitle="Ordena haciendo clic en una columna. La participación es sobre la ganancia total del periodo.">
+                            <div className="mb-4">
+                                <Tabs items={TABS} value={tab} onChange={setTab} />
+                            </div>
+                            <ReportTable
+                                key={tab}
+                                columns={columns}
+                                rows={filas}
+                                totales={tot}
+                                keyField="id"
+                                loading={loading}
+                                searchPlaceholder={`Buscar ${tabActual.col.toLowerCase()}…`}
+                            />
+                        </ChartCard>
+                </ConResumen>
             ) : null}
         </Layout>
     );

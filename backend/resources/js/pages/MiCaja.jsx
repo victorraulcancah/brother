@@ -5,7 +5,7 @@ import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import MetodoCajaPicker from '../components/MetodoCajaPicker';
-import { Alert, Badge, Button, Card, DataTable, Input, Modal, Select, Spinner } from '../components/ui';
+import { Alert, Badge, Button, Card, DataTable, Input, Modal, Select, Spinner, ConResumen } from '../components/ui';
 
 const money = (n) =>
     new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
@@ -218,42 +218,46 @@ export default function MiCaja() {
                                 <Button variant="secondary" onClick={() => { setCerrarOpen(true); setMontoContado(''); }}><Lock className="h-4 w-4" /> Cerrar caja</Button>
                             </div>
 
-                            <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-                                <Stat icon={PiggyBank} label="Monto inicial" value={money(resumen?.monto_inicial)} />
-                                <Stat icon={ArrowUpCircle} label="Ingresos" value={money(resumen?.ingresos)} accent="text-green-600" bg="bg-green-50" />
-                                <Stat icon={ArrowDownCircle} label="Gastos" value={money(resumen?.egresos)} accent="text-red-600" bg="bg-red-50" />
-                                <Stat icon={Wallet} label="Efectivo esperado" value={money(esperado)} accent="text-primary-600" bg="bg-primary-50" />
-                            </div>
-
-                            <h3 className="mb-2 text-sm font-bold text-warm-900">Movimientos de esta apertura</h3>
-                            <DataTable
-                                columns={columns}
-                                rows={movimientos}
-                                filtros={[
-                    {
-                        key: 'tipo',
-                        label: 'Tipo',
-                        opciones: [{ value: 'ingreso', label: 'Ingreso' }, { value: 'egreso', label: 'Gasto' }],
-                        coincide: (r, v) => r.tipo === v,
-                    },
-                    {
-                        key: 'motivo',
-                        label: 'Motivo',
-                        opciones: motivosPresentes,
-                        coincide: (r, v) => String(r.motivo_movimiento_id) === v,
-                    },
-                    {
-                        key: 'metodo',
-                        label: 'Método',
-                        opciones: [{ value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }, { value: 'billetera', label: 'Billetera' }],
-                        coincide: (r, v) => metodoDe(r) === v,
-                    },
-                ]}
-                                emptyMessage="Aún no hay movimientos. Registra un ingreso o gasto."
-                                searchPlaceholder="Buscar movimientos..."
-                                toggleableColumns={false}
-                                maxHeight="50vh"
-                            />
+                            <ConResumen
+                                tarjetas={
+                                    <>
+                                        <Stat icon={PiggyBank} label="Monto inicial" value={money(resumen?.monto_inicial)} />
+                                        <Stat icon={ArrowUpCircle} label="Ingresos" value={money(resumen?.ingresos)} accent="text-green-600" bg="bg-green-50" />
+                                        <Stat icon={ArrowDownCircle} label="Gastos" value={money(resumen?.egresos)} accent="text-red-600" bg="bg-red-50" />
+                                        <Stat icon={Wallet} label="Efectivo esperado" value={money(esperado)} accent="text-primary-600" bg="bg-primary-50" />
+                                    </>
+                                }
+                            >
+                                <h3 className="mb-2 text-sm font-bold text-warm-900">Movimientos de esta apertura</h3>
+                                <DataTable
+                                    columns={columns}
+                                    rows={movimientos}
+                                    filtros={[
+                        {
+                            key: 'tipo',
+                            label: 'Tipo',
+                            opciones: [{ value: 'ingreso', label: 'Ingreso' }, { value: 'egreso', label: 'Gasto' }],
+                            coincide: (r, v) => r.tipo === v,
+                        },
+                        {
+                            key: 'motivo',
+                            label: 'Motivo',
+                            opciones: motivosPresentes,
+                            coincide: (r, v) => String(r.motivo_movimiento_id) === v,
+                        },
+                        {
+                            key: 'metodo',
+                            label: 'Método',
+                            opciones: [{ value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }, { value: 'billetera', label: 'Billetera' }],
+                            coincide: (r, v) => metodoDe(r) === v,
+                        },
+                    ]}
+                                    emptyMessage="Aún no hay movimientos. Registra un ingreso o gasto."
+                                    searchPlaceholder="Buscar movimientos..."
+                                    toggleableColumns={false}
+                                    maxHeight="50vh"
+                                />
+                            </ConResumen>
                         </>
                     ) : (
                         <Card className="flex flex-col items-center gap-3 py-10 text-center">

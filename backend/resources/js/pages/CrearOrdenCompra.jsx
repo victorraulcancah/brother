@@ -2,14 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
+import { hoy } from '../lib/fechas';
 import Layout from '../components/Layout';
 import AgregarProductoPanel from '../components/productos/AgregarProductoPanel';
 import FormularioDocumento, { Observaciones, Total } from '../components/productos/FormularioDocumento';
 import TablaLineas from '../components/productos/TablaLineas';
 import { PRECIO_ORDEN, sumarLineas } from '../components/productos/lineas';
 import { Input, SearchSelect, Seccion, Spinner } from '../components/ui';
-
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 
 export default function CrearOrdenCompra() {

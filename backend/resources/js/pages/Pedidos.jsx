@@ -5,7 +5,7 @@ import api, { asList } from '../lib/api';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
-import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal } from '../components/ui';
+import { Alert, Badge, Button, DataTable, DetalleSheet, Input, LineCards, Modal, ConResumen, TarjetaResumen } from '../components/ui';
 import { claseAccion } from '../components/ui/acciones';
 
 const money = (n) =>
@@ -184,43 +184,42 @@ export default function Pedidos() {
                 </Alert>
             )}
 
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[
-                    { label: 'Pedidos', valor: pedidos.length, tono: 'text-warm-900' },
-                    { label: 'Pendientes', valor: pendientes.length, tono: 'text-amber-600' },
-                    { label: 'Por vender', valor: money(totalPendiente), tono: 'text-primary-600' },
-                    {
-                        label: 'Convertidos',
-                        valor: pedidos.filter((p) => p.estado === 'convertido').length,
-                        tono: 'text-green-600',
-                    },
-                ].map((c) => (
-                    <div key={c.label} className="rounded-xl border border-edge bg-white p-4 shadow-sm">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-warm-500">{c.label}</p>
-                        <p className={`mt-1 text-xl font-bold ${c.tono}`}>{c.valor}</p>
-                    </div>
-                ))}
-            </div>
-
-            <DataTable
-                columns={columns}
-                rows={pedidos}
-                filtros={[
-                    {
-                        key: 'estado',
-                        label: 'Estado',
-                        opciones: [{ value: 'pendiente', label: 'Pendiente' }, { value: 'convertido', label: 'Convertido' }, { value: 'cancelado', label: 'Cancelado' }],
-                        coincide: (r, v) => r.estado === v,
-                    },
-                ]}
-                loading={loading}
-                onRowClick={(row) => {
-                    setSeleccionado(row);
-                    setVerDetalle(true);
-                }}
-                searchPlaceholder="Buscar pedidos..."
-                emptyMessage="Aún no hay pedidos"
-            />
+            <ConResumen
+                tarjetas={
+                    [
+                        { label: 'Pedidos', valor: pedidos.length, tono: 'text-warm-900' },
+                        { label: 'Pendientes', valor: pendientes.length, tono: 'text-amber-600' },
+                        { label: 'Por vender', valor: money(totalPendiente), tono: 'text-primary-600' },
+                        {
+                            label: 'Convertidos',
+                            valor: pedidos.filter((p) => p.estado === 'convertido').length,
+                            tono: 'text-green-600',
+                        },
+                    ].map((c) => (
+                        <TarjetaResumen key={c.label} {...c} />
+                    ))
+                }
+            >
+                <DataTable
+                    columns={columns}
+                    rows={pedidos}
+                    filtros={[
+                        {
+                            key: 'estado',
+                            label: 'Estado',
+                            opciones: [{ value: 'pendiente', label: 'Pendiente' }, { value: 'convertido', label: 'Convertido' }, { value: 'cancelado', label: 'Cancelado' }],
+                            coincide: (r, v) => r.estado === v,
+                        },
+                    ]}
+                    loading={loading}
+                    onRowClick={(row) => {
+                        setSeleccionado(row);
+                        setVerDetalle(true);
+                    }}
+                    searchPlaceholder="Buscar pedidos..."
+                    emptyMessage="Aún no hay pedidos"
+                />
+            </ConResumen>
 
             <Modal
                 open={Boolean(cancelTarget)}
