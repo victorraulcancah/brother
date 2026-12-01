@@ -1,4 +1,4 @@
-import { Minus, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '../ui';
 import { money, num, variacion } from './formato';
 import Cifra from './Cifra';
@@ -141,75 +141,5 @@ export function Apartado({ titulo, icono: Icono, derecha }) {
             <span aria-hidden="true" className="h-px min-w-6 flex-1 bg-edge" />
             {derecha}
         </header>
-    );
-}
-
-/** Una lista corta de productos que piden atención. */
-export function ListaAviso({ titulo, icono, filas, vacio, detalle }) {
-    return (
-        <Marco
-            titulo={titulo}
-            icono={icono}
-            derecha={
-                filas?.length > 0 && (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">{filas.length}</span>
-                )
-            }
-        >
-            {filas?.length ? (
-                <ul className="space-y-1.5">
-                    {filas.map((fila) => (
-                        <li
-                            key={fila.producto}
-                            className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm"
-                        >
-                            <span className="min-w-0 truncate font-medium text-warm-900" title={fila.producto}>
-                                {fila.producto}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-2">{detalle(fila)}</span>
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <Vacio icono={icono} texto={vacio} />
-            )}
-        </Marco>
-    );
-}
-
-/** El producto que más ganancia dejó en el periodo. */
-export function ProductoEstrella({ producto }) {
-    if (!producto) {
-        return (
-            <Marco titulo="Producto estrella" icono={Sparkles}>
-                <Vacio icono={Sparkles} texto="Sin ventas en este periodo" />
-            </Marco>
-        );
-    }
-
-    return (
-        <section className="sys-gradient relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl p-4 text-white shadow-sm">
-            <Sparkles aria-hidden="true" className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 text-white/10" />
-            <div>
-                <p className="inline-flex items-center gap-2 text-xs font-semibold text-white/80">
-                    <Sparkles aria-hidden="true" className="h-4 w-4" /> Producto estrella
-                </p>
-                <p className="mt-2 text-xl font-extrabold leading-tight">{producto.producto}</p>
-            </div>
-            <dl className="grid grid-cols-3 gap-2">
-                {[
-                    ['Unidades', num(producto.unidades)],
-                    ['Vendido', money(producto.total)],
-                    ['Ganancia', money(producto.ganancia)],
-                ].map(([nombre, valor]) => (
-                    <div key={nombre} className="rounded-xl bg-white/15 px-2.5 py-2">
-                        <dt className="text-[11px] text-white/80">{nombre}</dt>
-                        <dd className="truncate text-sm font-bold tabular-nums" title={valor}>
-                            {valor}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-        </section>
     );
 }

@@ -1,43 +1,32 @@
 import { memo, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+    ArrowRight,
     Banknote,
-    Boxes,
     Coins,
     HandCoins,
-    Hourglass,
-    PackageOpen,
+    LayoutDashboard,
     PiggyBank,
     Receipt,
     ReceiptText,
-    ShoppingBag,
-    TrendingDown,
     TrendingUp,
     TriangleAlert,
-    Trophy,
-    Users,
-    Wallet,
 } from 'lucide-react';
+import { useAuth } from '../lib/auth';
+import { gruposPara } from '../config/navigation';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, cn } from '../components/ui';
+import { Alert, cn } from '../components/ui';
 import { TarjetaResumen } from '../components/ui/ConResumen';
-import {
-    ContadoYCredito,
-    FlujoDeCaja,
-    Ranking,
-    TendenciaVentas,
-    VentasPorCategoria,
-} from '../components/dashboard/graficos';
-import { Apartado, Esqueleto, Indicador, ListaAviso, ProductoEstrella } from '../components/dashboard/tarjetas';
-import SelectorPeriodo from '../components/dashboard/SelectorPeriodo';
-import useTablero from '../components/dashboard/useTablero';
-import { AntiguedadDeDeudas, CuandoSeVende, IngresosPorMetodo, VentasYCompras } from '../components/dashboard/negocio';
-import FacturacionElectronica from '../components/dashboard/facturacion';
+import { TendenciaVentas, VentasPorCategoria } from '../components/dashboard/graficos';
+import { Apartado, Esqueleto, Indicador } from '../components/dashboard/tarjetas';
 import Aparece from '../components/dashboard/Aparece';
 import Cifra from '../components/dashboard/Cifra';
+import SelectorPeriodo from '../components/dashboard/SelectorPeriodo';
+import useTablero from '../components/dashboard/useTablero';
 import { money, num, serieDeVentas } from '../components/dashboard/formato';
 
+/** El resumen general del negocio. El detalle vive en el tablero de cada módulo. */
 export default function Dashboard() {
     const navigate = useNavigate();
     const { dias, setDias, data, loading, error, load } = useTablero('/dashboard');
@@ -67,9 +56,6 @@ export default function Dashboard() {
 const Contenido = memo(function Contenido({ data, ir }) {
     const k = data.kpis;
     const antes = data.anterior;
-    const negocio = data.negocio;
-    const insights = data.insights ?? {};
-    const pago = (tipo) => data.pago_tipo?.find((p) => p.tipo === tipo)?.total ?? 0;
     const puntos = useMemo(() => serieDeVentas(data.rango, data.ventas_por_dia ?? [], data.anterior), [data]);
 
     return (
@@ -105,8 +91,6 @@ const Contenido = memo(function Contenido({ data, ir }) {
                 ))}
             </div>
 
-            <Apartado titulo="Ventas" icono={TrendingUp} />
-
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
                 <Aparece className="xl:col-span-2">
                     <TendenciaVentas puntos={puntos} total={k.ventas_total} totalAnterior={antes?.ventas_total} />
@@ -116,118 +100,39 @@ const Contenido = memo(function Contenido({ data, ir }) {
                 </Aparece>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <Aparece className="xl:col-span-2">
-                    <CuandoSeVende celdas={negocio.horas} />
-                </Aparece>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1">
-                    <Aparece retraso={90}>
-                        <ProductoEstrella producto={insights.producto_estrella} />
-                    </Aparece>
-                    <Aparece retraso={180}>
-                        <ContadoYCredito contado={pago('contado')} credito={pago('credito')} />
-                    </Aparece>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <Aparece>
-                    <Ranking titulo="Más vendidos (unidades)" icono={Trophy} filas={data.top_vendidos} campo="unidades" />
-                </Aparece>
-                <Aparece retraso={90}>
-                    <Ranking titulo="Los que más ganancia dejan" icono={TrendingUp} filas={data.top_ganancia} campo="ganancia" formato={money} barra="bg-emerald-500" />
-                </Aparece>
-                <Aparece retraso={180}>
-                    <Ranking
-                        titulo="Mejores clientes"
-                        icono={Users}
-                        filas={negocio.top_clientes}
-                        nombre="cliente"
-                        campo="total"
-                        formato={money}
-                        detalle={(c) => `${num(c.ventas)} ${c.ventas === 1 ? 'venta' : 'ventas'}`}
-                        barra="bg-violet-500"
-                    />
-                </Aparece>
-            </div>
-
-            <FacturacionElectronica datos={data.facturacion} rango={data.rango} ir={ir} />
-
-            <Apartado titulo="Compras, caja y deudas" icono={Wallet} />
-
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <Aparece className="xl:col-span-2">
-                    <VentasYCompras rango={data.rango} ventas={data.ventas_por_dia} compras={negocio.compras_por_dia} />
-                </Aparece>
-                <Aparece retraso={90}>
-                    <FlujoDeCaja caja={data.caja} />
-                </Aparece>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <Aparece className="xl:col-span-2">
-                    <AntiguedadDeDeudas tramos={negocio.antiguedad} />
-                </Aparece>
-                <Aparece retraso={90}>
-                    <IngresosPorMetodo metodos={negocio.ingresos_por_metodo} />
-                </Aparece>
-            </div>
-
-            <Apartado titulo="Inventario" icono={Boxes} />
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
-                <Aparece retraso={0}>
-                    <ListaAviso
-                        titulo="Reposición urgente"
-                        icono={ShoppingBag}
-                        filas={insights.reposicion_urgente}
-                        vacio="Los más vendidos tienen stock suficiente"
-                        detalle={(r) => (
-                            <>
-                                <span className="text-xs text-warm-500">vendió {num(r.unidades)}</span>
-                                <Badge variant={r.stock <= 0 ? 'red' : 'amber'}>{num(r.stock)}</Badge>
-                            </>
-                        )}
-                    />
-                </Aparece>
-                <Aparece retraso={80}>
-                    <ListaAviso
-                        titulo="Margen bajo"
-                        icono={TrendingDown}
-                        filas={insights.margen_bajo}
-                        vacio="Sin datos suficientes"
-                        detalle={(r) => (
-                            <>
-                                <span className="text-xs text-warm-500">{num(r.unidades)} u</span>
-                                <Badge variant={r.margen_unitario < 0 ? 'red' : 'amber'}>{money(r.margen_unitario)}/u</Badge>
-                            </>
-                        )}
-                    />
-                </Aparece>
-                <Aparece retraso={160}>
-                    <ListaAviso
-                        titulo="Sin rotación"
-                        icono={Hourglass}
-                        filas={insights.sin_rotacion}
-                        vacio="Todo lo que hay en stock se ha vendido"
-                        detalle={(r) => <Badge variant="gray">{num(r.stock)} en stock</Badge>}
-                    />
-                </Aparece>
-                <Aparece retraso={240}>
-                    <ListaAviso
-                        titulo="Bajo stock"
-                        icono={PackageOpen}
-                        filas={data.bajo_stock}
-                        vacio="Ningún producto bajo el mínimo"
-                        detalle={(r) => (
-                            <>
-                                <span className="text-xs text-warm-500">mín. {num(r.minimo)}</span>
-                                <Badge variant={r.stock <= 0 ? 'red' : 'amber'}>{num(r.stock)}</Badge>
-                            </>
-                        )}
-                    />
-                </Aparece>
-            </div>
+            <Tableros ir={ir} />
         </>
     );
 });
+
+/** La entrada al tablero de cada módulo, con su color. */
+function Tableros({ ir }) {
+    const { user } = useAuth();
+
+    return (
+        <>
+            <Apartado titulo="Tableros por módulo" icono={LayoutDashboard} />
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 2xl:grid-cols-7">
+                {gruposPara(user).map(({ id, sys, label, icon: Icono }, i) => (
+                    <Aparece key={id} retraso={i * 50}>
+                        <button
+                            type="button"
+                            data-sys={sys}
+                            onClick={() => ir(`/${sys}/tablero`)}
+                            className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-edge bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                        >
+                            <span className="sys-gradient grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm transition-transform motion-safe:group-hover:scale-110">
+                                <Icono aria-hidden="true" className="h-5 w-5" />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-bold text-warm-900">{label}</span>
+                            <ArrowRight
+                                aria-hidden="true"
+                                className="h-4 w-4 shrink-0 text-primary-600 transition-transform motion-safe:group-hover:translate-x-1"
+                            />
+                        </button>
+                    </Aparece>
+                ))}
+            </div>
+        </>
+    );
+}

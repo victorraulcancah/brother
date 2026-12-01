@@ -40,10 +40,14 @@ class Ventas extends Modulo
         ];
     }
 
+    public function extra(): array
+    {
+        return ['facturacion' => app(TableroFacturacion::class)->resumen($this->periodo->rango)];
+    }
+
     public function graficos(): array
     {
         $ventas = $this->delPeriodo();
-        $sunat = app(TableroFacturacion::class)->resumen($this->periodo->rango)['estados'];
         $monto = fn ($v) => (float) $v->total;
         $cuantas = fn (Collection $g) => $this->plural($g->count(), 'venta', 'ventas');
 
@@ -54,12 +58,6 @@ class Ventas extends Modulo
                 'Crédito' => $ventas->where('tipo_pago', 'credito')->sum($monto),
             ], 'dinero'),
             ['tipo' => 'horas', 'ancho' => 2, 'celdas' => app(TableroNegocio::class)->porDiaYHora($ventas)],
-            $this->anillo(
-                'Estado ante SUNAT',
-                ['Aceptados' => $sunat['aceptados'], 'Por enviar' => $sunat['por_enviar'], 'Rechazados' => $sunat['rechazados']],
-                centro: 'Emitidos',
-                estados: ['Aceptados' => 'bien', 'Por enviar' => 'atencion', 'Rechazados' => 'mal'],
-            ),
             $this->ranking('Mejores clientes', $this->mayores($ventas, fn ($v) => $v->cliente?->nombre ?? 'Clientes varios', $monto, $cuantas), 'dinero'),
             $this->ranking('Ventas por vendedor', $this->mayores($ventas, fn ($v) => $v->vendedor?->name ?? 'Sin vendedor', $monto, $cuantas), 'dinero'),
             $this->lista(
@@ -73,6 +71,7 @@ class Ventas extends Modulo
                     ]),
                 '/pedidos',
                 'No hay pedidos pendientes',
+                2,
             ),
         ];
     }

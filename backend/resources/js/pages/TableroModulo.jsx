@@ -28,6 +28,7 @@ import PageHeader from '../components/PageHeader';
 import { Alert, cn } from '../components/ui';
 import Aparece from '../components/dashboard/Aparece';
 import GraficoModulo from '../components/dashboard/graficoModulo';
+import FacturacionElectronica from '../components/dashboard/facturacion';
 import SelectorPeriodo from '../components/dashboard/SelectorPeriodo';
 import useTablero from '../components/dashboard/useTablero';
 import { Esqueleto, Indicador } from '../components/dashboard/tarjetas';
@@ -121,6 +122,8 @@ const Contenido = memo(function Contenido({ data, ir }) {
                     </Aparece>
                 ))}
             </div>
+
+            {data.facturacion && <FacturacionElectronica datos={data.facturacion} rango={data.rango} ir={ir} />}
         </>
     );
 });

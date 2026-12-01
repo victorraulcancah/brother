@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Banknote, ChartArea, ChartPie, CreditCard, HandCoins, Wallet } from 'lucide-react';
+import { ChartArea, ChartPie } from 'lucide-react';
 import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Cambio, Marco, Vacio } from './tarjetas';
 import { compacto, money, num } from './formato';
@@ -235,96 +235,6 @@ export function Ranking({
                 </ol>
             ) : (
                 <Vacio icono={icono} texto={vacio} />
-            )}
-        </Marco>
-    );
-}
-
-/** Cuánto de lo vendido se cobró al momento y cuánto quedó por cobrar. */
-export function ContadoYCredito({ contado, credito }) {
-    const total = contado + credito;
-    const partes = [
-        ['Contado', contado, Banknote, SERIES[0]],
-        ['Crédito', credito, CreditCard, SERIES[1]],
-    ];
-    const porcentaje = (valor) => (total > 0 ? Math.round((valor / total) * 100) : 0);
-
-    return (
-        <Marco titulo="Contado y crédito" icono={HandCoins}>
-            {total > 0 ? (
-                <div className="flex flex-1 flex-col justify-between gap-3">
-                    <div className="grid grid-cols-2 gap-3">
-                        {partes.map(([nombre, valor, Icono, color]) => (
-                            <div key={nombre} className="rounded-xl bg-slate-50 px-3 py-2.5">
-                                <p className="flex items-center gap-1.5 text-xs text-warm-500">
-                                    <Icono aria-hidden="true" className="h-4 w-4" style={{ color }} />
-                                    {nombre}
-                                </p>
-                                <p className="mt-1 truncate text-lg font-extrabold tabular-nums text-warm-900" title={money(valor)}>
-                                    {money(valor)}
-                                </p>
-                                <p className="text-xs font-semibold tabular-nums text-warm-500">{porcentaje(valor)}%</p>
-                            </div>
-                        ))}
-                    </div>
-                    <div
-                        role="img"
-                        aria-label={partes.map(([nombre, valor]) => `${nombre}: ${porcentaje(valor)}%`).join(', ')}
-                        className="flex h-3 origin-left gap-0.5 overflow-hidden rounded-full bg-slate-100 motion-safe:animate-crecer"
-                    >
-                        {partes
-                            .filter(([, valor]) => valor > 0)
-                            .map(([nombre, valor, , color]) => (
-                                <span key={nombre} title={`${nombre}: ${money(valor)}`} style={{ flex: `${valor} 0 0`, backgroundColor: color }} />
-                            ))}
-                    </div>
-                </div>
-            ) : (
-                <Vacio icono={HandCoins} texto="Sin ventas en este periodo" />
-            )}
-        </Marco>
-    );
-}
-
-/** Lo que entró y salió de caja, y lo que quedó. */
-export function FlujoDeCaja({ caja }) {
-    const de = (tipo) => caja?.find((c) => c.tipo === tipo)?.total ?? 0;
-    const ingresos = de('ingreso');
-    const egresos = de('egreso');
-    const mayor = Math.max(1, ingresos, egresos);
-    const saldo = ingresos - egresos;
-
-    return (
-        <Marco titulo="Caja del periodo" icono={Wallet}>
-            {ingresos > 0 || egresos > 0 ? (
-                <div className="flex flex-1 flex-col justify-between gap-3">
-                    {[
-                        ['Ingresos', ingresos, ArrowUpCircle, 'text-emerald-600', 'bg-emerald-500'],
-                        ['Egresos', egresos, ArrowDownCircle, 'text-rose-600', 'bg-rose-500'],
-                    ].map(([nombre, valor, Icono, texto, fondo]) => (
-                        <div key={nombre}>
-                            <div className="flex items-center gap-2 text-sm">
-                                <Icono aria-hidden="true" className={`h-4 w-4 ${texto}`} />
-                                <span className="flex-1 text-warm-500">{nombre}</span>
-                                <span className="font-bold tabular-nums text-warm-900">{money(valor)}</span>
-                            </div>
-                            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
-                                <div
-                                    className={`h-full origin-left rounded-full transition-[width] duration-500 motion-safe:animate-crecer ${fondo}`}
-                                    style={{ width: `${(valor / mayor) * 100}%` }}
-                                />
-                            </div>
-                        </div>
-                    ))}
-                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5">
-                        <span className="text-xs font-medium text-warm-500">Saldo</span>
-                        <span className={`text-lg font-extrabold tabular-nums ${saldo < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                            {money(saldo)}
-                        </span>
-                    </div>
-                </div>
-            ) : (
-                <Vacio icono={Wallet} texto="Sin movimientos de caja en este periodo" />
             )}
         </Marco>
     );

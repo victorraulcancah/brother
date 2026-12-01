@@ -31,7 +31,7 @@ class TableroModuloController extends Controller
             'rango' => $periodo->paraLaWeb(),
             'indicadores' => $tablero->indicadores(),
             'graficos' => $tablero->graficos(),
-        ]);
+        ] + $tablero->extra());
     }
 
     /** El de Gestión habla de usuarios y de la empresa: su ruta es solo para administradores. */

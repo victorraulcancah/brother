@@ -81,17 +81,6 @@ export function serieDeComprobantes(rango, filas) {
     }));
 }
 
-/** Lo vendido y lo comprado en cada día del periodo. */
-export function serieDeVentasYCompras(rango, ventas, compras) {
-    const vendido = porFecha(ventas);
-    const comprado = porFecha(compras);
-
-    return porPeriodo(rango, (fecha) => ({
-        ventas: vendido.get(fecha)?.total ?? 0,
-        compras: comprado.get(fecha)?.total ?? 0,
-    }));
-}
-
 /** Cuánto cambió algo respecto al periodo anterior, en %. Null si no hay con qué comparar. */
 export const variacion = (actual, anterior) =>
     Number(anterior) > 0 ? ((Number(actual) - Number(anterior)) / Number(anterior)) * 100 : null;

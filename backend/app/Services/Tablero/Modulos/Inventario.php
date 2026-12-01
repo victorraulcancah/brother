@@ -7,6 +7,7 @@ use App\Models\MovimientoInventario;
 use App\Models\Prestamo;
 use App\Models\ProductoAlmacenStock;
 use App\Models\Transferencia;
+use App\Services\Tablero\VentasPorProducto;
 use Illuminate\Support\Str;
 
 class Inventario extends Modulo
@@ -40,6 +41,7 @@ class Inventario extends Modulo
         $de = fn (string $tipo) => $movimientos->where('tipo_movimiento', $tipo);
 
         $nombres = Almacen::pluck('nombre', 'id');
+        $vendidos = VentasPorProducto::en($this->periodo->rango)->pluck('id')->flip();
         $porAlmacen = ProductoAlmacenStock::get(['almacen_id', 'stock_actual', 'costo_promedio'])
             ->groupBy(fn ($s) => $nombres[$s->almacen_id] ?? 'Sin almacén')
             ->map(fn ($g) => $g->sum(fn ($s) => (float) $s->stock_actual * (float) $s->costo_promedio));
@@ -66,6 +68,15 @@ class Inventario extends Modulo
                 'Ningún producto bajo el mínimo',
             ),
             $this->lista(
+                'Sin ventas en el periodo',
+                $this->stockPorProducto()
+                    ->filter(fn ($p) => (float) $p->stock > 0 && ! $vendidos->has((int) $p->id))
+                    ->sortByDesc('stock')->take(6)
+                    ->map(fn ($p) => ['nombre' => $p->nombre, 'nota' => number_format((float) $p->stock, 2).' en stock', 'tono' => 'gris']),
+                '/existencias',
+                'Todo lo que hay en stock se ha vendido',
+            ),
+            $this->lista(
                 'Traslados en curso',
                 Transferencia::whereIn('estado', ['pendiente', 'en_transito'])->latest('id')->limit(6)->get()
                     ->map(fn (Transferencia $t) => [
@@ -88,7 +99,6 @@ class Inventario extends Modulo
                     ]),
                 '/prestamos',
                 'No hay préstamos abiertos',
-                2,
             ),
         ];
     }

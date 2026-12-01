@@ -5,6 +5,7 @@ namespace App\Services\Tablero\Modulos;
 use App\Models\Compra;
 use App\Models\CompraDetalle;
 use App\Models\CuentaPorPagar;
+use App\Models\NotaVenta;
 use App\Models\OrdenCompra;
 use App\Models\Proveedor;
 use Illuminate\Support\Collection;
@@ -45,7 +46,14 @@ class Compras extends Modulo
             ->get();
 
         return [
-            $this->tendencia('Compras por día', ['total' => 'Compras'], ['total' => $this->porDia($compras, 'fecha', $monto)]),
+            $this->tendencia('Compras frente a ventas', ['compras' => 'Compras', 'ventas' => 'Ventas'], [
+                'compras' => $this->porDia($compras, 'fecha', $monto),
+                'ventas' => $this->porDia(
+                    NotaVenta::where('estado', 'emitida')->whereBetween('fecha_emision', $this->periodo->rango)->get(['fecha_emision', 'total']),
+                    'fecha_emision',
+                    $monto,
+                ),
+            ]),
             $this->anillo('Forma de pago', [
                 'Contado' => $compras->where('forma_pago', '!=', 'credito')->sum($monto),
                 'Crédito' => $compras->where('forma_pago', 'credito')->sum($monto),

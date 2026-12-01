@@ -6,7 +6,7 @@ import { useVisto } from './movimiento';
 import { Anillo, Ranking } from './graficos';
 import { AntiguedadDeDeudas, CuandoSeVende } from './negocio';
 import { Marco, Vacio } from './tarjetas';
-import { ESTADOS, ESTILO_GLOBO, RESTO, SERIES } from './colores';
+import { ESTILO_GLOBO, RESTO, SERIES } from './colores';
 import { compacto, formatos, serieDeCampos } from './formato';
 
 const TONOS = { rojo: 'red', ambar: 'amber', verde: 'green', gris: 'gray' };
@@ -118,12 +118,12 @@ function Tendencia({ grafico, rango }) {
 }
 
 function Reparto({ grafico }) {
-    // Los estados llevan su color; lo demás, el de su puesto, y lo que sobra va en "Otros".
+    // Cada parte lleva el color de su puesto; lo que sobra va en "Otros".
     const partes = useMemo(() => {
         const conColor = grafico.partes.map((p, i) => ({
             nombre: p.nombre,
             valor: p.valor,
-            color: p.estado ? ESTADOS[p.estado] : SERIES[i],
+            color: SERIES[i],
         }));
         if (conColor.length <= SERIES.length) return conColor;
         const resto = conColor.slice(SERIES.length).reduce((suma, p) => suma + p.valor, 0);

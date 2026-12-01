@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Las cifras de facturación electrónica y de deudas del Escritorio. */
+/** Las cifras de facturación electrónica y de deudas de los tableros. */
 class TableroFacturacionTest extends TestCase
 {
     use RefreshDatabase;
@@ -64,7 +64,7 @@ class TableroFacturacionTest extends TestCase
         $this->comprobante('03', 500, 'rechazado');
         $this->comprobante('03', 900, 'aceptado', ['entorno' => 'produccion']);
 
-        $f = $this->getJson('/api/dashboard?dias=7')->assertOk()->json('facturacion');
+        $f = $this->getJson('/api/tableros/ventas?dias=7')->assertOk()->json('facturacion');
 
         $this->assertSame('beta', $f['entorno']);
         $this->assertEquals(295, $f['facturado']);
@@ -89,12 +89,13 @@ class TableroFacturacionTest extends TestCase
             ]);
         }
 
-        $n = $this->getJson('/api/dashboard?dias=7')->assertOk()->json('negocio');
+        $tesoreria = $this->getJson('/api/tableros/tesoreria?dias=7')->assertOk()->json('graficos');
+        $ventas = $this->getJson('/api/tableros/ventas?dias=7')->assertOk()->json('graficos');
 
-        $this->assertEquals([10, 20, 30, 40], array_column($n['antiguedad'], 'por_cobrar'));
-        $this->assertSame('Bodega Sol', $n['top_clientes'][0]['cliente']);
-        $this->assertEquals(236, $n['top_clientes'][0]['total']);
-        $this->assertSame(3, $n['horas'][0]['dia']);
-        $this->assertSame(10, $n['horas'][0]['hora']);
+        $this->assertEquals([10, 20, 30, 40], array_column($tesoreria[2]['tramos'], 'por_cobrar'));
+        $this->assertSame('Bodega Sol', $ventas[3]['filas'][0]['nombre']);
+        $this->assertEquals(236, $ventas[3]['filas'][0]['valor']);
+        $this->assertSame(3, $ventas[2]['celdas'][0]['dia']);
+        $this->assertSame(10, $ventas[2]['celdas'][0]['hora']);
     }
 }

@@ -21,6 +21,12 @@ abstract class Modulo
     /** @return array<int, array> */
     abstract public function graficos(): array;
 
+    /** Partes propias del módulo que la web dibuja aparte. */
+    public function extra(): array
+    {
+        return [];
+    }
+
     protected function indicador(
         string $label,
         float|int $valor,
@@ -58,9 +64,8 @@ abstract class Modulo
      * Un total repartido.
      *
      * @param  iterable<string, float|int>  $partes  nombre => valor
-     * @param  array<string, string>  $estados  nombre => bien|atencion|mal, si son estados
      */
-    protected function anillo(string $titulo, iterable $partes, string $formato = 'numero', string $centro = 'Total', array $estados = [], int $ancho = 1): array
+    protected function anillo(string $titulo, iterable $partes, string $formato = 'numero', string $centro = 'Total', int $ancho = 1): array
     {
         return [
             'tipo' => 'anillo',
@@ -71,7 +76,6 @@ abstract class Modulo
             'partes' => collect($partes)->map(fn ($valor, $nombre) => [
                 'nombre' => (string) $nombre,
                 'valor' => round((float) $valor, 2),
-                'estado' => $estados[$nombre] ?? null,
             ])->values(),
         ];
     }

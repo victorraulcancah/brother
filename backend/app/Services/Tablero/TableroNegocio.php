@@ -2,33 +2,15 @@
 
 namespace App\Services\Tablero;
 
-use App\Models\Cliente;
-use App\Models\Compra;
 use App\Models\CuentaPorCobrar;
 use App\Models\CuentaPorPagar;
 use App\Models\MovimientoCaja;
 use App\Models\NotaVenta;
 use Illuminate\Support\Collection;
 
-/** Cuándo y a quién se vende, qué se compra, cómo entra el dinero y qué se debe. */
+/** Cuándo se vende, cómo entra el dinero y qué se debe: lo usan los tableros de módulo. */
 class TableroNegocio
 {
-    /** @param array{0: string, 1: string} $rango desde y hasta */
-    public function resumen(array $rango): array
-    {
-        $ventas = NotaVenta::where('estado', 'emitida')
-            ->whereBetween('fecha_emision', $rango)
-            ->get(['id', 'cliente_id', 'fecha_emision', 'total', 'created_at']);
-
-        return [
-            'horas' => $this->porDiaYHora($ventas),
-            'top_clientes' => $this->topClientes($ventas),
-            'compras_por_dia' => $this->comprasPorDia($rango),
-            'ingresos_por_metodo' => $this->ingresosPorMetodo($rango),
-            'antiguedad' => $this->antiguedad(),
-        ];
-    }
-
     /** Día de la semana (1 lunes … 7 domingo) y hora en que se registró cada venta. */
     public function porDiaYHora(Collection $ventas): array
     {
@@ -39,36 +21,6 @@ class TableroNegocio
                 'hora' => (int) explode('-', $clave)[1],
                 'ventas' => $grupo->count(),
                 'total' => round($grupo->sum(fn ($v) => (float) $v->total), 2),
-            ])
-            ->values()->all();
-    }
-
-    private function topClientes(Collection $ventas): array
-    {
-        $porCliente = $ventas->groupBy(fn (NotaVenta $v) => (int) $v->cliente_id)
-            ->map(fn (Collection $grupo) => [
-                'total' => round($grupo->sum(fn ($v) => (float) $v->total), 2),
-                'ventas' => $grupo->count(),
-            ])
-            ->sortByDesc('total')->take(6);
-
-        $nombres = Cliente::whereIn('id', $porCliente->keys())->pluck('nombre', 'id');
-
-        return $porCliente
-            ->map(fn (array $datos, int $id) => ['id' => $id, 'cliente' => $nombres[$id] ?? 'Clientes varios'] + $datos)
-            ->values()->all();
-    }
-
-    private function comprasPorDia(array $rango): array
-    {
-        return Compra::where('estado', '!=', 'anulada')
-            ->whereBetween('fecha', $rango)
-            ->get(['fecha', 'total'])
-            ->groupBy(fn (Compra $c) => $c->fecha->toDateString())
-            ->sortKeys()
-            ->map(fn (Collection $dia, string $fecha) => [
-                'fecha' => $fecha,
-                'total' => round($dia->sum(fn ($c) => (float) $c->total), 2),
             ])
             ->values()->all();
     }

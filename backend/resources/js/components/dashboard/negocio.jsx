@@ -1,11 +1,8 @@
 import { useMemo } from 'react';
-import { ArrowLeftRight, CalendarClock, ChartColumn, Clock3, PiggyBank } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useVisto } from './movimiento';
-import { Anillo } from './graficos';
+import { CalendarClock, Clock3 } from 'lucide-react';
 import { Marco, Vacio } from './tarjetas';
-import { ESTILO_GLOBO, SERIES } from './colores';
-import { compacto, money, num, serieDeVentasYCompras } from './formato';
+import { SERIES } from './colores';
+import { money, num } from './formato';
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 /** De pocas a muchas ventas: un solo azul, de claro a oscuro. */
@@ -13,11 +10,10 @@ const INTENSIDAD = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#1c5cab'];
 
 const Leyenda = ({ series }) => (
     <div className="flex flex-wrap items-center gap-3 text-xs text-warm-500">
-        {series.map(([nombre, color, valor]) => (
+        {series.map(([nombre, color]) => (
             <span key={nombre} className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: color }} />
                 {nombre}
-                {valor !== undefined && <span className="font-semibold tabular-nums text-warm-900">{money(valor)}</span>}
             </span>
         ))}
     </div>
@@ -110,48 +106,6 @@ export function CuandoSeVende({ celdas }) {
     );
 }
 
-export function VentasYCompras({ rango, ventas, compras }) {
-    const visto = useVisto();
-    const puntos = useMemo(() => serieDeVentasYCompras(rango, ventas, compras), [rango, ventas, compras]);
-    const suma = (campo) => puntos.reduce((total, p) => total + p[campo], 0);
-    const vendido = suma('ventas');
-    const comprado = suma('compras');
-
-    return (
-        <Marco
-            titulo="Ventas frente a compras"
-            icono={ArrowLeftRight}
-            derecha={
-                <Leyenda
-                    series={[
-                        ['Ventas', SERIES[0], vendido],
-                        ['Compras', SERIES[1], comprado],
-                    ]}
-                />
-            }
-        >
-            {vendido > 0 || comprado > 0 ? (
-                <div className="h-64">
-                    {visto && (
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={puntos} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
-                                <CartesianGrid vertical={false} stroke="#eef2f7" />
-                                <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} minTickGap={24} />
-                                <YAxis tickFormatter={compacto} tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} width={52} />
-                                <Tooltip formatter={(v) => money(v)} contentStyle={ESTILO_GLOBO} cursor={{ fill: '#f1f5f9' }} />
-                                <Bar dataKey="ventas" name="Ventas" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={22} animationDuration={900} />
-                                <Bar dataKey="compras" name="Compras" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={22} animationDuration={900} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    )}
-                </div>
-            ) : (
-                <Vacio icono={ChartColumn} texto="Sin ventas ni compras en este periodo" className="h-64" />
-            )}
-        </Marco>
-    );
-}
-
 /** Lo que nos deben y lo que debemos, según cuánto lleva vencido. Es a hoy. */
 export function AntiguedadDeDeudas({ tramos }) {
     const mayor = Math.max(1, ...tramos.flatMap((t) => [t.por_cobrar, t.por_pagar]));
@@ -197,25 +151,6 @@ export function AntiguedadDeDeudas({ tramos }) {
                 </div>
             ) : (
                 <Vacio icono={CalendarClock} texto="No hay deudas pendientes" />
-            )}
-        </Marco>
-    );
-}
-
-const METODOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', billetera: 'Billetera digital' };
-
-export function IngresosPorMetodo({ metodos }) {
-    const partes = useMemo(
-        () => metodos.map((m, i) => ({ nombre: METODOS[m.metodo] ?? m.metodo, valor: m.total, color: SERIES[i] })),
-        [metodos],
-    );
-
-    return (
-        <Marco titulo="Cómo entra el dinero" icono={PiggyBank}>
-            {partes.some((p) => p.valor > 0) ? (
-                <Anillo partes={partes} centro="Ingresos" />
-            ) : (
-                <Vacio icono={PiggyBank} texto="Sin ingresos en este periodo" />
             )}
         </Marco>
     );

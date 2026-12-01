@@ -7,8 +7,6 @@ use App\Models\CuentaPorPagar;
 use App\Models\MovimientoCaja;
 use App\Models\NotaVenta;
 use App\Models\ProductoAlmacenStock;
-use App\Services\Tablero\TableroFacturacion;
-use App\Services\Tablero\TableroNegocio;
 use App\Services\Tablero\VentasPorProducto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -21,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardController extends Controller
 {
-    public function index(Request $request, TableroFacturacion $facturacion, TableroNegocio $negocio)
+    public function index(Request $request)
     {
         $dias = (int) $request->input('dias', 30);
         $dias = in_array($dias, [7, 30, 90, 365]) ? $dias : 30;
@@ -162,8 +160,6 @@ class DashboardController extends Controller
                 'ventas_por_dia' => $this->ventasPorDia($antes),
             ],
             'ventas_por_dia' => $ventasPorDia,
-            'facturacion' => $facturacion->resumen($rango),
-            'negocio' => $negocio->resumen($rango),
             'top_vendidos' => $topVendidos,
             'top_ganancia' => $topGanancia,
             'ventas_por_categoria' => $ventasCategoria,
