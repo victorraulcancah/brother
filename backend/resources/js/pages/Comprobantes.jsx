@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Edit, FileArchive, FileMinus, FilePlus, Printer, Send } from 'lucide-react';
+import { Ban, Download, Edit, FileArchive, FileMinus, FilePlus, Printer, RefreshCw, Send } from 'lucide-react';
 import api, { asList } from '../lib/api';
-import { descargarArchivo, enviarASunat, ESTADOS_SUNAT, estaAceptado, sePuedeEnviar } from '../lib/comprobantes';
+import {
+    avisoDeBaja,
+    bajaEnCurso,
+    descargarArchivo,
+    enviarASunat,
+    ESTADOS_SUNAT,
+    estaAceptado,
+    puedeDarBaja,
+    sePuedeEnviar,
+} from '../lib/comprobantes';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PdfViewerModal from '../components/PdfViewerModal';
 import NotaElectronicaModal from '../components/comprobantes/NotaElectronicaModal';
+import BajaModal from '../components/comprobantes/BajaModal';
 import { Alert, Badge, Button, DataTable, Modal, ConResumen } from '../components/ui';
 import { cifrasDe } from '../lib/resumenes';
 import { claseAccion } from '../components/ui/acciones';
@@ -30,6 +40,7 @@ export default function Comprobantes() {
     const [verPdf, setVerPdf] = useState(null);
     const [nota, setNota] = useState(null); // { comprobante, tipo } y, al corregir, { editar }
     const [detalle, setDetalle] = useState(null);
+    const [baja, setBaja] = useState(null); // el comprobante que se va a dar de baja
 
     const load = useCallback(async () => {
         setError(null);
@@ -59,6 +70,21 @@ export default function Comprobantes() {
         }
     };
 
+    /** Reenvía la baja que no salió o pregunta por su ticket. */
+    const seguirBaja = async (c) => {
+        setEnviando(c.id);
+        try {
+            const { data } = await api.post(`/bajas/${c.ultima_baja.id}/seguir`);
+            const aviso = avisoDeBaja(data);
+            toast[aviso.tipo](aviso.texto);
+        } catch (err) {
+            toast.error(err.response?.data?.message ?? 'No se pudo consultar la baja.');
+        } finally {
+            setEnviando(null);
+            load();
+        }
+    };
+
     const descargar = (c, tipo) =>
         descargarArchivo(c, tipo).catch(() => toast.error('No se pudo descargar el archivo.'));
 
@@ -75,7 +101,7 @@ export default function Comprobantes() {
         {
             key: 'documento',
             label: 'Documento',
-            width: '145px',
+            width: '148px',
             render: (row) => (
                 <span className="inline-flex items-center gap-1.5">
                     <Badge variant="blue">{row.documento}</Badge>
@@ -88,22 +114,22 @@ export default function Comprobantes() {
         {
             key: 'fecha_emision',
             label: 'Fecha',
-            width: '95px',
+            width: '92px',
             getSearchValue: (row) => fecha(row.fecha_emision),
             render: (row) => fecha(row.fecha_emision),
         },
-        { key: 'cliente_nombre', label: 'Cliente', width: '165px' },
+        { key: 'cliente_nombre', label: 'Cliente', width: '127px' },
         {
             key: 'afectado',
             label: 'Modifica',
-            width: '85px',
+            width: '75px',
             getSearchValue: (row) => row.afectado?.documento,
             render: (row) => row.afectado?.documento ?? '—',
         },
         {
             key: 'total',
             label: 'Total',
-            width: '90px',
+            width: '85px',
             align: 'right',
             searchable: false,
             render: (row) => <span className="font-semibold">{money(row.total, row.moneda)}</span>,
@@ -111,15 +137,20 @@ export default function Comprobantes() {
         {
             key: 'estado',
             label: 'SUNAT',
-            width: '125px',
+            width: '120px',
             getSearchValue: (row) => estadoDe(row).label,
-            render: (row) => <Badge variant={estadoDe(row).variant}>{estadoDe(row).label}</Badge>,
+            render: (row) =>
+                bajaEnCurso(row) ? (
+                    <Badge variant="amber">Baja en proceso</Badge>
+                ) : (
+                    <Badge variant={estadoDe(row).variant}>{estadoDe(row).label}</Badge>
+                ),
         },
         {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            width: '224px',
+            width: '256px',
             actions: (row) => (
                 <>
                     <button aria-label="Ver PDF" title="Ver PDF" onClick={() => setVerPdf(row)} className={claseAccion('documento')}>
@@ -160,7 +191,29 @@ export default function Comprobantes() {
                             <FileArchive />
                         </button>
                     )}
-                    {estaAceptado(row) && (row.tipo === '01' || row.tipo === '03') && (
+                    {bajaEnCurso(row) && (
+                        <button
+                            aria-label="Consultar la baja"
+                            title="Consultar la baja en SUNAT"
+                            disabled={enviando !== null}
+                            onClick={() => seguirBaja(row)}
+                            className={claseAccion('confirmar')}
+                        >
+                            <RefreshCw />
+                        </button>
+                    )}
+                    {puedeDarBaja(row) && (
+                        <button
+                            aria-label="Dar de baja"
+                            title="Dar de baja ante SUNAT"
+                            disabled={enviando !== null}
+                            onClick={() => setBaja(row)}
+                            className={claseAccion('baja')}
+                        >
+                            <Ban />
+                        </button>
+                    )}
+                    {estaAceptado(row) && !bajaEnCurso(row) && (row.tipo === '01' || row.tipo === '03') && (
                         <>
                             <button
                                 aria-label="Nota de crédito"
@@ -247,6 +300,11 @@ export default function Comprobantes() {
                             ['Estado', estadoDe(detalle).label],
                             ['Respuesta SUNAT', [detalle.sunat_codigo, detalle.sunat_mensaje].filter(Boolean).join(' · ')],
                             ['Observaciones', (detalle.sunat_notas ?? []).join(' · ')],
+                            ['Baja', detalle.ultima_baja && `${detalle.ultima_baja.identificador} · ${detalle.ultima_baja.motivo}`],
+                            [
+                                'Respuesta de la baja',
+                                [detalle.ultima_baja?.sunat_codigo, detalle.ultima_baja?.sunat_mensaje].filter(Boolean).join(' · '),
+                            ],
                         ]
                             .filter(([, valor]) => valor)
                             .map(([nombre, valor]) => (
@@ -267,6 +325,17 @@ export default function Comprobantes() {
                     onClose={() => setNota(null)}
                     onCreada={() => {
                         setNota(null);
+                        load();
+                    }}
+                />
+            )}
+
+            {baja && (
+                <BajaModal
+                    comprobante={baja}
+                    onClose={() => setBaja(null)}
+                    onComunicada={() => {
+                        setBaja(null);
                         load();
                     }}
                 />

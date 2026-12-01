@@ -117,6 +117,8 @@ Route::middleware('auth:api')->group(function () {
     Route::put('comprobantes/{comprobante}', [ComprobanteController::class, 'actualizar']);
     Route::post('comprobantes/{comprobante}/notas', [ComprobanteController::class, 'nota']);
     Route::post('comprobantes/{comprobante}/enviar', [ComprobanteController::class, 'enviar']);
+    Route::post('comprobantes/{comprobante}/baja', [ComprobanteController::class, 'baja']);
+    Route::post('bajas/{baja}/seguir', [ComprobanteController::class, 'seguirBaja']);
     Route::get('comprobantes/{comprobante}/xml', [ComprobanteController::class, 'xml']);
     Route::get('comprobantes/{comprobante}/cdr', [ComprobanteController::class, 'cdr']);
 

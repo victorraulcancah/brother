@@ -19,4 +19,18 @@ interface SunatGateway
      * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
      */
     public function enviar(string $xml, array $credenciales, string $entorno): RespuestaSunat;
+
+    /**
+     * Envía una comunicación de baja o un resumen diario: responde un ticket.
+     *
+     * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
+     */
+    public function enviarResumen(string $xml, array $credenciales, string $entorno): RespuestaSunat;
+
+    /**
+     * Pregunta en qué quedó un ticket.
+     *
+     * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
+     */
+    public function consultarTicket(string $ticket, array $credenciales, string $entorno): RespuestaSunat;
 }

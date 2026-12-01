@@ -2,6 +2,7 @@
 
 namespace App\Services\Facturacion;
 
+use App\Models\Baja;
 use App\Models\Comprobante;
 use App\Models\ConfiguracionFacturacion;
 use App\Pdf\MontoEnLetras;
@@ -11,12 +12,17 @@ use Greenter\Model\Company\Address;
 use Greenter\Model\Company\Company;
 use Greenter\Model\DocumentInterface;
 use Greenter\Model\Sale\Cuota;
+use Greenter\Model\Sale\Document;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\FormaPagos\FormaPagoCredito;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\Legend;
 use Greenter\Model\Sale\Note;
 use Greenter\Model\Sale\SaleDetail;
+use Greenter\Model\Summary\Summary;
+use Greenter\Model\Summary\SummaryDetail;
+use Greenter\Model\Voided\Voided;
+use Greenter\Model\Voided\VoidedDetail;
 
 /** Pasa un comprobante guardado a los objetos con los que Greenter arma el XML. */
 class DocumentoGreenter
@@ -28,6 +34,52 @@ class DocumentoGreenter
         return in_array($comprobante->tipo, [Catalogos::FACTURA, Catalogos::BOLETA], true)
             ? $this->venta($comprobante, $config)
             : $this->nota($comprobante, $config);
+    }
+
+    /** La comunicación de baja de una factura, o el resumen diario que anula una boleta. */
+    public function baja(Baja $baja, Comprobante $c, ConfiguracionFacturacion $config): DocumentInterface
+    {
+        $emitido = new DateTime($c->fecha_emision->format('Y-m-d'));
+        $comunicado = new DateTime($baja->fecha_comunicacion->format('Y-m-d'));
+
+        if ($baja->tipo === 'RA') {
+            return (new Voided)
+                ->setCorrelativo((string) $baja->correlativo)
+                ->setFecGeneracion($emitido)
+                ->setFecComunicacion($comunicado)
+                ->setCompany($this->empresa($config))
+                ->setDetails([
+                    (new VoidedDetail)
+                        ->setTipoDoc($c->tipo)
+                        ->setSerie($c->serie)
+                        ->setCorrelativo((string) $c->numero)
+                        ->setDesMotivoBaja($baja->motivo),
+                ]);
+        }
+
+        $detalle = (new SummaryDetail)
+            ->setTipoDoc($c->tipo)
+            ->setSerieNro($c->documento)
+            ->setEstado('3') // anular
+            ->setClienteTipo($c->cliente_tipo_doc)
+            ->setClienteNro($c->cliente_num_doc)
+            ->setTotal((float) $c->total)
+            ->setMtoOperGravadas((float) $c->op_gravadas)
+            ->setMtoOperExoneradas((float) $c->op_exoneradas)
+            ->setMtoOperInafectas((float) $c->op_inafectas)
+            ->setMtoIGV((float) $c->igv);
+
+        if ($c->afectado) {
+            $detalle->setDocReferencia((new Document)->setTipoDoc($c->afectado->tipo)->setNroDoc($c->afectado->documento));
+        }
+
+        return (new Summary)
+            ->setCorrelativo((string) $baja->correlativo)
+            ->setFecGeneracion($emitido)
+            ->setFecResumen($comunicado)
+            ->setMoneda($c->moneda)
+            ->setCompany($this->empresa($config))
+            ->setDetails([$detalle]);
     }
 
     private function venta(Comprobante $c, ConfiguracionFacturacion $config): Invoice

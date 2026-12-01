@@ -10,6 +10,7 @@ const TONOS = {
     confirmar: 'bg-emerald-600 [--base:#065f46]',
     anular: 'bg-amber-600 [--base:#92400e]',
     documento: 'bg-red-600 [--base:#991b1b]',
+    baja: 'bg-slate-600 [--base:#1e293b]',
 };
 
 // La base más oscura da el relieve: al pasar el mouse se levanta y al pulsar se hunde.

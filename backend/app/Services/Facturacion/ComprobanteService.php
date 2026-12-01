@@ -120,6 +120,9 @@ class ComprobanteService
             if (! $origen->estaAceptado()) {
                 throw new InvalidArgumentException('Primero envía el comprobante a SUNAT y espera que lo acepte.');
             }
+            if ($origen->bajaEnCurso()) {
+                throw new InvalidArgumentException('Tiene una baja en curso: consulta su estado antes de emitir notas.');
+            }
             if ($origen->entorno !== $config->entorno) {
                 throw new InvalidArgumentException("El comprobante es del entorno {$origen->entorno} y ahora estás en {$config->entorno}.");
             }
@@ -204,7 +207,7 @@ class ComprobanteService
         return $comprobante->fresh(['detalles', 'afectado']);
     }
 
-    /** La boleta o factura que hoy ampara una venta (las rechazadas no cuentan). */
+    /** La boleta o factura que hoy ampara una venta (las rechazadas y anuladas no cuentan). */
     public function vigenteDe(NotaVenta $venta, ?string $entorno = null): ?Comprobante
     {
         return $this->vigenteEntre(Comprobante::where('nota_venta_id', $venta->id)->get(), $entorno);
@@ -221,7 +224,7 @@ class ComprobanteService
     {
         $candidatos = $comprobantes
             ->whereIn('tipo', [Catalogos::FACTURA, Catalogos::BOLETA])
-            ->where('estado', '!=', 'rechazado')
+            ->whereNotIn('estado', Comprobante::SIN_VALOR)
             ->sortByDesc('id');
 
         // Sin comprobantes no hace falta ni la empresa configurada.
@@ -396,7 +399,7 @@ class ComprobanteService
         $credito = $tipo === Catalogos::NOTA_CREDITO;
         $previas = $origen->notas()
             ->where('tipo', Catalogos::NOTA_CREDITO)
-            ->where('estado', '!=', 'rechazado')
+            ->whereNotIn('estado', Comprobante::SIN_VALOR)
             ->when($excepto, fn ($q) => $q->whereKeyNot($excepto))
             ->get();
 

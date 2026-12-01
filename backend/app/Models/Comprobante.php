@@ -7,11 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Comprobante extends Model
 {
+    /** Estados en los que el comprobante ya no ampara nada. */
+    public const SIN_VALOR = ['rechazado', 'anulado'];
+
+    /** Plazo para dar de baja, en días calendario. */
+    public const DIAS_PARA_BAJA = 7;
+
     protected $table = 'comprobantes';
 
     protected $guarded = ['id'];
 
-    protected $appends = ['documento', 'tipo_nombre', 'tiene_cdr', 'editable'];
+    protected $appends = ['documento', 'tipo_nombre', 'tiene_cdr', 'editable', 'baja_hasta'];
 
     protected $hidden = ['xml_path', 'cdr_path'];
 
@@ -65,6 +71,42 @@ class Comprobante extends Model
     public function estaAceptado(): bool
     {
         return in_array($this->estado, ['aceptado', 'observado'], true);
+    }
+
+    /** Las boletas y sus notas se anulan en el resumen diario. */
+    public function esDeBoleta(): bool
+    {
+        return str_starts_with((string) $this->serie, 'B');
+    }
+
+    /**
+     * Último día para darlo de baja: se cuenta desde que SUNAT lo aceptó (en las
+     * boletas, desde su emisión). Null si no está aceptado.
+     */
+    public function getBajaHastaAttribute(): ?string
+    {
+        if (! $this->estaAceptado()) {
+            return null;
+        }
+
+        $desde = $this->esDeBoleta() ? $this->fecha_emision : ($this->enviado_at ?? $this->fecha_emision);
+
+        return $desde?->copy()->addDays(self::DIAS_PARA_BAJA)->toDateString();
+    }
+
+    public function bajaEnCurso(): bool
+    {
+        return $this->bajas()->whereIn('estado', Baja::EN_CURSO)->exists();
+    }
+
+    public function bajas()
+    {
+        return $this->hasMany(Baja::class);
+    }
+
+    public function ultimaBaja()
+    {
+        return $this->hasOne(Baja::class)->latestOfMany();
     }
 
     public function detalles()

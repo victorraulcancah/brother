@@ -28,8 +28,8 @@ class TableroFacturacion
             ->whereBetween('fecha_emision', $rango)
             ->get(['id', 'tipo', 'estado', 'serie', 'numero', 'fecha_emision', 'total', 'igv', 'op_gravadas', 'op_exoneradas', 'op_inafectas']);
 
-        // Lo rechazado no vale; una nota de crédito resta.
-        $vigentes = $delPeriodo->where('estado', '!=', 'rechazado');
+        // Lo rechazado o dado de baja no vale; una nota de crédito resta.
+        $vigentes = $delPeriodo->whereNotIn('estado', Comprobante::SIN_VALOR);
         $neto = fn (string $campo) => round($vigentes->sum(
             fn (Comprobante $c) => ($c->tipo === Catalogos::NOTA_CREDITO ? -1 : 1) * (float) $c->{$campo}
         ), 2);
@@ -105,7 +105,7 @@ class TableroFacturacion
             // Igual que al facturar: un comprobante real vale siempre; uno de prueba, solo en pruebas.
             'con_comprobante' => (clone $ventas)->whereHas('comprobantes', fn ($q) => $q
                 ->whereIn('tipo', [Catalogos::FACTURA, Catalogos::BOLETA])
-                ->where('estado', '!=', 'rechazado')
+                ->whereNotIn('estado', Comprobante::SIN_VALOR)
                 ->whereIn('entorno', [$entorno, 'produccion']))->count(),
         ];
     }

@@ -8,7 +8,7 @@ namespace App\Services\Facturacion;
  * Que haya CDR no significa que SUNAT aceptó: el código dice qué pasó.
  * 0 aceptado · 2000-3999 rechazado · 4000 o más aceptado con observaciones.
  * Sin CDR ni código de rechazo es un error (de conexión o del servicio) y se
- * puede volver a enviar.
+ * puede volver a enviar. Las bajas responden primero con un ticket.
  */
 final class RespuestaSunat
 {
@@ -18,7 +18,14 @@ final class RespuestaSunat
         public readonly ?string $mensaje = null,
         public readonly array $notas = [],
         public readonly ?string $cdr = null,
+        public readonly ?string $ticket = null,
     ) {}
+
+    /** SUNAT lo recibió y todavía lo procesa. */
+    public static function enProceso(string $ticket): self
+    {
+        return new self('en_proceso', mensaje: 'SUNAT todavía lo está procesando.', ticket: $ticket);
+    }
 
     public static function conCdr(string $codigo, ?string $mensaje, array $notas, string $cdr): self
     {

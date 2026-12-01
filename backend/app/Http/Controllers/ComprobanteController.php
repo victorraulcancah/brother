@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Baja;
 use App\Models\Comprobante;
 use App\Models\NotaVenta;
+use App\Services\Facturacion\BajaService;
 use App\Services\Facturacion\Catalogos;
 use App\Services\Facturacion\ComprobanteService;
 use Closure;
@@ -21,7 +23,7 @@ class ComprobanteController extends Controller
     public function index()
     {
         return response()->json(
-            Comprobante::with('afectado:id,serie,numero,tipo', 'notaVenta:id,serie,numero')
+            Comprobante::with('afectado:id,serie,numero,tipo', 'notaVenta:id,serie,numero', 'ultimaBaja')
                 ->latest('id')
                 ->limit(1000)
                 ->get()
@@ -30,7 +32,7 @@ class ComprobanteController extends Controller
 
     public function show(Comprobante $comprobante)
     {
-        return response()->json($comprobante->load('detalles', 'afectado', 'notas', 'notaVenta:id,serie,numero'));
+        return response()->json($comprobante->load('detalles', 'afectado', 'notas', 'notaVenta:id,serie,numero', 'ultimaBaja'));
     }
 
     public function catalogos()
@@ -93,6 +95,26 @@ class ComprobanteController extends Controller
     public function enviar(Comprobante $comprobante)
     {
         return $this->conMensajes(fn () => response()->json($this->comprobantes->enviar($comprobante)));
+    }
+
+    /** Comunica a SUNAT la baja de un comprobante aceptado. */
+    public function baja(Request $request, Comprobante $comprobante, BajaService $bajas)
+    {
+        $datos = $request->validate([
+            'motivo' => 'required|string|min:3|max:100',
+            'anular_venta' => 'boolean',
+        ]);
+
+        return $this->conMensajes(fn () => response()->json(
+            $bajas->comunicar($comprobante, trim($datos['motivo']), (bool) ($datos['anular_venta'] ?? false)),
+            201,
+        ));
+    }
+
+    /** Vuelve a enviar una baja que no salió, o pregunta por su ticket. */
+    public function seguirBaja(Baja $baja, BajaService $bajas)
+    {
+        return $this->conMensajes(fn () => response()->json($bajas->seguir($baja)));
     }
 
     public function xml(Comprobante $comprobante)

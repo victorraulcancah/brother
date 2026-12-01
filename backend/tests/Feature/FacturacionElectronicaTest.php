@@ -65,6 +65,22 @@ class FacturacionElectronicaTest extends TestCase
 
                 return $this->respuesta ?? RespuestaSunat::conCdr('0', 'Aceptado', [], 'zip');
             }
+
+            public array $resumenes = [];
+
+            public ?RespuestaSunat $ticket = null;
+
+            public function enviarResumen(string $xml, array $credenciales, string $entorno): RespuestaSunat
+            {
+                $this->resumenes[] = $xml;
+
+                return RespuestaSunat::enProceso('T-'.count($this->resumenes));
+            }
+
+            public function consultarTicket(string $ticket, array $credenciales, string $entorno): RespuestaSunat
+            {
+                return $this->ticket ?? RespuestaSunat::conCdr('0', 'Aceptada', [], 'zip');
+            }
         };
         $this->app->instance(SunatGateway::class, $this->sunat);
 
@@ -333,6 +349,75 @@ class FacturacionElectronicaTest extends TestCase
 
         $servicio->enviar($nota->fresh());
         $this->putJson("/api/comprobantes/{$nota->id}", $cambio)->assertStatus(422);
+    }
+
+    public function test_la_baja_de_una_factura_espera_el_ticket_y_la_anula(): void
+    {
+        $venta = $this->vender(['comprobante' => 'factura', 'cliente_id' => $this->bodega->id]);
+        $factura = app(ComprobanteService::class)->enviar($venta->comprobantes->sole());
+        $this->sunat->ticket = RespuestaSunat::enProceso('T-1');
+
+        $baja = $this->postJson("/api/comprobantes/{$factura->id}/baja", ['motivo' => 'Error en los datos'])
+            ->assertCreated()
+            ->assertJsonPath('estado', 'en_proceso')
+            ->assertJsonPath('tipo', 'RA')
+            ->assertJsonPath('ticket', 'T-1')
+            ->json();
+
+        $this->assertStringContainsString('VoidedDocuments', $this->sunat->resumenes[0]);
+        $this->assertStringContainsString('Error en los datos', $this->sunat->resumenes[0]);
+        $this->assertSame('aceptado', $factura->fresh()->estado);
+        // Con la baja en curso no se comunica otra ni se emiten notas.
+        $this->postJson("/api/comprobantes/{$factura->id}/baja", ['motivo' => 'Otra vez'])->assertStatus(422);
+        $this->assertThrows(fn () => app(ComprobanteService::class)->emitirNota($factura, '07', '01', null), InvalidArgumentException::class);
+
+        $this->sunat->ticket = null;
+        $this->postJson("/api/bajas/{$baja['id']}/seguir")->assertOk()->assertJsonPath('estado', 'aceptada');
+
+        $this->assertSame('anulado', $factura->fresh()->estado);
+        // Sin pedirlo, la venta sigue y se puede volver a facturar con otro número.
+        $this->assertSame('emitida', $venta->fresh()->estado);
+        $this->assertSame('F001-2', app(ComprobanteService::class)->emitirDesdeVenta($venta, '01')->documento);
+        $this->postJson("/api/bajas/{$baja['id']}/seguir")->assertStatus(422);
+    }
+
+    public function test_la_boleta_se_anula_por_resumen_diario_y_puede_anular_la_venta(): void
+    {
+        $venta = $this->vender(['comprobante' => 'boleta']);
+        $boleta = app(ComprobanteService::class)->enviar($venta->comprobantes->sole());
+
+        $this->postJson("/api/comprobantes/{$boleta->id}/baja", ['motivo' => 'No se entregó', 'anular_venta' => true])
+            ->assertCreated()
+            ->assertJsonPath('estado', 'aceptada')
+            ->assertJsonPath('identificador', 'RC-'.now()->format('Ymd').'-1');
+
+        $this->assertStringContainsString('SummaryDocuments', $this->sunat->resumenes[0]);
+        $this->assertStringContainsString('B001-1', $this->sunat->resumenes[0]);
+        $this->assertSame('anulado', $boleta->fresh()->estado);
+        $this->assertSame('anulada', $venta->fresh()->estado);
+        $this->assertSame(100.0, $this->stock($this->arroz));
+    }
+
+    public function test_la_baja_se_niega_fuera_de_plazo_sin_enviar_o_con_notas_y_se_repite_si_la_rechazan(): void
+    {
+        $servicio = app(ComprobanteService::class);
+        $sinEnviar = $this->vender(['comprobante' => 'boleta'])->comprobantes->sole();
+        $baja = fn (Comprobante $c) => $this->postJson("/api/comprobantes/{$c->id}/baja", ['motivo' => 'Error']);
+
+        $baja($sinEnviar)->assertStatus(422);
+
+        $boleta = $servicio->enviar($sinEnviar);
+        $this->travel(8)->days();
+        $baja($boleta)->assertStatus(422);
+        $this->travelBack();
+
+        $this->sunat->ticket = new RespuestaSunat('rechazado', '2987', 'No procede');
+        $baja($boleta)->assertCreated()->assertJsonPath('estado', 'rechazada');
+        $this->assertSame('aceptado', $boleta->fresh()->estado);
+
+        $servicio->emitirNota($boleta, '08', '01', null, [['descripcion' => 'Interés', 'monto' => 5]]);
+        $baja($boleta)->assertStatus(422)->assertJsonPath('message', 'Tiene notas emitidas: dalas de baja primero.');
+        $this->assertCount(1, $this->sunat->resumenes);
     }
 
     public function test_el_pdf_se_genera_en_a4_y_ticket(): void

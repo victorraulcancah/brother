@@ -6,6 +6,7 @@
     @php
         $estado = match ($comprobante->estado) {
             'rechazado' => 'RECHAZADO POR SUNAT',
+            'anulado' => 'ANULADO (BAJA ANTE SUNAT)',
             'pendiente', 'error', 'enviando' => 'PENDIENTE DE ENVÍO',
             default => null,
         };
