@@ -38,6 +38,7 @@ use App\Http\Controllers\RecepcionCompraController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SubMarcaController;
+use App\Http\Controllers\TableroModuloController;
 use App\Http\Controllers\TomaInventarioController;
 use App\Http\Controllers\TransferenciaController;
 use App\Http\Controllers\UnidadMedidaController;
@@ -55,6 +56,8 @@ Route::middleware('auth:api')->group(function () {
     // Dashboard / escritorio
     Route::get('dashboard', [DashboardController::class, 'index']);
     Route::get('alertas', [AlertaController::class, 'index']);
+    Route::get('tableros/{modulo}', [TableroModuloController::class, 'show'])
+        ->whereIn('modulo', ['ventas', 'catalogo', 'compras', 'inventario', 'tesoreria', 'reportes']);
 
     // Reportes
     Route::get('reportes/utilidades', [ReporteController::class, 'utilidades']);
@@ -111,6 +114,7 @@ Route::middleware('auth:api')->group(function () {
     Route::post('comprobantes', [ComprobanteController::class, 'store']);
     Route::get('comprobantes/catalogos', [ComprobanteController::class, 'catalogos']);
     Route::get('comprobantes/{comprobante}', [ComprobanteController::class, 'show']);
+    Route::put('comprobantes/{comprobante}', [ComprobanteController::class, 'actualizar']);
     Route::post('comprobantes/{comprobante}/notas', [ComprobanteController::class, 'nota']);
     Route::post('comprobantes/{comprobante}/enviar', [ComprobanteController::class, 'enviar']);
     Route::get('comprobantes/{comprobante}/xml', [ComprobanteController::class, 'xml']);
@@ -161,6 +165,8 @@ Route::post('movimientos-caja', [MovimientoCajaController::class, 'store']);
         Route::delete('users/{id}', [UserController::class, 'destroy']);
         Route::post('users/{id}/assign-role', [UserController::class, 'assignRole']);
         Route::apiResource('roles', RoleController::class);
+
+        Route::get('tableros/gestion', [TableroModuloController::class, 'gestion']);
 
         // La firma electrónica y los datos SOL permiten emitir a nombre de la empresa.
         Route::get('facturacion/configuracion', [FacturacionConfiguracionController::class, 'show']);

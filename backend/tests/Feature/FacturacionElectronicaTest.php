@@ -229,6 +229,112 @@ class FacturacionElectronicaTest extends TestCase
         $this->assertSame('5.90', $this->xml($nota)->evaluate('string(//cac:RequestedMonetaryTotal/cbc:PayableAmount)'));
     }
 
+    public function test_editar_la_venta_antes_de_enviar_regenera_el_xml_con_el_mismo_numero(): void
+    {
+        $venta = $this->vender(['comprobante' => 'boleta']);
+        $antes = $venta->comprobantes->sole();
+
+        // 5 kg de arroz en vez de 2.
+        $this->putJson("/api/notas-venta/{$venta->id}", $this->datosVenta([
+            'cliente_id' => $this->bodega->id, 'subtotal' => 31.8, 'total' => 31.8,
+            'detalles' => [
+                ['producto_presentacion_id' => $this->arroz->id, 'cantidad' => 5, 'precio_unitario' => 4, 'subtotal' => 20],
+                ['producto_presentacion_id' => $this->leche->id, 'cantidad' => 1, 'precio_unitario' => 11.8, 'subtotal' => 11.8],
+            ],
+            'pagos' => [['forma_pago' => 'efectivo', 'monto' => 31.8, 'fecha' => now()->toDateString()]],
+        ]))->assertOk();
+
+        $boleta = Comprobante::sole();
+        $this->assertSame('B001-1', $boleta->documento);
+        $this->assertSame('pendiente', $boleta->estado);
+        $this->assertSame('31.80', $boleta->total);
+        $this->assertSame('20987654321', $boleta->cliente_num_doc);
+        $this->assertCount(2, $boleta->detalles);
+        $this->assertNotSame($antes->hash, $boleta->hash);
+        $this->assertSame('31.80', $this->xml($boleta)->evaluate('string(//cac:LegalMonetaryTotal/cbc:PayableAmount)'));
+        $this->assertSame(95.0, $this->stock($this->arroz));
+
+        // Lo que se envía es el XML nuevo.
+        app(ComprobanteService::class)->enviar($boleta);
+        $this->assertStringContainsString('31.80', $this->sunat->enviados[0]['xml']);
+    }
+
+    public function test_al_cambiar_de_mes_el_xml_viejo_se_borra(): void
+    {
+        $venta = $this->vender(['comprobante' => 'boleta']);
+        $viejo = $venta->comprobantes->sole()->xml_path;
+        $fecha = now()->subMonth()->toDateString();
+
+        app(NotaVentaService::class)->actualizar($venta, $this->datosVenta(['fecha_emision' => $fecha]));
+
+        $boleta = Comprobante::sole();
+        $this->assertSame($fecha, $boleta->fecha_emision->toDateString());
+        $this->assertNotSame($viejo, $boleta->xml_path);
+        Storage::disk('local')->assertExists($boleta->xml_path);
+        Storage::disk('local')->assertMissing($viejo);
+    }
+
+    public function test_si_los_datos_nuevos_no_se_pueden_facturar_no_cambia_nada(): void
+    {
+        $venta = $this->vender(['comprobante' => 'factura', 'cliente_id' => $this->bodega->id]);
+        $antes = $venta->comprobantes->sole();
+
+        $this->putJson("/api/notas-venta/{$venta->id}", $this->datosVenta(['cliente_id' => null]))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'La factura necesita un cliente con RUC de 11 dígitos.');
+
+        $this->assertSame($this->bodega->id, $venta->fresh()->cliente_id);
+        $this->assertSame($antes->hash, Comprobante::sole()->hash);
+        $this->assertSame(98.0, $this->stock($this->arroz));
+    }
+
+    public function test_solo_se_edita_lo_que_sunat_todavia_no_tiene(): void
+    {
+        $venta = $this->vender(['comprobante' => 'boleta']);
+        $servicio = app(ComprobanteService::class);
+        $editar = fn () => app(NotaVentaService::class)->actualizar($venta->fresh(), $this->datosVenta());
+
+        // Un envío fallido se puede corregir y vuelve a quedar por enviar.
+        $this->sunat->respuesta = RespuestaSunat::fallo('0306', 'No se pudo leer el XML');
+        $servicio->enviar(Comprobante::sole());
+        $editar();
+        $this->assertSame('pendiente', Comprobante::sole()->estado);
+        $this->assertNull(Comprobante::sole()->sunat_mensaje);
+
+        // Si SUNAT ya lo tenía registrado, no.
+        $this->sunat->respuesta = RespuestaSunat::fallo('1033', 'Ya fue registrado');
+        $servicio->enviar(Comprobante::sole());
+        $this->assertFalse(Comprobante::sole()->editable);
+        $this->assertThrows($editar, InvalidArgumentException::class);
+
+        $this->sunat->respuesta = null;
+        $servicio->enviar(Comprobante::sole());
+        $this->assertThrows($editar, InvalidArgumentException::class);
+        $this->assertSame(98.0, $this->stock($this->arroz));
+    }
+
+    public function test_una_nota_sin_enviar_se_corrige_y_una_boleta_no_por_ese_camino(): void
+    {
+        $servicio = app(ComprobanteService::class);
+        $boleta = $servicio->enviar($this->vender(['comprobante' => 'boleta'])->comprobantes->sole());
+        $nota = $servicio->emitirNota($boleta, '08', '01', null, [['descripcion' => 'Interés', 'monto' => 5.9]]);
+        $cambio = ['motivo' => '02', 'items' => [['descripcion' => 'Ajuste', 'monto' => 11.8, 'afectacion' => 'gravado']]];
+
+        $this->putJson("/api/comprobantes/{$nota->id}", $cambio)
+            ->assertOk()
+            ->assertJsonPath('documento', 'BD01-1')
+            ->assertJsonPath('total', '11.80')
+            ->assertJsonPath('motivo_descripcion', 'Aumento en el valor');
+
+        $this->assertSame('11.80', $this->xml($nota)->evaluate('string(//cac:RequestedMonetaryTotal/cbc:PayableAmount)'));
+        $this->assertCount(1, $nota->detalles()->get());
+
+        $this->putJson("/api/comprobantes/{$boleta->id}", $cambio)->assertStatus(422);
+
+        $servicio->enviar($nota->fresh());
+        $this->putJson("/api/comprobantes/{$nota->id}", $cambio)->assertStatus(422);
+    }
+
     public function test_el_pdf_se_genera_en_a4_y_ticket(): void
     {
         $boleta = $this->vender(['comprobante' => 'boleta'])->comprobantes->sole();

@@ -11,7 +11,7 @@ class Comprobante extends Model
 
     protected $guarded = ['id'];
 
-    protected $appends = ['documento', 'tipo_nombre', 'tiene_cdr'];
+    protected $appends = ['documento', 'tipo_nombre', 'tiene_cdr', 'editable'];
 
     protected $hidden = ['xml_path', 'cdr_path'];
 
@@ -45,6 +45,20 @@ class Comprobante extends Model
     public function getTieneCdrAttribute(): bool
     {
         return (bool) $this->cdr_path;
+    }
+
+    public function getEditableAttribute(): bool
+    {
+        return $this->seEdita();
+    }
+
+    /**
+     * Mientras SUNAT no lo tenga se puede corregir: no se envió, o el envío
+     * falló. El código 1033 dice que ya lo tenía registrado.
+     */
+    public function seEdita(): bool
+    {
+        return in_array($this->estado, ['pendiente', 'error'], true) && $this->sunat_codigo !== '1033';
     }
 
     /** SUNAT lo recibió y lo dio por válido (con o sin observaciones). */

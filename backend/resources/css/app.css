@@ -27,6 +27,32 @@
     --color-cream: #e9ecf0;
     --color-field: #f9fafb;
     --color-edge: #d4d8de;
+
+    /* Escritorio: las tarjetas suben al aparecer y las barras crecen. */
+    --animate-subir: subir 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    --animate-crecer: crecer 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+
+@keyframes subir {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes crecer {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+/* Lo que todavía no entra en pantalla espera, y se anima al llegar. */
+.por-ver {
+    opacity: 0;
+}
+
+.por-ver * {
+    animation-name: none !important;
 }
 
 /*

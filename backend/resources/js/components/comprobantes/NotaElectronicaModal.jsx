@@ -9,15 +9,45 @@ const money = (n, moneda = 'PEN') =>
 
 const conceptoVacio = () => ({ descripcion: '', monto: '', afectacion: 'gravado' });
 
+const lineaDe = (d) => ({
+    detalle_id: d.id,
+    descripcion: d.descripcion,
+    maximo: Number(d.cantidad),
+    incluir: false,
+    cantidad: String(Number(d.cantidad)),
+    precio_unitario: String(+Number(d.precio_unitario).toFixed(4)),
+    producto: d.producto_presentacion_id,
+});
+
+/** Las líneas del comprobante con lo que la nota ya corregía marcado. */
+function marcarCorregidas(originales, deLaNota) {
+    const lineas = originales.map(lineaDe);
+    deLaNota.forEach((d) => {
+        const linea = lineas.find(
+            (l) => !l.incluir && l.producto === d.producto_presentacion_id && l.descripcion === d.descripcion,
+        );
+        if (linea) {
+            Object.assign(linea, {
+                incluir: true,
+                cantidad: String(Number(d.cantidad)),
+                precio_unitario: String(+Number(d.precio_unitario).toFixed(4)),
+            });
+        }
+    });
+    return lineas;
+}
+
 /**
  * Nota de crédito (tipo '07') o de débito ('08') sobre una boleta o factura
- * aceptada. Se monta solo mientras está abierta, así arranca siempre limpia.
+ * aceptada; con `editar` corrige una que aún no se envió. Se monta solo mientras
+ * está abierta, así arranca siempre limpia.
  */
-export default function NotaElectronicaModal({ comprobante, tipo, onClose, onCreada }) {
+export default function NotaElectronicaModal({ comprobante, tipo, editar, onClose, onCreada }) {
     const toast = useToast();
     const credito = tipo === '07';
 
     const [catalogos, setCatalogos] = useState(null);
+    const [origen, setOrigen] = useState(null);
     const [lineas, setLineas] = useState([]);
     const [motivo, setMotivo] = useState('');
     const [descripcion, setDescripcion] = useState('');
@@ -26,21 +56,36 @@ export default function NotaElectronicaModal({ comprobante, tipo, onClose, onCre
 
     useEffect(() => {
         let vivo = true;
-        Promise.all([api.get('/comprobantes/catalogos'), api.get(`/comprobantes/${comprobante.id}`)])
-            .then(([cat, det]) => {
+        Promise.all([
+            api.get('/comprobantes/catalogos'),
+            api.get(`/comprobantes/${comprobante.id}`),
+            editar ? api.get(`/comprobantes/${editar.id}`) : null,
+        ])
+            .then(([cat, det, nota]) => {
                 if (!vivo) return;
+                const motivos = credito ? cat.data.motivos_credito : cat.data.motivos_debito;
+                const antes = nota?.data;
                 setCatalogos(cat.data);
-                setMotivo((credito ? cat.data.motivos_credito : cat.data.motivos_debito)[0].codigo);
+                setOrigen(det.data);
+                setMotivo(antes?.motivo_codigo ?? motivos[0].codigo);
+                // Si el detalle del motivo es solo su nombre, el campo queda vacío.
+                const propio = antes && antes.motivo_descripcion !== motivos.find((m) => m.codigo === antes.motivo_codigo)?.nombre;
+                setDescripcion(propio ? antes.motivo_descripcion : '');
+                const anulaTodo = antes && cat.data.motivos_credito_totales.includes(antes.motivo_codigo);
                 setLineas(
-                    det.data.detalles.map((d) => ({
-                        detalle_id: d.id,
-                        descripcion: d.descripcion,
-                        maximo: Number(d.cantidad),
-                        incluir: false,
-                        cantidad: String(Number(d.cantidad)),
-                        precio_unitario: String(+Number(d.precio_unitario).toFixed(4)),
-                    })),
+                    antes && credito && !anulaTodo
+                        ? marcarCorregidas(det.data.detalles, antes.detalles)
+                        : det.data.detalles.map(lineaDe),
                 );
+                if (antes && !credito) {
+                    setConceptos(
+                        antes.detalles.map((d) => ({
+                            descripcion: d.descripcion,
+                            monto: String(Number(d.total)),
+                            afectacion: d.afectacion,
+                        })),
+                    );
+                }
             })
             .catch(() => {
                 toast.error('No se pudo cargar el comprobante.');
@@ -66,7 +111,7 @@ export default function NotaElectronicaModal({ comprobante, tipo, onClose, onCre
         : conceptos.map((c) => ({ ...c, monto: Number(c.monto) || 0 }));
 
     const importe = total
-        ? Number(comprobante.total)
+        ? Number(origen.total)
         : items.reduce((acc, i) => acc + (credito ? i.cantidad * i.precio_unitario : i.monto), 0);
 
     const cambiarLinea = (id, cambio) =>
@@ -77,16 +122,18 @@ export default function NotaElectronicaModal({ comprobante, tipo, onClose, onCre
     const guardar = async () => {
         setGuardando(true);
         try {
-            const { data } = await api.post(`/comprobantes/${comprobante.id}/notas`, {
-                tipo,
-                motivo,
-                descripcion: descripcion.trim() || null,
-                items: total ? [] : items,
-            });
-            toast.success(`${data.tipo_nombre} ${data.documento} generada. Falta enviarla a SUNAT.`);
+            const cuerpo = { motivo, descripcion: descripcion.trim() || null, items: total ? [] : items };
+            const { data } = editar
+                ? await api.put(`/comprobantes/${editar.id}`, cuerpo)
+                : await api.post(`/comprobantes/${comprobante.id}/notas`, { tipo, ...cuerpo });
+            toast.success(
+                editar
+                    ? `${data.tipo_nombre} ${data.documento} corregida y XML generado de nuevo. Falta enviarla a SUNAT.`
+                    : `${data.tipo_nombre} ${data.documento} generada. Falta enviarla a SUNAT.`,
+            );
             onCreada();
         } catch (err) {
-            toast.error(err.response?.data?.message ?? 'No se pudo generar la nota.');
+            toast.error(err.response?.data?.message ?? 'No se pudo guardar la nota.');
         } finally {
             setGuardando(false);
         }
@@ -96,7 +143,11 @@ export default function NotaElectronicaModal({ comprobante, tipo, onClose, onCre
         <Modal
             open
             onClose={onClose}
-            title={`${credito ? 'Nota de crédito' : 'Nota de débito'} de ${comprobante.documento}`}
+            title={
+                editar
+                    ? `Editar ${editar.tipo_nombre.toLowerCase()} ${editar.documento}`
+                    : `${credito ? 'Nota de crédito' : 'Nota de débito'} de ${comprobante.documento}`
+            }
             size="xl"
             footer={
                 <>
@@ -104,7 +155,7 @@ export default function NotaElectronicaModal({ comprobante, tipo, onClose, onCre
                         Cancelar
                     </Button>
                     <Button loading={guardando} disabled={!catalogos || importe <= 0} onClick={guardar}>
-                        Generar por {money(importe, comprobante.moneda)}
+                        {editar ? 'Guardar' : 'Generar'} por {money(importe, origen?.moneda)}
                     </Button>
                 </>
             }

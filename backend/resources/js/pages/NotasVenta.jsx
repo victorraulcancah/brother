@@ -188,10 +188,14 @@ export default function NotasVenta() {
                             <FilePlus2 />
                         </button>
                     )}
-                    {row.estado !== 'anulada' && !row.comprobante && (
+                    {row.estado !== 'anulada' && (!row.comprobante || row.comprobante.editable) && (
                         <button
                             aria-label="Editar"
-                            title="Editar venta"
+                            title={
+                                row.comprobante
+                                    ? `Editar la venta (el XML de ${row.comprobante.documento} se genera de nuevo)`
+                                    : 'Editar venta'
+                            }
                             onClick={() => navigate(`/notas-venta/${row.id}/editar`)}
                             className={claseAccion('editar')}
                         >

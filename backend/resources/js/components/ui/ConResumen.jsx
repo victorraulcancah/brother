@@ -80,6 +80,8 @@ export function TarjetaResumen({
     parte,
     cargando = false,
     elegida,
+    /** Qué hace al tocarla, si no es filtrar la tabla. */
+    ayuda,
     onClick,
 }) {
     const estilo = TONOS[tono] ?? TONOS.neutro;
@@ -92,7 +94,7 @@ export function TarjetaResumen({
                 type: 'button',
                 onClick,
                 'aria-pressed': elegida,
-                title: elegida ? 'Quitar el filtro' : `Ver en la tabla: ${label}`,
+                title: ayuda ?? (elegida ? 'Quitar el filtro' : `Ver en la tabla: ${label}`),
             })}
             className={cn(
                 'group relative block w-full overflow-hidden rounded-xl border bg-white text-left shadow-sm transition',

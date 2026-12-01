@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileArchive, FileMinus, FilePlus, Printer, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Download, Edit, FileArchive, FileMinus, FilePlus, Printer, Send } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { descargarArchivo, enviarASunat, ESTADOS_SUNAT, estaAceptado, sePuedeEnviar } from '../lib/comprobantes';
 import { useToast } from '../lib/toast';
@@ -21,12 +22,13 @@ const estadoDe = (c) => ESTADOS_SUNAT[c.estado] ?? { label: c.estado, variant: '
 
 export default function Comprobantes() {
     const toast = useToast();
+    const navigate = useNavigate();
     const [filas, setFilas] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [enviando, setEnviando] = useState(null);
     const [verPdf, setVerPdf] = useState(null);
-    const [nota, setNota] = useState(null); // { comprobante, tipo }
+    const [nota, setNota] = useState(null); // { comprobante, tipo } y, al corregir, { editar }
     const [detalle, setDetalle] = useState(null);
 
     const load = useCallback(async () => {
@@ -59,6 +61,15 @@ export default function Comprobantes() {
 
     const descargar = (c, tipo) =>
         descargarArchivo(c, tipo).catch(() => toast.error('No se pudo descargar el archivo.'));
+
+    /** Una boleta o factura se corrige en su venta; una nota, en su formulario. */
+    const editar = (c) => {
+        if (c.tipo === '01' || c.tipo === '03') {
+            navigate(`/notas-venta/${c.nota_venta_id}/editar?volver=comprobantes`);
+        } else {
+            setNota({ comprobante: c.afectado, tipo: c.tipo, editar: c });
+        }
+    };
 
     const columns = [
         {
@@ -114,6 +125,17 @@ export default function Comprobantes() {
                     <button aria-label="Ver PDF" title="Ver PDF" onClick={() => setVerPdf(row)} className={claseAccion('documento')}>
                         <Printer />
                     </button>
+                    {row.editable && (
+                        <button
+                            aria-label="Editar antes de enviar"
+                            title="Editar antes de enviar (el XML se genera de nuevo)"
+                            disabled={enviando !== null}
+                            onClick={() => editar(row)}
+                            className={claseAccion('editar')}
+                        >
+                            <Edit />
+                        </button>
+                    )}
                     {sePuedeEnviar(row) && (
                         <button
                             aria-label="Enviar a SUNAT"
@@ -133,7 +155,7 @@ export default function Comprobantes() {
                             aria-label="Descargar CDR"
                             title="Descargar la respuesta de SUNAT (CDR)"
                             onClick={() => descargar(row, 'cdr')}
-                            className={claseAccion('editar')}
+                            className={claseAccion('ver')}
                         >
                             <FileArchive />
                         </button>
@@ -241,6 +263,7 @@ export default function Comprobantes() {
                 <NotaElectronicaModal
                     comprobante={nota.comprobante}
                     tipo={nota.tipo}
+                    editar={nota.editar}
                     onClose={() => setNota(null)}
                     onCreada={() => {
                         setNota(null);

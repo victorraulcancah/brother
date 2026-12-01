@@ -16,7 +16,8 @@ use InvalidArgumentException;
  * Emitir y enviar comprobantes electrónicos.
  *
  * Emitir es numerar, armar y firmar el XML: queda "pendiente". Enviar es un
- * paso aparte que alguien pide. El stock y la caja los mueve la venta; el
+ * paso aparte que alguien pide; hasta entonces se puede corregir, y cada cambio
+ * vuelve a generar el XML con el mismo número. El stock y la caja los mueve la venta; el
  * comprobante solo la documenta, salvo la nota de crédito que la anula entera.
  */
 class ComprobanteService
@@ -59,32 +60,41 @@ class ComprobanteService
                 throw new InvalidArgumentException("La venta ya tiene la {$vigente->tipo_nombre} {$vigente->documento}.");
             }
 
-            $venta->load(['cliente', 'detalles.presentacion.producto.unidadBase']);
-
-            $lineas = $this->lineasDeVenta($venta);
-            $totales = Calculo::totales($lineas);
-
-            if (abs($totales['total'] - (float) $venta->total) > 0.01) {
-                throw new InvalidArgumentException(
-                    "El detalle de la venta suma {$totales['total']} y el total es {$venta->total}. Edita la venta antes de facturar."
-                );
-            }
-
-            $emision = $fechaEmision ?: now()->toDateString();
-            $credito = $tipo === Catalogos::FACTURA && $venta->tipo_pago === 'credito';
-
-            if ($credito && (! $fechaVencimiento || $fechaVencimiento <= $emision)) {
-                throw new InvalidArgumentException('Una factura al crédito necesita una fecha de vencimiento posterior a la emisión.');
-            }
+            [$datos, $lineas] = $this->contenidoDeVenta($venta, $tipo, $fechaEmision ?: now()->toDateString(), $fechaVencimiento);
 
             return $this->registrar($config, $tipo === Catalogos::FACTURA ? 'factura' : 'boleta', [
                 'tipo' => $tipo,
                 'nota_venta_id' => $venta->id,
-                'fecha_emision' => $emision,
-                'fecha_vencimiento' => $credito ? $fechaVencimiento : null,
-                'forma_pago' => $credito ? 'credito' : 'contado',
-                'moneda' => $venta->moneda,
-            ] + $this->datosCliente($venta, $tipo) + $totales, $lineas);
+            ] + $datos, $lineas);
+        });
+    }
+
+    /**
+     * Vuelve a armar la boleta o factura aún no enviada de una venta que cambió:
+     * conserva serie y número, y genera el XML de nuevo. Se llama dentro de la
+     * transacción que edita la venta.
+     *
+     * @param  ?string  $fechaEmision  solo si cambió la fecha de la venta
+     */
+    public function rearmar(
+        Comprobante $comprobante,
+        NotaVenta $venta,
+        ?string $fechaEmision = null,
+        ?string $fechaVencimiento = null,
+    ): Comprobante {
+        $config = $this->configuracion->paraEmitir();
+
+        return DB::transaction(function () use ($comprobante, $venta, $fechaEmision, $fechaVencimiento, $config) {
+            $comprobante = $this->bloquearEditable($comprobante);
+
+            [$datos, $lineas] = $this->contenidoDeVenta(
+                $venta,
+                $comprobante->tipo,
+                $fechaEmision ?: $comprobante->fecha_emision->toDateString(),
+                $fechaVencimiento ?: $comprobante->fecha_vencimiento?->toDateString(),
+            );
+
+            return $this->reemplazar($comprobante, $config, $datos, $lineas);
         });
     }
 
@@ -98,15 +108,10 @@ class ComprobanteService
     public function emitirNota(Comprobante $origen, string $tipo, string $motivo, ?string $descripcion, array $items = []): Comprobante
     {
         $credito = $tipo === Catalogos::NOTA_CREDITO;
-        $motivos = $credito ? Catalogos::MOTIVOS_CREDITO : Catalogos::MOTIVOS_DEBITO;
-
-        if (! isset($motivos[$motivo])) {
-            throw new InvalidArgumentException('El motivo de la nota no es válido.');
-        }
-
+        $cabecera = $this->motivoDeNota($tipo, $motivo, $descripcion);
         $config = $this->configuracion->paraEmitir();
 
-        return DB::transaction(function () use ($origen, $tipo, $credito, $motivo, $motivos, $descripcion, $items, $config) {
+        return DB::transaction(function () use ($origen, $tipo, $credito, $motivo, $cabecera, $items, $config) {
             $origen = Comprobante::lockForUpdate()->with('detalles')->findOrFail($origen->id);
 
             if (! in_array($origen->tipo, [Catalogos::FACTURA, Catalogos::BOLETA], true)) {
@@ -119,28 +124,7 @@ class ComprobanteService
                 throw new InvalidArgumentException("El comprobante es del entorno {$origen->entorno} y ahora estás en {$config->entorno}.");
             }
 
-            $previas = $origen->notas()->where('tipo', Catalogos::NOTA_CREDITO)->where('estado', '!=', 'rechazado')->get();
-
-            if ($previas->whereIn('motivo_codigo', Catalogos::MOTIVOS_CREDITO_TOTALES)->isNotEmpty()) {
-                throw new InvalidArgumentException('El comprobante ya tiene una nota de crédito que lo anula.');
-            }
-
-            $total = $credito && in_array($motivo, Catalogos::MOTIVOS_CREDITO_TOTALES, true);
-
-            if ($total && $previas->isNotEmpty()) {
-                throw new InvalidArgumentException('Ya hay notas de crédito sobre este comprobante: solo puedes emitir una parcial.');
-            }
-
-            $lineas = match (true) {
-                $total => $origen->detalles->map(fn ($d) => $this->copiaDe($d))->all(),
-                $credito => $this->lineasDeCredito($origen, $items),
-                default => $this->lineasDeDebito($items),
-            };
-            $totales = Calculo::totales($lineas);
-
-            if ($credito && round($previas->sum('total') + $totales['total'], 2) > (float) $origen->total + 0.01) {
-                throw new InvalidArgumentException('Las notas de crédito no pueden superar el total del comprobante.');
-            }
+            [$totales, $lineas] = $this->contenidoDeNota($origen, $tipo, $motivo, $items);
 
             $serie = ($credito ? 'nota_credito_' : 'nota_debito_').($origen->tipo === Catalogos::FACTURA ? 'factura' : 'boleta');
 
@@ -154,9 +138,27 @@ class ComprobanteService
                 'cliente_num_doc' => $origen->cliente_num_doc,
                 'cliente_nombre' => $origen->cliente_nombre,
                 'cliente_direccion' => $origen->cliente_direccion,
-                'motivo_codigo' => $motivo,
-                'motivo_descripcion' => trim((string) $descripcion) ?: $motivos[$motivo],
-            ] + $totales, $lineas);
+            ] + $cabecera + $totales, $lineas);
+        });
+    }
+
+    /** Corrige una nota aún no enviada: mismo número, XML nuevo. */
+    public function editarNota(Comprobante $nota, string $motivo, ?string $descripcion, array $items = []): Comprobante
+    {
+        if (! in_array($nota->tipo, [Catalogos::NOTA_CREDITO, Catalogos::NOTA_DEBITO], true)) {
+            throw new InvalidArgumentException('Una boleta o factura se corrige editando su venta.');
+        }
+
+        $cabecera = $this->motivoDeNota($nota->tipo, $motivo, $descripcion);
+        $config = $this->configuracion->paraEmitir();
+
+        return DB::transaction(function () use ($nota, $motivo, $cabecera, $items, $config) {
+            $origen = Comprobante::lockForUpdate()->with('detalles')->findOrFail($nota->comprobante_afectado_id);
+            $nota = $this->bloquearEditable($nota);
+
+            [$totales, $lineas] = $this->contenidoDeNota($origen, $nota->tipo, $motivo, $items, $nota->id);
+
+            return $this->reemplazar($nota, $config, $cabecera + $totales, $lineas);
         });
     }
 
@@ -165,7 +167,7 @@ class ComprobanteService
     {
         $config = $this->configuracion->actual();
         $credenciales = $this->configuracion->credenciales($config, $comprobante->entorno);
-        $xml = $this->xmlDe($comprobante);
+        $this->xmlDe($comprobante); // sin XML no hay nada que reservar
 
         // Se reserva antes de salir a la red: un doble clic no envía dos veces.
         $reservado = Comprobante::whereKey($comprobante->id)
@@ -178,7 +180,9 @@ class ComprobanteService
             throw new InvalidArgumentException('Este comprobante ya fue enviado o se está enviando.');
         }
 
-        $respuesta = $this->sunat->enviar($xml, $credenciales, $comprobante->entorno);
+        // Ya reservado nadie lo puede corregir: este es el XML que corresponde.
+        $comprobante->refresh();
+        $respuesta = $this->sunat->enviar($this->xmlDe($comprobante), $credenciales, $comprobante->entorno);
 
         $cdr = null;
         if ($respuesta->cdr) {
@@ -186,7 +190,7 @@ class ComprobanteService
             Storage::disk('local')->put($cdr, $respuesta->cdr);
         }
 
-        $comprobante->refresh()->update([
+        $comprobante->update([
             'estado' => $respuesta->estado,
             'sunat_codigo' => $respuesta->codigo,
             'sunat_mensaje' => $respuesta->mensaje,
@@ -209,6 +213,12 @@ class ComprobanteService
     /** Lo mismo, sobre comprobantes ya cargados. */
     public function vigenteEntre(Collection $comprobantes, ?string $entorno = null): ?Comprobante
     {
+        return $this->queAmparan($comprobantes, $entorno)->first();
+    }
+
+    /** Las boletas y facturas que cuentan para una venta, la más nueva primero. */
+    public function queAmparan(Collection $comprobantes, ?string $entorno = null): Collection
+    {
         $candidatos = $comprobantes
             ->whereIn('tipo', [Catalogos::FACTURA, Catalogos::BOLETA])
             ->where('estado', '!=', 'rechazado')
@@ -216,13 +226,15 @@ class ComprobanteService
 
         // Sin comprobantes no hace falta ni la empresa configurada.
         if ($candidatos->isEmpty()) {
-            return null;
+            return $candidatos;
         }
 
         $entorno ??= $this->configuracion->actual()->entorno;
 
         // Un comprobante real manda siempre; uno de prueba, solo mientras se prueba.
-        return $candidatos->first(fn (Comprobante $c) => $c->entorno === 'produccion' || $c->entorno === $entorno);
+        return $candidatos
+            ->filter(fn (Comprobante $c) => $c->entorno === 'produccion' || $c->entorno === $entorno)
+            ->values();
     }
 
     public function xmlDe(Comprobante $comprobante): string
@@ -261,7 +273,44 @@ class ComprobanteService
             'usuario_id' => auth()->id(),
         ]);
         $comprobante->detalles()->createMany($lineas);
+        $this->archivar($comprobante, $config);
 
+        return $comprobante;
+    }
+
+    /** Cambia el contenido de un comprobante no enviado y lo deja otra vez por enviar. */
+    private function reemplazar(Comprobante $comprobante, ConfiguracionFacturacion $config, array $datos, array $lineas): Comprobante
+    {
+        if ($datos['total'] <= 0) {
+            throw new InvalidArgumentException('El comprobante no puede salir en cero.');
+        }
+
+        $cdr = $comprobante->cdr_path;
+
+        $comprobante->update($datos + [
+            'estado' => 'pendiente',
+            'sunat_codigo' => null,
+            'sunat_mensaje' => null,
+            'sunat_notas' => null,
+            'cdr_path' => null,
+            'enviado_at' => null,
+            'usuario_id' => auth()->id(),
+        ]);
+        $comprobante->detalles()->delete();
+        $comprobante->detalles()->createMany($lineas);
+        $this->archivar($comprobante, $config);
+
+        if ($cdr) {
+            DB::afterCommit(fn () => Storage::disk('local')->delete($cdr));
+        }
+
+        return $comprobante->fresh(['detalles', 'afectado']);
+    }
+
+    /** Arma el XML con lo que está guardado, lo firma y lo deja en disco. */
+    private function archivar(Comprobante $comprobante, ConfiguracionFacturacion $config): void
+    {
+        $anterior = $comprobante->xml_path;
         $xml = $this->sunat->firmar(
             $this->greenter->armar($comprobante->load('detalles', 'afectado'), $config),
             $config->certificado,
@@ -277,7 +326,102 @@ class ComprobanteService
             'hash' => $this->resumenDe($xml),
         ]);
 
+        // Si cambió de mes cambia de carpeta: el XML viejo ya no vale.
+        if ($anterior && $anterior !== $ruta) {
+            DB::afterCommit(fn () => Storage::disk('local')->delete($anterior));
+        }
+    }
+
+    /** El comprobante, bloqueado, si todavía se puede corregir. */
+    private function bloquearEditable(Comprobante $comprobante): Comprobante
+    {
+        $comprobante = Comprobante::lockForUpdate()->findOrFail($comprobante->id);
+
+        if (! $comprobante->seEdita()) {
+            throw new InvalidArgumentException(
+                "La {$comprobante->tipo_nombre} {$comprobante->documento} ya salió a SUNAT: no se puede editar."
+            );
+        }
+
         return $comprobante;
+    }
+
+    /** @return array{0: array, 1: array} datos y líneas de la boleta o factura de una venta */
+    private function contenidoDeVenta(NotaVenta $venta, string $tipo, string $emision, ?string $fechaVencimiento): array
+    {
+        $venta->load(['cliente', 'detalles.presentacion.producto.unidadBase']);
+
+        $lineas = $this->lineasDeVenta($venta);
+        $totales = Calculo::totales($lineas);
+
+        if (abs($totales['total'] - (float) $venta->total) > 0.01) {
+            throw new InvalidArgumentException(
+                "El detalle de la venta suma {$totales['total']} y el total es {$venta->total}. Edita la venta antes de facturar."
+            );
+        }
+
+        $credito = $tipo === Catalogos::FACTURA && $venta->tipo_pago === 'credito';
+
+        if ($credito && (! $fechaVencimiento || $fechaVencimiento <= $emision)) {
+            throw new InvalidArgumentException('Una factura al crédito necesita una fecha de vencimiento posterior a la emisión.');
+        }
+
+        return [[
+            'fecha_emision' => $emision,
+            'fecha_vencimiento' => $credito ? $fechaVencimiento : null,
+            'forma_pago' => $credito ? 'credito' : 'contado',
+            'moneda' => $venta->moneda,
+        ] + $this->datosCliente($venta, $tipo) + $totales, $lineas];
+    }
+
+    private function motivoDeNota(string $tipo, string $motivo, ?string $descripcion): array
+    {
+        $motivos = $tipo === Catalogos::NOTA_CREDITO ? Catalogos::MOTIVOS_CREDITO : Catalogos::MOTIVOS_DEBITO;
+
+        if (! isset($motivos[$motivo])) {
+            throw new InvalidArgumentException('El motivo de la nota no es válido.');
+        }
+
+        return ['motivo_codigo' => $motivo, 'motivo_descripcion' => trim((string) $descripcion) ?: $motivos[$motivo]];
+    }
+
+    /**
+     * Importes y líneas de una nota sobre `$origen`.
+     *
+     * @param  ?int  $excepto  la nota que se está corrigiendo, que no cuenta como previa
+     * @return array{0: array, 1: array}
+     */
+    private function contenidoDeNota(Comprobante $origen, string $tipo, string $motivo, array $items, ?int $excepto = null): array
+    {
+        $credito = $tipo === Catalogos::NOTA_CREDITO;
+        $previas = $origen->notas()
+            ->where('tipo', Catalogos::NOTA_CREDITO)
+            ->where('estado', '!=', 'rechazado')
+            ->when($excepto, fn ($q) => $q->whereKeyNot($excepto))
+            ->get();
+
+        if ($previas->whereIn('motivo_codigo', Catalogos::MOTIVOS_CREDITO_TOTALES)->isNotEmpty()) {
+            throw new InvalidArgumentException('El comprobante ya tiene una nota de crédito que lo anula.');
+        }
+
+        $total = $credito && in_array($motivo, Catalogos::MOTIVOS_CREDITO_TOTALES, true);
+
+        if ($total && $previas->isNotEmpty()) {
+            throw new InvalidArgumentException('Ya hay notas de crédito sobre este comprobante: solo puedes emitir una parcial.');
+        }
+
+        $lineas = match (true) {
+            $total => $origen->detalles->map(fn ($d) => $this->copiaDe($d))->all(),
+            $credito => $this->lineasDeCredito($origen, $items),
+            default => $this->lineasDeDebito($items),
+        };
+        $totales = Calculo::totales($lineas);
+
+        if ($credito && round($previas->sum('total') + $totales['total'], 2) > (float) $origen->total + 0.01) {
+            throw new InvalidArgumentException('Las notas de crédito no pueden superar el total del comprobante.');
+        }
+
+        return [$totales, $lineas];
     }
 
     private function carpeta(Comprobante $comprobante): string

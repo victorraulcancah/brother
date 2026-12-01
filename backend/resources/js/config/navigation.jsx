@@ -12,7 +12,6 @@ import {
     ShoppingCart,
     Truck,
     FileText,
-    FilePlus2,
     PackageCheck,
     Warehouse,
     ArrowLeftRight,
@@ -46,6 +45,7 @@ export const navigation = [
         sys: 'ventas',
         icon: ShoppingBag,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/ventas/tablero' },
             { label: 'Clientes', icon: Contact, to: '/clientes' },
             { label: 'Pedidos', icon: ClipboardList, to: '/pedidos' },
             { label: 'Notas de Venta', icon: ReceiptText, to: '/notas-venta' },
@@ -57,6 +57,7 @@ export const navigation = [
         sys: 'catalogo',
         icon: BookOpen,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/catalogo/tablero' },
             { label: 'Productos', icon: Package, to: '/productos' },
             { label: 'Categorías', icon: Tags, to: '/categorias' },
             { label: 'Marcas', icon: BadgeDollarSign, to: '/marcas' },
@@ -68,6 +69,7 @@ export const navigation = [
         sys: 'compras',
         icon: ShoppingCart,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/compras/tablero' },
             { label: 'Proveedores', icon: Truck, to: '/proveedores' },
             { label: 'Órdenes de compra', icon: FileText, to: '/ordenes-compra' },
             { label: 'Compras', icon: ShoppingBag, to: '/compras' },
@@ -79,6 +81,7 @@ export const navigation = [
         sys: 'inventario',
         icon: Warehouse,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/inventario/tablero' },
             { label: 'Almacenes', icon: Store, to: '/almacenes' },
             { label: 'Existencias', icon: Warehouse, to: '/existencias' },
             { label: 'Kardex', icon: ArrowLeftRight, to: '/kardex' },
@@ -93,6 +96,7 @@ export const navigation = [
         sys: 'tesoreria',
         icon: Wallet,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/tesoreria/tablero' },
             { label: 'Mi Caja', icon: Wallet, to: '/mi-caja' },
             { label: 'Cuentas y Medios de Pago', icon: CreditCard, to: '/metodos-de-pago' },
             { label: 'Cajas', icon: Coins, to: '/cajas' },
@@ -108,6 +112,7 @@ export const navigation = [
         sys: 'reportes',
         icon: BarChart3,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/reportes/tablero' },
             { label: 'Ganancias', icon: TrendingUp, to: '/reportes/ganancias' },
             { label: 'Utilidades', icon: LineChart, to: '/reportes/utilidades' },
         ],
@@ -118,6 +123,7 @@ export const navigation = [
         soloAdmin: true,
         icon: SlidersHorizontal,
         children: [
+            { label: 'Tablero', icon: LayoutDashboard, to: '/gestion/tablero' },
             { label: 'Roles', icon: Shield, to: '/roles' },
             { label: 'Usuarios', icon: Users, to: '/usuarios' },
             { label: 'Empresa', icon: Building2, to: '/empresa' },

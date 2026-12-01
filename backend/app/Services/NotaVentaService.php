@@ -3,6 +3,7 @@ namespace App\Services;
 
 use App\Support\Correlativo;
 use App\Models\AperturaCaja;
+use App\Models\Comprobante;
 use App\Models\CuentaPorCobrar;
 use App\Models\MotivoMovimiento;
 use App\Models\MovimientoCaja;
@@ -68,7 +69,8 @@ class NotaVentaService
 
     /**
      * Edita una venta emitida: revierte lo que había y vuelve a aplicar.
-     * Conserva serie y número — es el mismo documento corregido.
+     * Conserva serie y número — es el mismo documento corregido. Su boleta o
+     * factura, si aún no se envió, se vuelve a armar con los datos nuevos.
      */
     public function actualizar(NotaVenta $notaVenta, array $data): NotaVenta
     {
@@ -76,7 +78,11 @@ class NotaVentaService
             throw new \InvalidArgumentException('Solo se pueden editar notas de venta emitidas.');
         }
 
-        $this->exigirSinComprobante($notaVenta);
+        $porRearmar = $this->comprobantes->queAmparan($notaVenta->comprobantes()->get());
+
+        if ($enviado = $porRearmar->first(fn ($c) => ! $c->seEdita())) {
+            $this->negarPor($enviado);
+        }
 
         // Con cobros ya aplicados contra la cuenta por cobrar, revertir dejaría
         // esos pagos apuntando a una deuda que deja de existir.
@@ -87,7 +93,9 @@ class NotaVentaService
             );
         }
 
-        return DB::transaction(function () use ($notaVenta, $data) {
+        $fechaAntes = substr((string) $notaVenta->getRawOriginal('fecha_emision'), 0, 10);
+
+        return DB::transaction(function () use ($notaVenta, $data, $porRearmar, $fechaAntes) {
             $this->revertir($notaVenta);
 
             $notaVenta->detalles()->delete();
@@ -95,6 +103,17 @@ class NotaVentaService
             $notaVenta->update($this->cabecera($data));
 
             $this->aplicar($notaVenta->fresh(), $data);
+
+            // Al final: si el comprobante no se puede armar, la edición entera se deshace.
+            $fecha = substr($data['fecha_emision'], 0, 10);
+            foreach ($porRearmar as $comprobante) {
+                $this->comprobantes->rearmar(
+                    $comprobante,
+                    $notaVenta->fresh(),
+                    $fecha === $fechaAntes ? null : $fecha,
+                    $data['fecha_vencimiento'] ?? null,
+                );
+            }
 
             return $this->conRelaciones($notaVenta->fresh());
         });
@@ -124,14 +143,19 @@ class NotaVentaService
         });
     }
 
-    /** Con boleta o factura emitida, la venta solo se corrige con una nota de crédito. */
+    /** Con boleta o factura emitida, la venta no se anula por su cuenta. */
     private function exigirSinComprobante(NotaVenta $nota): void
     {
         if ($comprobante = $this->comprobantes->vigenteDe($nota)) {
-            throw new \InvalidArgumentException(
-                "La venta tiene la {$comprobante->tipo_nombre} {$comprobante->documento}: corrígela con una nota de crédito."
-            );
+            $this->negarPor($comprobante);
         }
+    }
+
+    private function negarPor(Comprobante $comprobante): never
+    {
+        throw new \InvalidArgumentException(
+            "La venta tiene la {$comprobante->tipo_nombre} {$comprobante->documento}: corrígela con una nota de crédito."
+        );
     }
 
     /* ------------------------------------------------------------------ */

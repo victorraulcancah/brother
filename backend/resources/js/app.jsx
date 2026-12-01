@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import ProveedorAccesos from './components/accesos/ProveedorAccesos';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import TableroModulo from './pages/TableroModulo';
 import Roles from './pages/Roles';
 import Usuarios from './pages/Usuarios';
 import Empresa from './pages/Empresa';
@@ -51,6 +52,12 @@ const routes = [
     // "En construcción" al entrar por la URL base o al volver del login.
     { path: '/', element: <Navigate to="/dashboard" replace /> },
     { path: '/dashboard', element: <Dashboard /> },
+    // El `key` hace que cada tablero arranque limpio al pasar de un módulo a otro.
+    ...['ventas', 'catalogo', 'compras', 'inventario', 'tesoreria', 'reportes', 'gestion'].map((modulo) => ({
+        path: `/${modulo}/tablero`,
+        element: <TableroModulo key={modulo} modulo={modulo} />,
+        soloAdmin: modulo === 'gestion',
+    })),
     { path: '/roles', element: <Roles />, soloAdmin: true },
     { path: '/usuarios', element: <Usuarios />, soloAdmin: true },
     { path: '/empresa', element: <Empresa />, soloAdmin: true },

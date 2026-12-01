@@ -11,12 +11,22 @@ import CajaPagos from '../components/productos/CajaPagos';
 import FormularioDocumento, { Observaciones, Total } from '../components/productos/FormularioDocumento';
 import TablaLineas from '../components/productos/TablaLineas';
 import { PRECIO_VENTA, num, sumarLineas } from '../components/productos/lineas';
-import { Alert, Input, SearchSelect, Seccion, Select, Spinner } from '../components/ui';
+import { Alert, Badge, Input, SearchSelect, Seccion, Select, Spinner } from '../components/ui';
+import { ESTADOS_SUNAT } from '../lib/comprobantes';
 
 /** Venta al paso: no se identifica al comprador. */
 const CLIENTE_GENERICO = 'Clientes varios';
 
 const emptyPago = () => ({ tipo: 'efectivo', cuentaId: '', billeteraId: '', monto: '' });
+
+/** Cantidades de unas líneas, sumadas por producto y en su unidad base. */
+const enUnidadBase = (detalles) =>
+    (detalles ?? []).reduce((acc, d) => {
+        const productoId = String(d.presentacion?.producto?.id ?? '');
+        const factor = Number(d.presentacion?.factor_conversion) || 1;
+        acc[productoId] = (acc[productoId] ?? 0) + (Number(d.cantidad) || 0) * factor;
+        return acc;
+    }, {});
 
 export default function CrearVenta() {
     const toast = useToast();
@@ -29,6 +39,8 @@ export default function CrearVenta() {
     const [searchParams] = useSearchParams();
     const pedidoId = searchParams.get('pedido');
     const desdePedido = Boolean(pedidoId) && !editando;
+    /** Se llega desde Comprobantes a corregir uno: al terminar se vuelve allí. */
+    const volverAComprobantes = editando && searchParams.get('volver') === 'comprobantes';
 
     const [clientes, setClientes] = useState([]);
     const [almacenes, setAlmacenes] = useState([]);
@@ -38,6 +50,8 @@ export default function CrearVenta() {
     const [billeteras, setBilleteras] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    /** La boleta o factura de la venta que se edita, si tiene. */
+    const [comprobante, setComprobante] = useState(null);
 
     const [form, setForm] = useState({
         cliente_id: '',
@@ -52,8 +66,9 @@ export default function CrearVenta() {
     /** Productos ya agregados a la venta. */
     const [items, setItems] = useState([]);
     /**
-     * Lo que el propio pedido tiene reservado (en unidad base, por producto). Al
-     * convertirlo esa reserva se libera, así que cuenta como disponible para esta venta.
+     * Lo que ya es de este documento (en unidad base, por producto): la reserva
+     * del pedido que se convierte, o lo vendido en la venta que se edita. Al
+     * guardar se libera, así que cuenta como disponible.
      */
     const [reservaPropia, setReservaPropia] = useState({ almacenId: null, porProducto: {} });
 
@@ -96,7 +111,10 @@ export default function CrearVenta() {
                     fecha_emision: String(venta.fecha_emision ?? '').slice(0, 10) || hoy(),
                     tipo_pago: venta.tipo_pago ?? 'contado',
                     observaciones: venta.observaciones ?? '',
+                    fecha_vencimiento: String(venta.comprobante?.fecha_vencimiento ?? '').slice(0, 10),
                 });
+                setComprobante(venta.comprobante ?? null);
+                setReservaPropia({ almacenId: String(venta.almacen_id), porProducto: enUnidadBase(venta.detalles) });
 
                 setItems(
                     (venta.detalles ?? []).map((d) => ({
@@ -150,13 +168,7 @@ export default function CrearVenta() {
                     })),
                 );
 
-                const porProducto = {};
-                detalles.forEach((d) => {
-                    const productoId = String(d.presentacion?.producto?.id ?? '');
-                    const factor = Number(d.presentacion?.factor_conversion) || 1;
-                    porProducto[productoId] = (porProducto[productoId] ?? 0) + (Number(d.cantidad) || 0) * factor;
-                });
-                setReservaPropia({ almacenId: String(pedido.almacen_id), porProducto });
+                setReservaPropia({ almacenId: String(pedido.almacen_id), porProducto: enUnidadBase(detalles) });
             }
         } catch {
             toast.error('No se pudieron cargar los datos.');
@@ -263,7 +275,8 @@ export default function CrearVenta() {
         0,
     );
     const esContado = form.tipo_pago === 'contado';
-    const pideVencimiento = !editando && form.comprobante === 'factura' && !esContado;
+    const esFactura = editando ? comprobante?.tipo === '01' : form.comprobante === 'factura';
+    const pideVencimiento = esFactura && !esContado;
 
     /** En modo simple hay un solo pago que cubre el total. */
     const pagosEfectivos = mixto ? pagos : [{ ...pagos[0], monto: String(total) }];
@@ -280,6 +293,9 @@ export default function CrearVenta() {
         });
     };
 
+    const volver = () =>
+        navigate(desdePedido ? '/pedidos' : volverAComprobantes ? '/comprobantes' : '/notas-venta');
+
     const guardar = async () => {
         if (items.length === 0) return toast.error('Agrega al menos un producto.');
         if (!form.almacen_id) return toast.error('Selecciona el almacén.');
@@ -287,7 +303,7 @@ export default function CrearVenta() {
             return toast.error('Para una venta al crédito debes seleccionar un cliente.');
         }
         const cliente = clientes.find((c) => String(c.id) === String(form.cliente_id));
-        if (!editando && form.comprobante === 'factura') {
+        if (esFactura) {
             if (cliente?.tipo_documento !== 'RUC') return toast.error('La factura necesita un cliente con RUC.');
             if (pideVencimiento && !form.fecha_vencimiento) return toast.error('Indica cuándo vence la factura.');
         }
@@ -350,12 +366,8 @@ export default function CrearVenta() {
                 total,
                 observaciones: form.observaciones,
                 serie: 'NV01',
-                ...(editando
-                    ? {}
-                    : {
-                          comprobante: form.comprobante,
-                          fecha_vencimiento: pideVencimiento ? form.fecha_vencimiento : null,
-                      }),
+                ...(editando ? {} : { comprobante: form.comprobante }),
+                fecha_vencimiento: pideVencimiento ? form.fecha_vencimiento : null,
                 detalles,
                 pagos: pagosPayload,
             };
@@ -370,7 +382,9 @@ export default function CrearVenta() {
 
             toast.success(
                 editando
-                    ? 'Venta actualizada. Stock y caja recalculados.'
+                    ? comprobante
+                        ? `Venta actualizada y XML de la ${comprobante.tipo_nombre.toLowerCase()} ${comprobante.documento} generado de nuevo.`
+                        : 'Venta actualizada. Stock y caja recalculados.'
                     : desdePedido
                       ? 'Pedido convertido en venta. Reserva liberada y stock descontado.'
                       : 'Venta registrada. Stock descontado del almacén.',
@@ -378,7 +392,7 @@ export default function CrearVenta() {
             if (!editando && form.comprobante !== 'nota_venta') {
                 toast.success('Comprobante generado: envíalo a SUNAT desde Comprobantes electrónicos.');
             }
-            navigate(desdePedido ? '/pedidos' : '/notas-venta');
+            volver();
         } catch (err) {
             const msg = err.response?.data?.message;
             const firstErr = err.response?.data?.errors
@@ -400,17 +414,23 @@ export default function CrearVenta() {
         );
     }
 
-    const volver = () => navigate(desdePedido ? '/pedidos' : '/notas-venta');
-
     return (
         <Layout>
             <FormularioDocumento
-                titulo={editando ? 'Editar venta' : desdePedido ? 'Convertir pedido en venta' : 'Nueva venta'}
+                titulo={
+                    comprobante
+                        ? `Editar ${comprobante.tipo_nombre.toLowerCase()} ${comprobante.documento}`
+                        : editando
+                          ? 'Editar venta'
+                          : desdePedido
+                            ? 'Convertir pedido en venta'
+                            : 'Nueva venta'
+                }
                 cantidad={items.length}
                 onVolver={volver}
                 onGuardar={guardar}
                 guardando={saving}
-                textoGuardar={editando ? 'Guardar cambios' : 'Registrar venta'}
+                textoGuardar={comprobante ? 'Guardar y generar XML' : editando ? 'Guardar cambios' : 'Registrar venta'}
                 productos={
                     <>
                         {!form.almacen_id ? (
@@ -538,6 +558,34 @@ export default function CrearVenta() {
                                     { value: 'factura', label: 'Factura electrónica' },
                                 ]}
                             />
+                            {pideVencimiento && (
+                                <Input
+                                    label="Vence el"
+                                    type="date"
+                                    value={form.fecha_vencimiento}
+                                    onChange={(e) => setField('fecha_vencimiento', e.target.value)}
+                                />
+                            )}
+                        </div>
+                    </Seccion>
+                )}
+
+                {editando && comprobante && (
+                    <Seccion title="Comprobante">
+                        <div className="flex flex-col gap-3">
+                            <p className="flex items-center justify-between gap-3 text-sm">
+                                <span className="font-semibold text-warm-900">
+                                    {comprobante.tipo_nombre} {comprobante.documento}
+                                </span>
+                                <Badge variant={ESTADOS_SUNAT[comprobante.estado]?.variant ?? 'gray'}>
+                                    {ESTADOS_SUNAT[comprobante.estado]?.label ?? comprobante.estado}
+                                </Badge>
+                            </p>
+                            {!comprobante.editable && (
+                                <Alert variant="warning">
+                                    Ya salió a SUNAT: esta venta se corrige con una nota de crédito.
+                                </Alert>
+                            )}
                             {pideVencimiento && (
                                 <Input
                                     label="Vence el"

@@ -1,360 +1,233 @@
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-    AlertTriangle, ArrowDownCircle, ArrowUpCircle, Boxes, Coins,
-    PackageX, PiggyBank, Receipt, Sparkles, TrendingUp, Wallet,
+    Banknote,
+    Boxes,
+    Coins,
+    HandCoins,
+    Hourglass,
+    PackageOpen,
+    PiggyBank,
+    Receipt,
+    ReceiptText,
+    ShoppingBag,
+    TrendingDown,
+    TrendingUp,
+    TriangleAlert,
+    Trophy,
+    Users,
+    Wallet,
 } from 'lucide-react';
-import {
-    Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend,
-    Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts';
-import api from '../lib/api';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
-import { Alert, Badge, Card, Spinner } from '../components/ui';
-
-const money = (n) =>
-    new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(n) || 0);
-const num = (n) => new Intl.NumberFormat('es-PE').format(Number(n) || 0);
-
-// Paleta cálida del proyecto + colores de apoyo
-const PRIMARY = '#2563eb';
-const GREEN = '#16a34a';
-const RED = '#dc2626';
-const AMBER = '#f59e0b';
-const CAT_COLORS = ['#2563eb', '#3b82f6', '#60a5fa', '#6b7280', '#1f2937', '#93c5fd', '#1d4ed8', '#1e3a8a'];
-
-const RANGOS = [
-    { value: 7, label: '7 días' },
-    { value: 30, label: '30 días' },
-    { value: 90, label: '90 días' },
-    { value: 365, label: '1 año' },
-];
-
-const fechaCorta = (v) => {
-    const s = String(v).slice(0, 10);
-    const [, m, d] = s.split('-');
-    return m && d ? `${d}/${m}` : s;
-};
-
-function KpiCard({ icon: Icon, label, value, accent = 'text-primary-600', bg = 'bg-primary-50', hint }) {
-    return (
-        <Card className="flex items-center gap-3">
-            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${bg} ${accent}`}>
-                <Icon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-                <p className="truncate text-xs font-medium uppercase tracking-wide text-warm-500">{label}</p>
-                <p className="truncate text-lg font-extrabold text-warm-900">{value}</p>
-                {hint && <p className="truncate text-xs text-warm-400">{hint}</p>}
-            </div>
-        </Card>
-    );
-}
-
-function ChartCard({ title, subtitle, children, className = '' }) {
-    return (
-        <Card className={className}>
-            <div className="mb-3">
-                <h2 className="text-sm font-bold text-warm-900">{title}</h2>
-                {subtitle && <p className="text-xs text-warm-500">{subtitle}</p>}
-            </div>
-            {children}
-        </Card>
-    );
-}
-
-const tooltipStyle = {
-    borderRadius: 12,
-    border: '1px solid #d4d8de',
-    fontSize: 12,
-    boxShadow: '0 8px 24px rgba(0,0,0,.08)',
-};
-
-const EmptyChart = ({ text = 'Sin datos en este periodo' }) => (
-    <div className="flex h-full items-center justify-center text-sm text-warm-400">{text}</div>
-);
+import { Alert, Badge, cn } from '../components/ui';
+import { TarjetaResumen } from '../components/ui/ConResumen';
+import {
+    ContadoYCredito,
+    FlujoDeCaja,
+    Ranking,
+    TendenciaVentas,
+    VentasPorCategoria,
+} from '../components/dashboard/graficos';
+import { Apartado, Esqueleto, Indicador, ListaAviso, ProductoEstrella } from '../components/dashboard/tarjetas';
+import SelectorPeriodo from '../components/dashboard/SelectorPeriodo';
+import useTablero from '../components/dashboard/useTablero';
+import { AntiguedadDeDeudas, CuandoSeVende, IngresosPorMetodo, VentasYCompras } from '../components/dashboard/negocio';
+import FacturacionElectronica from '../components/dashboard/facturacion';
+import Aparece from '../components/dashboard/Aparece';
+import Cifra from '../components/dashboard/Cifra';
+import { money, num, serieDeVentas } from '../components/dashboard/formato';
 
 export default function Dashboard() {
-    const [dias, setDias] = useState(30);
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    const load = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const res = await api.get(`/dashboard?dias=${dias}`);
-            setData(res.data);
-        } catch {
-            setError('No se pudo cargar el dashboard.');
-        } finally {
-            setLoading(false);
-        }
-    }, [dias]);
-
-    useEffect(() => {
-        load();
-    }, [load]);
-
-    const k = data?.kpis ?? {};
-    const insights = data?.insights ?? {};
-    const estrella = insights.producto_estrella;
+    const navigate = useNavigate();
+    const { dias, setDias, data, loading, error, load } = useTablero('/dashboard');
 
     return (
         <Layout>
-            <PageHeader title="Escritorio" />
-
-            {/* Selector de rango */}
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-                <span className="text-sm text-warm-500">Periodo:</span>
-                {RANGOS.map((r) => (
-                    <button
-                        key={r.value}
-                        onClick={() => setDias(r.value)}
-                        className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                            dias === r.value
-                                ? 'bg-primary-600 text-white'
-                                : 'bg-white text-warm-600 ring-1 ring-inset ring-edge hover:bg-primary-50'
-                        }`}
-                    >
-                        {r.label}
-                    </button>
-                ))}
-            </div>
+            <PageHeader
+                title="Escritorio"
+                actions={<SelectorPeriodo dias={dias} onCambiar={setDias} onActualizar={load} cargando={loading} />}
+            />
 
             {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
-            {loading ? (
-                <div className="flex items-center justify-center py-24">
-                    <Spinner size="lg" className="text-primary-600" />
+            {data ? (
+                // Al cambiar de periodo lo anterior queda a la vista, atenuado, hasta que llegue lo nuevo.
+                <div className={cn('space-y-4 transition-opacity', loading && 'pointer-events-none opacity-60')}>
+                    <Contenido data={data} ir={navigate} />
                 </div>
             ) : (
-                <>
-                    {/* KPIs */}
-                    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <KpiCard icon={Coins} label="Ventas" value={money(k.ventas_total)} hint={`${num(k.num_ventas)} ventas`} />
-                        <KpiCard icon={Receipt} label="Ticket promedio" value={money(k.ticket_promedio)} accent="text-blue-600" bg="bg-blue-50" />
-                        <KpiCard icon={TrendingUp} label="Margen estimado" value={money(k.margen_estimado)} accent="text-green-600" bg="bg-green-50" />
-                        <KpiCard icon={Wallet} label="Por cobrar" value={money(k.por_cobrar)} accent="text-amber-600" bg="bg-amber-50" />
-                        <KpiCard icon={ArrowUpCircle} label="Por pagar" value={money(k.por_pagar)} accent="text-red-600" bg="bg-red-50" />
-                        <KpiCard icon={PiggyBank} label="Capital en stock" value={money(k.capital_inmovilizado)} accent="text-purple-600" bg="bg-purple-50" hint="dinero inmovilizado" />
-                        <KpiCard icon={AlertTriangle} label="Alertas de stock" value={num(k.productos_alerta)} accent="text-red-600" bg="bg-red-50" hint="productos por reponer" />
-                        <KpiCard icon={Boxes} label="N° de ventas" value={num(k.num_ventas)} accent="text-primary-600" bg="bg-primary-50" />
-                    </div>
-
-                    {/* Producto estrella */}
-                    {estrella && (
-                        <div className="mb-6 flex items-center gap-4 rounded-2xl bg-gradient-to-r from-primary-600 to-primary-500 p-5 text-white shadow-sm">
-                            <Sparkles className="h-8 w-8 shrink-0" />
-                            <div className="min-w-0">
-                                <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Producto estrella del periodo</p>
-                                <p className="truncate text-lg font-extrabold">{estrella.producto}</p>
-                                <p className="text-sm text-white/90">
-                                    {num(estrella.unidades)} unidades · {money(estrella.total)} vendidos · <strong>{money(estrella.ganancia)} de ganancia</strong>
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Fila 1: tendencia + categorías */}
-                    <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                        <ChartCard title="Tendencia de ventas" subtitle="Total vendido por día" className="lg:col-span-2">
-                            <div className="h-72">
-                                {data.ventas_por_dia?.length ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={data.ventas_por_dia} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                                            <defs>
-                                                <linearGradient id="gVentas" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor={PRIMARY} stopOpacity={0.35} />
-                                                    <stop offset="95%" stopColor={PRIMARY} stopOpacity={0} />
-                                                </linearGradient>
-                                            </defs>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                                            <XAxis dataKey="fecha" tickFormatter={fechaCorta} tick={{ fontSize: 11 }} stroke="#6b7280" />
-                                            <YAxis tick={{ fontSize: 11 }} stroke="#6b7280" width={48} />
-                                            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [money(v), 'Ventas']} labelFormatter={fechaCorta} />
-                                            <Area type="monotone" dataKey="total" stroke={PRIMARY} strokeWidth={2} fill="url(#gVentas)" />
-                                        </AreaChart>
-                                    </ResponsiveContainer>
-                                ) : <EmptyChart />}
-                            </div>
-                        </ChartCard>
-
-                        <ChartCard title="Ventas por categoría" subtitle="Participación en el total">
-                            <div className="h-72">
-                                {data.ventas_por_categoria?.length ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <PieChart>
-                                            <Pie data={data.ventas_por_categoria} dataKey="total" nameKey="categoria" cx="50%" cy="50%" outerRadius={90} innerRadius={45} paddingAngle={2}>
-                                                {data.ventas_por_categoria.map((_, i) => (
-                                                    <Cell key={i} fill={CAT_COLORS[i % CAT_COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip contentStyle={tooltipStyle} formatter={(v) => money(v)} />
-                                            <Legend wrapperStyle={{ fontSize: 11 }} />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                ) : <EmptyChart />}
-                            </div>
-                        </ChartCard>
-                    </div>
-
-                    {/* Fila 2: top vendidos + top ganancia */}
-                    <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <ChartCard title="Top 10 más vendidos" subtitle="Por unidades">
-                            <div className="h-80">
-                                {data.top_vendidos?.length ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={data.top_vendidos} layout="vertical" margin={{ left: 10, right: 16 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={false} />
-                                            <XAxis type="number" tick={{ fontSize: 11 }} stroke="#6b7280" />
-                                            <YAxis type="category" dataKey="producto" width={120} tick={{ fontSize: 10 }} stroke="#6b7280" />
-                                            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [num(v), 'Unidades']} />
-                                            <Bar dataKey="unidades" fill={PRIMARY} radius={[0, 6, 6, 0]} />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                ) : <EmptyChart />}
-                            </div>
-                        </ChartCard>
-
-                        <ChartCard title="Top 10 por ganancia" subtitle="Margen generado (venta − costo)">
-                            <div className="h-80">
-                                {data.top_ganancia?.length ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={data.top_ganancia} layout="vertical" margin={{ left: 10, right: 16 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={false} />
-                                            <XAxis type="number" tick={{ fontSize: 11 }} stroke="#6b7280" />
-                                            <YAxis type="category" dataKey="producto" width={120} tick={{ fontSize: 10 }} stroke="#6b7280" />
-                                            <Tooltip contentStyle={tooltipStyle} formatter={(v) => [money(v), 'Ganancia']} />
-                                            <Bar dataKey="ganancia" fill={GREEN} radius={[0, 6, 6, 0]} />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                ) : <EmptyChart />}
-                            </div>
-                        </ChartCard>
-                    </div>
-
-                    {/* Fila 3: pago tipo + caja */}
-                    <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <ChartCard title="Contado vs Crédito" subtitle="Cómo te pagan las ventas">
-                            <div className="h-64">
-                                {data.pago_tipo?.length ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <PieChart>
-                                            <Pie data={data.pago_tipo} dataKey="total" nameKey="tipo" cx="50%" cy="50%" outerRadius={90} label={(e) => e.tipo}>
-                                                {data.pago_tipo.map((e, i) => (
-                                                    <Cell key={i} fill={e.tipo === 'contado' ? GREEN : AMBER} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip contentStyle={tooltipStyle} formatter={(v) => money(v)} />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                ) : <EmptyChart />}
-                            </div>
-                        </ChartCard>
-
-                        <ChartCard title="Ingresos vs Egresos de caja" subtitle="Movimientos del periodo">
-                            <div className="h-64">
-                                {data.caja?.length ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={data.caja} margin={{ left: 0, right: 10 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                                            <XAxis dataKey="tipo" tick={{ fontSize: 11 }} stroke="#6b7280" />
-                                            <YAxis tick={{ fontSize: 11 }} stroke="#6b7280" width={48} />
-                                            <Tooltip contentStyle={tooltipStyle} formatter={(v) => money(v)} />
-                                            <Bar dataKey="total" radius={[6, 6, 0, 0]}>
-                                                {data.caja.map((e, i) => (
-                                                    <Cell key={i} fill={e.tipo === 'ingreso' ? GREEN : RED} />
-                                                ))}
-                                            </Bar>
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                ) : <EmptyChart />}
-                            </div>
-                        </ChartCard>
-                    </div>
-
-                    {/* Insights inteligentes */}
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <ChartCard title="🔴 Reposición urgente" subtitle="Tus más vendidos que ya están bajos de stock">
-                            <InsightList
-                                items={insights.reposicion_urgente}
-                                empty="Sin urgencias. Tu stock de los más vendidos está sano."
-                                render={(r) => (
-                                    <>
-                                        <span className="truncate">{r.producto}</span>
-                                        <span className="shrink-0 text-right">
-                                            <Badge variant={r.stock <= 0 ? 'red' : 'amber'}>{num(r.stock)} en stock</Badge>
-                                            <span className="ml-2 text-xs text-warm-400">vendió {num(r.unidades)}</span>
-                                        </span>
-                                    </>
-                                )}
-                            />
-                        </ChartCard>
-
-                        <ChartCard title="⚠️ Venden mucho, margen bajo" subtitle="Candidatos a subir precio o negociar costo">
-                            <InsightList
-                                items={insights.margen_bajo}
-                                empty="Sin datos suficientes."
-                                render={(r) => (
-                                    <>
-                                        <span className="truncate">{r.producto}</span>
-                                        <span className="shrink-0 text-right">
-                                            <Badge variant="amber">{money(r.margen_unitario)}/u</Badge>
-                                            <span className="ml-2 text-xs text-warm-400">{num(r.unidades)} u</span>
-                                        </span>
-                                    </>
-                                )}
-                            />
-                        </ChartCard>
-
-                        <ChartCard title="🐌 Sin rotación" subtitle="Tienen stock pero no se vendieron en el periodo">
-                            <InsightList
-                                items={insights.sin_rotacion}
-                                empty="Todo lo que tienes en stock ha rotado. 👌"
-                                render={(r) => (
-                                    <>
-                                        <span className="truncate">{r.producto}</span>
-                                        <Badge variant="gray">{num(r.stock)} en stock</Badge>
-                                    </>
-                                )}
-                            />
-                        </ChartCard>
-
-                        <ChartCard title="📦 Bajo stock / quiebre" subtitle="Productos en o bajo el mínimo">
-                            <InsightList
-                                items={data.bajo_stock}
-                                empty="Sin productos bajos de stock."
-                                render={(r) => (
-                                    <>
-                                        <span className="truncate">{r.producto}</span>
-                                        <span className="shrink-0 text-right">
-                                            <Badge variant={r.stock <= 0 ? 'red' : 'amber'}>{num(r.stock)}</Badge>
-                                            <span className="ml-2 text-xs text-warm-400">mín {num(r.minimo)}</span>
-                                        </span>
-                                    </>
-                                )}
-                            />
-                        </ChartCard>
-                    </div>
-                </>
+                loading && <Esqueleto />
             )}
         </Layout>
     );
 }
 
-function InsightList({ items, render, empty }) {
-    if (!items?.length) {
-        return <p className="py-6 text-center text-sm text-warm-400">{empty}</p>;
-    }
+/** Con memoria: pedir datos nuevos no vuelve a dibujar lo que ya está. */
+const Contenido = memo(function Contenido({ data, ir }) {
+    const k = data.kpis;
+    const antes = data.anterior;
+    const negocio = data.negocio;
+    const insights = data.insights ?? {};
+    const pago = (tipo) => data.pago_tipo?.find((p) => p.tipo === tipo)?.total ?? 0;
+    const puntos = useMemo(() => serieDeVentas(data.rango, data.ventas_por_dia ?? [], data.anterior), [data]);
+
     return (
-        <ul className="divide-y divide-gray-100">
-            {items.map((r, i) => (
-                <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm text-warm-800">
-                    {render(r)}
-                </li>
-            ))}
-        </ul>
+        <>
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                {[
+                    { label: 'Ventas', icono: Banknote, fondo: 'azul', actual: k.ventas_total, anterior: antes?.ventas_total },
+                    { label: 'Ganancia estimada', icono: TrendingUp, fondo: 'verde', actual: k.margen_estimado, anterior: antes?.margen_estimado },
+                    { label: 'Ticket promedio', icono: Receipt, fondo: 'violeta', actual: k.ticket_promedio, anterior: antes?.ticket_promedio },
+                    { label: 'N° de ventas', icono: ReceiptText, fondo: 'naranja', actual: k.num_ventas, anterior: antes?.num_ventas, formato: num },
+                ].map((indicador, i) => (
+                    <Aparece key={indicador.label} retraso={i * 70}>
+                        <Indicador {...indicador} />
+                    </Aparece>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                {[
+                    { label: 'Por cobrar', valor: k.por_cobrar, formato: money, icono: HandCoins, tono: 'ambar', vista: '/cuentas-por-cobrar' },
+                    { label: 'Por pagar', valor: k.por_pagar, formato: money, icono: Coins, tono: 'rojo', vista: '/cuentas-por-pagar' },
+                    { label: 'Capital en stock', valor: k.capital_inmovilizado, formato: money, icono: PiggyBank, tono: 'modulo', vista: '/existencias' },
+                    { label: 'Alertas de stock', valor: k.productos_alerta, formato: num, icono: TriangleAlert, tono: 'rojo', vista: '/existencias' },
+                ].map(({ vista, valor, formato, ...tarjeta }, i) => (
+                    <Aparece key={tarjeta.label} retraso={280 + i * 60}>
+                        <TarjetaResumen
+                            {...tarjeta}
+                            valor={<Cifra valor={valor} formato={formato} />}
+                            ayuda={`Abrir ${tarjeta.label.toLowerCase()}`}
+                            onClick={() => ir(vista)}
+                        />
+                    </Aparece>
+                ))}
+            </div>
+
+            <Apartado titulo="Ventas" icono={TrendingUp} />
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <Aparece className="xl:col-span-2">
+                    <TendenciaVentas puntos={puntos} total={k.ventas_total} totalAnterior={antes?.ventas_total} />
+                </Aparece>
+                <Aparece retraso={90}>
+                    <VentasPorCategoria categorias={data.ventas_por_categoria} />
+                </Aparece>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <Aparece className="xl:col-span-2">
+                    <CuandoSeVende celdas={negocio.horas} />
+                </Aparece>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1">
+                    <Aparece retraso={90}>
+                        <ProductoEstrella producto={insights.producto_estrella} />
+                    </Aparece>
+                    <Aparece retraso={180}>
+                        <ContadoYCredito contado={pago('contado')} credito={pago('credito')} />
+                    </Aparece>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <Aparece>
+                    <Ranking titulo="Más vendidos (unidades)" icono={Trophy} filas={data.top_vendidos} campo="unidades" />
+                </Aparece>
+                <Aparece retraso={90}>
+                    <Ranking titulo="Los que más ganancia dejan" icono={TrendingUp} filas={data.top_ganancia} campo="ganancia" formato={money} barra="bg-emerald-500" />
+                </Aparece>
+                <Aparece retraso={180}>
+                    <Ranking
+                        titulo="Mejores clientes"
+                        icono={Users}
+                        filas={negocio.top_clientes}
+                        nombre="cliente"
+                        campo="total"
+                        formato={money}
+                        detalle={(c) => `${num(c.ventas)} ${c.ventas === 1 ? 'venta' : 'ventas'}`}
+                        barra="bg-violet-500"
+                    />
+                </Aparece>
+            </div>
+
+            <FacturacionElectronica datos={data.facturacion} rango={data.rango} ir={ir} />
+
+            <Apartado titulo="Compras, caja y deudas" icono={Wallet} />
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <Aparece className="xl:col-span-2">
+                    <VentasYCompras rango={data.rango} ventas={data.ventas_por_dia} compras={negocio.compras_por_dia} />
+                </Aparece>
+                <Aparece retraso={90}>
+                    <FlujoDeCaja caja={data.caja} />
+                </Aparece>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <Aparece className="xl:col-span-2">
+                    <AntiguedadDeDeudas tramos={negocio.antiguedad} />
+                </Aparece>
+                <Aparece retraso={90}>
+                    <IngresosPorMetodo metodos={negocio.ingresos_por_metodo} />
+                </Aparece>
+            </div>
+
+            <Apartado titulo="Inventario" icono={Boxes} />
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
+                <Aparece retraso={0}>
+                    <ListaAviso
+                        titulo="Reposición urgente"
+                        icono={ShoppingBag}
+                        filas={insights.reposicion_urgente}
+                        vacio="Los más vendidos tienen stock suficiente"
+                        detalle={(r) => (
+                            <>
+                                <span className="text-xs text-warm-500">vendió {num(r.unidades)}</span>
+                                <Badge variant={r.stock <= 0 ? 'red' : 'amber'}>{num(r.stock)}</Badge>
+                            </>
+                        )}
+                    />
+                </Aparece>
+                <Aparece retraso={80}>
+                    <ListaAviso
+                        titulo="Margen bajo"
+                        icono={TrendingDown}
+                        filas={insights.margen_bajo}
+                        vacio="Sin datos suficientes"
+                        detalle={(r) => (
+                            <>
+                                <span className="text-xs text-warm-500">{num(r.unidades)} u</span>
+                                <Badge variant={r.margen_unitario < 0 ? 'red' : 'amber'}>{money(r.margen_unitario)}/u</Badge>
+                            </>
+                        )}
+                    />
+                </Aparece>
+                <Aparece retraso={160}>
+                    <ListaAviso
+                        titulo="Sin rotación"
+                        icono={Hourglass}
+                        filas={insights.sin_rotacion}
+                        vacio="Todo lo que hay en stock se ha vendido"
+                        detalle={(r) => <Badge variant="gray">{num(r.stock)} en stock</Badge>}
+                    />
+                </Aparece>
+                <Aparece retraso={240}>
+                    <ListaAviso
+                        titulo="Bajo stock"
+                        icono={PackageOpen}
+                        filas={data.bajo_stock}
+                        vacio="Ningún producto bajo el mínimo"
+                        detalle={(r) => (
+                            <>
+                                <span className="text-xs text-warm-500">mín. {num(r.minimo)}</span>
+                                <Badge variant={r.stock <= 0 ? 'red' : 'amber'}>{num(r.stock)}</Badge>
+                            </>
+                        )}
+                    />
+                </Aparece>
+            </div>
+        </>
     );
-}
+});

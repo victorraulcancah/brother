@@ -7,7 +7,12 @@ use App\Models\CuentaPorPagar;
 use App\Models\MovimientoCaja;
 use App\Models\NotaVenta;
 use App\Models\ProductoAlmacenStock;
+use App\Services\Tablero\TableroFacturacion;
+use App\Services\Tablero\TableroNegocio;
+use App\Services\Tablero\VentasPorProducto;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,13 +21,14 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, TableroFacturacion $facturacion, TableroNegocio $negocio)
     {
         $dias = (int) $request->input('dias', 30);
         $dias = in_array($dias, [7, 30, 90, 365]) ? $dias : 30;
         $hasta = now()->endOfDay();
         $desde = now()->subDays($dias - 1)->startOfDay();
-        $rango = [$desde->toDateString(), $hasta->toDateString()];
+        // Hasta el final del último día: la fecha puede venir guardada con hora.
+        $rango = [$desde->toDateString(), $hasta->toDateTimeString()];
 
         // ---- Base de ventas emitidas en el rango ----
         $ventas = NotaVenta::where('estado', 'emitida')->whereBetween('fecha_emision', $rango);
@@ -32,10 +38,16 @@ class DashboardController extends Controller
         $ticket = $numVentas > 0 ? round($ventasTotal / $numVentas, 2) : 0;
 
         // ---- Serie: ventas por día ----
-        $ventasPorDia = (clone $ventas)
-            ->selectRaw('DATE(fecha_emision) as fecha, SUM(total) as total')
-            ->groupBy('fecha')->orderBy('fecha')->get()
-            ->map(fn ($r) => ['fecha' => $r->fecha, 'total' => round((float) $r->total, 2)]);
+        $ventasPorDia = $this->ventasPorDia($ventas);
+
+        // ---- El periodo anterior, de la misma duración, para comparar ----
+        $rangoAnterior = [
+            $desde->copy()->subDays($dias)->toDateString(),
+            $desde->copy()->subDay()->endOfDay()->toDateTimeString(),
+        ];
+        $antes = NotaVenta::where('estado', 'emitida')->whereBetween('fecha_emision', $rangoAnterior);
+        $ventasAntes = (float) (clone $antes)->sum('total');
+        $numAntes = (int) (clone $antes)->count();
 
         // ---- Contado vs Crédito ----
         $pagoTipo = (clone $ventas)
@@ -44,27 +56,7 @@ class DashboardController extends Controller
             ->map(fn ($r) => ['tipo' => $r->tipo_pago, 'total' => round((float) $r->total, 2)]);
 
         // ---- Agregado por producto (unidades, total, ganancia) ----
-        // Costo por presentación = costo_promedio (unidad base) * factor_conversion.
-        $porProducto = DB::table('nota_venta_detalles as d')
-            ->join('notas_venta as nv', 'nv.id', '=', 'd.nota_venta_id')
-            ->join('producto_presentaciones as pp', 'pp.id', '=', 'd.producto_presentacion_id')
-            ->join('productos as p', 'p.id', '=', 'pp.producto_id')
-            ->leftJoin(DB::raw('(SELECT producto_id, AVG(NULLIF(costo_promedio,0)) AS costo FROM producto_almacen_stock GROUP BY producto_id) as c'), 'c.producto_id', '=', 'p.id')
-            ->where('nv.estado', 'emitida')
-            ->whereBetween('nv.fecha_emision', $rango)
-            ->groupBy('p.id', 'p.nombre')
-            ->selectRaw('p.id, p.nombre,
-                SUM(d.cantidad) as unidades,
-                SUM(d.subtotal) as total,
-                SUM((d.precio_unitario - (pp.factor_conversion * COALESCE(c.costo,0))) * d.cantidad) as ganancia')
-            ->get()
-            ->map(fn ($r) => [
-                'id' => (int) $r->id,
-                'producto' => $r->nombre,
-                'unidades' => round((float) $r->unidades, 2),
-                'total' => round((float) $r->total, 2),
-                'ganancia' => round((float) $r->ganancia, 2),
-            ]);
+        $porProducto = VentasPorProducto::en($rango);
 
         $margenEstimado = round($porProducto->sum('ganancia'), 2);
 
@@ -149,7 +141,7 @@ class DashboardController extends Controller
             ->values();
 
         return response()->json([
-            'rango' => ['desde' => $rango[0], 'hasta' => $rango[1], 'dias' => $dias],
+            'rango' => ['desde' => $rango[0], 'hasta' => $hasta->toDateString(), 'dias' => $dias],
             'kpis' => [
                 'ventas_total' => round($ventasTotal, 2),
                 'num_ventas' => $numVentas,
@@ -160,7 +152,18 @@ class DashboardController extends Controller
                 'productos_alerta' => $productosAlerta,
                 'capital_inmovilizado' => $capitalInmovilizado,
             ],
+            'anterior' => [
+                'desde' => $rangoAnterior[0],
+                'hasta' => substr($rangoAnterior[1], 0, 10),
+                'ventas_total' => round($ventasAntes, 2),
+                'num_ventas' => $numAntes,
+                'ticket_promedio' => $numAntes > 0 ? round($ventasAntes / $numAntes, 2) : 0,
+                'margen_estimado' => round(VentasPorProducto::en($rangoAnterior)->sum('ganancia'), 2),
+                'ventas_por_dia' => $this->ventasPorDia($antes),
+            ],
             'ventas_por_dia' => $ventasPorDia,
+            'facturacion' => $facturacion->resumen($rango),
+            'negocio' => $negocio->resumen($rango),
             'top_vendidos' => $topVendidos,
             'top_ganancia' => $topGanancia,
             'ventas_por_categoria' => $ventasCategoria,
@@ -174,5 +177,14 @@ class DashboardController extends Controller
                 'sin_rotacion' => $sinRotacion,
             ],
         ]);
+    }
+
+    private function ventasPorDia(Builder $ventas): Collection
+    {
+        return (clone $ventas)
+            ->selectRaw('DATE(fecha_emision) as fecha, SUM(total) as total')
+            ->groupBy('fecha')->orderBy('fecha')->get()
+            ->map(fn ($r) => ['fecha' => $r->fecha, 'total' => round((float) $r->total, 2)])
+            ->toBase();
     }
 }

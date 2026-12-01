@@ -66,18 +66,7 @@ class ComprobanteController extends Controller
 
     public function nota(Request $request, Comprobante $comprobante)
     {
-        $datos = $request->validate([
-            'tipo' => 'required|in:07,08',
-            'motivo' => 'required|string|size:2',
-            'descripcion' => 'nullable|string|max:250',
-            'items' => 'array',
-            'items.*.detalle_id' => 'integer',
-            'items.*.cantidad' => 'numeric|min:0',
-            'items.*.precio_unitario' => 'numeric|min:0',
-            'items.*.descripcion' => 'string|max:250',
-            'items.*.monto' => 'numeric|min:0',
-            'items.*.afectacion' => 'in:gravado,exonerado,inafecto',
-        ]);
+        $datos = $request->validate(['tipo' => 'required|in:07,08'] + $this->reglasDeNota());
 
         return $this->conMensajes(fn () => response()->json($this->comprobantes->emitirNota(
             $comprobante,
@@ -86,6 +75,19 @@ class ComprobanteController extends Controller
             $datos['descripcion'] ?? null,
             $datos['items'] ?? [],
         ), 201));
+    }
+
+    /** Corrige una nota aún no enviada. Las boletas y facturas se corrigen desde su venta. */
+    public function actualizar(Request $request, Comprobante $comprobante)
+    {
+        $datos = $request->validate($this->reglasDeNota());
+
+        return $this->conMensajes(fn () => response()->json($this->comprobantes->editarNota(
+            $comprobante,
+            $datos['motivo'],
+            $datos['descripcion'] ?? null,
+            $datos['items'] ?? [],
+        )));
     }
 
     public function enviar(Comprobante $comprobante)
@@ -105,6 +107,21 @@ class ComprobanteController extends Controller
         abort_unless($comprobante->cdr_path && Storage::disk('local')->exists($comprobante->cdr_path), 404);
 
         return Storage::disk('local')->download($comprobante->cdr_path, "R-{$comprobante->nombre_archivo}.zip");
+    }
+
+    private function reglasDeNota(): array
+    {
+        return [
+            'motivo' => 'required|string|size:2',
+            'descripcion' => 'nullable|string|max:250',
+            'items' => 'array',
+            'items.*.detalle_id' => 'integer',
+            'items.*.cantidad' => 'numeric|min:0',
+            'items.*.precio_unitario' => 'numeric|min:0',
+            'items.*.descripcion' => 'string|max:250',
+            'items.*.monto' => 'numeric|min:0',
+            'items.*.afectacion' => 'in:gravado,exonerado,inafecto',
+        ];
     }
 
     /** Los errores de negocio llegan como 422 con su mensaje. */
