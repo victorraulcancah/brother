@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { FileText, Home, Menu, PanelLeftOpen, PanelRightOpen } from 'lucide-react';
+import { FileText, Home, PanelLeftOpen, PanelRightOpen } from 'lucide-react';
 import { claveDeRuta, resolverRuta, sistemaDeRuta } from '../config/navigation';
 import { useAuth } from '../lib/auth';
 import { useFormatoNavegacion, useLadoNavegacion } from '../lib/formatoNavegacion';
@@ -86,7 +86,10 @@ function Estructura({ children }) {
 
     const lateral = formato === 'lateral';
     const barra = formato === 'barra';
-    const superior = formato === 'superior';
+    // En el celular la navegación es la barra de abajo (NavegacionMovil): arriba
+    // queda una sola franja, sea cual sea el formato elegido.
+    const esMovil = useEsMovil();
+    const superior = formato === 'superior' && !esMovil;
     const derecha = lado === 'derecha';
 
     // Las pestañas abiertas se recuerdan por usuario; la URL manda al llegar a una vista.
@@ -239,14 +242,6 @@ function Estructura({ children }) {
                         <div className="flex items-end gap-2">
                             {lateral && (
                                 <div className="mb-0.5 flex shrink-0 items-center">
-                                    <button
-                                        type="button"
-                                        onClick={() => setMobileOpen(true)}
-                                        aria-label="Abrir menú"
-                                        className="cursor-pointer rounded-lg p-1 text-slate-500 transition-colors hover:bg-white lg:hidden"
-                                    >
-                                        <Menu size={20} />
-                                    </button>
                                     {oculto && !derecha && mostrarMenu}
                                 </div>
                             )}
@@ -273,4 +268,19 @@ function Estructura({ children }) {
             <Asistente ruta={pathname} onIr={abrir} elevado={barra} />
         </div>
     );
+}
+
+/** Si la pantalla es de celular o tableta (por debajo de lg). */
+function useEsMovil() {
+    const consulta = '(max-width: 1023px)';
+    const [movil, setMovil] = useState(() => window.matchMedia(consulta).matches);
+
+    useEffect(() => {
+        const mq = window.matchMedia(consulta);
+        const cambio = () => setMovil(mq.matches);
+        mq.addEventListener('change', cambio);
+        return () => mq.removeEventListener('change', cambio);
+    }, []);
+
+    return movil;
 }
