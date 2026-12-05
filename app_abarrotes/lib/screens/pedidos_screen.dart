@@ -132,10 +132,8 @@ class _PedidosScreenState extends State<PedidosScreen> {
       context,
       MaterialPageRoute(builder: (_) => CrearVentaScreen(pedidoId: p.id)),
     );
-    if (ok == true) {
-      await _load();
-      if (mounted) showAppSnackbar(context, 'Pedido convertido en venta.', type: AppSnackbarType.success);
-    }
+    // El aviso (y si salió boleta o factura) lo da la pantalla de la venta.
+    if (ok == true) await _load();
   }
 
   Future<void> _cancelar(Pedido p) async {

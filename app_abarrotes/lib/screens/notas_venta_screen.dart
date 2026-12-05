@@ -3,6 +3,7 @@ import '../config/api_endpoints.dart';
 import '../services/api_service.dart';
 import '../services/crud_service.dart';
 import '../theme/app_colors.dart';
+import '../utils/comprobantes.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/app_modal.dart';
 import '../widgets/motivo_sheet.dart';
@@ -66,6 +67,8 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
   String _busqueda = '';
   String? _filtroEstado;
   String? _filtroPago;
+  /// sin = solo nota de venta; con = con boleta o factura.
+  String? _filtroComprobante;
 
   @override
   void initState() {
@@ -96,6 +99,15 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
   }
 
   Future<void> _anular(Map<String, dynamic> item) async {
+    // Con boleta o factura la venta no se anula sola: se corrige con nota de crédito.
+    final c = comprobanteDe(item);
+    if (c != null) {
+      return showAppSnackbar(
+        context,
+        'Tiene la ${nombreComprobante(c)}: anúlala con una nota de crédito desde el sistema web.',
+        type: AppSnackbarType.warning,
+      );
+    }
     final motivo = await showAppModal<String>(
       context,
       title: 'Anular venta',
@@ -107,7 +119,7 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
       await _load();
       if (mounted) showAppSnackbar(context, 'Venta anulada. Stock devuelto.', type: AppSnackbarType.success);
     } catch (e) {
-      if (mounted) showAppSnackbar(context, 'Error: $e', type: AppSnackbarType.error);
+      if (mounted) showAppSnackbar(context, '$e', type: AppSnackbarType.error);
     }
   }
 
@@ -116,9 +128,12 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
     return _items.where((v) {
       if (_filtroEstado != null && v['estado'] != _filtroEstado) return false;
       if (_filtroPago != null && v['tipo_pago'] != _filtroPago) return false;
+      final c = comprobanteDe(v);
+      if (_filtroComprobante == 'con' && c == null) return false;
+      if (_filtroComprobante == 'sin' && c != null) return false;
       if (q.isEmpty) return true;
       final cliente = (v['cliente'] as Map?)?['nombre'] ?? '';
-      return '${v['serie']}-${v['numero']} $cliente'.toLowerCase().contains(q);
+      return '${v['serie']}-${v['numero']} $cliente ${c?['documento'] ?? ''}'.toLowerCase().contains(q);
     }).toList();
   }
 
@@ -257,6 +272,31 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
                           ),
                         ],
                       ),
+                      if (comprobanteDe(venta) case final c?) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(Icons.receipt_long_outlined, size: 16, color: AppColors.textMuted),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                nombreComprobante(c),
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            AppBadge(estadoSunatLabel(c), type: estadoSunatTipo(c)),
+                          ],
+                        ),
+                        if (c['sunat_mensaje'] != null &&
+                            (c['estado'] == 'rechazado' || c['estado'] == 'error' || c['estado'] == 'observado'))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              'SUNAT: ${c['sunat_mensaje']}',
+                              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                            ),
+                          ),
+                      ],
                       if (venta['observaciones'] != null) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -389,13 +429,25 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
                       ],
                       onChanged: (v) => setState(() => _filtroPago = v),
                     ),
+                    AppListFilter(
+                      label: 'Comprobante',
+                      value: _filtroComprobante,
+                      options: const [
+                        AppListFilterOption(null, 'Todos'),
+                        AppListFilterOption('con', 'Boleta o factura'),
+                        AppListFilterOption('sin', 'Solo nota de venta'),
+                      ],
+                      onChanged: (v) => setState(() => _filtroComprobante = v),
+                    ),
                   ],
                   activeFilters:
                       (_filtroEstado != null ? 1 : 0) +
-                      (_filtroPago != null ? 1 : 0),
+                      (_filtroPago != null ? 1 : 0) +
+                      (_filtroComprobante != null ? 1 : 0),
                   onClearFilters: () => setState(() {
                     _filtroEstado = null;
                     _filtroPago = null;
+                    _filtroComprobante = null;
                   }),
                   resultCount: _visibles.length,
                 ),
@@ -410,6 +462,7 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
                 final cliente = item['cliente'] as Map<String, dynamic>?;
                 final anulada = item['estado'] == 'anulada';
                 final contado = item['tipo_pago'] == 'contado';
+                final comprobante = comprobanteDe(item);
                 return DataCard(
                   title: '${item['serie']}-${item['numero']}',
                   // Tocar la tarjeta abre el detalle, igual que en Compras.
@@ -428,6 +481,13 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
                       value: AppBadge(anulada ? 'Anulada' : 'Emitida',
                           type: anulada ? AppBadgeType.danger : AppBadgeType.success),
                     ),
+                    if (comprobante != null) ...[
+                      DataCardRow.text('Comprobante', '${comprobante['documento'] ?? '—'}'),
+                      DataCardRow(
+                        label: 'SUNAT',
+                        value: AppBadge(estadoSunatLabel(comprobante), type: estadoSunatTipo(comprobante)),
+                      ),
+                    ],
                   ],
                   actions: [
                     DataCardAction(
@@ -441,21 +501,37 @@ class _NotasVentaScreenState extends State<NotasVentaScreen> {
                           titulo: 'Nota de venta',
                           formatos: const ['a4', 'ticket']),
                     ),
+                    if (comprobante != null)
+                      DataCardAction(
+                        icon: Icons.receipt_long_outlined,
+                        color: AppColors.primary,
+                        tooltip: 'PDF de la ${'${comprobante['tipo_nombre'] ?? 'boleta'}'.toLowerCase()}',
+                        onTap: () => mostrarPdf(context,
+                            tipo: 'comprobante',
+                            id: comprobante['id'] as int,
+                            nombre: '${comprobante['documento']}',
+                            titulo: '${comprobante['tipo_nombre'] ?? 'Comprobante'}',
+                            formatos: const ['a4', 'ticket']),
+                      ),
                     // Sin botón de "ver": el detalle se abre tocando la tarjeta.
-                    if (!anulada) ...[
-                          DataCardAction(
-                            icon: Icons.edit_outlined,
-                            color: AppColors.primary,
-                            tooltip: 'Editar',
-                            onTap: () => _editar(item),
-                          ),
-                          DataCardAction(
-                            icon: Icons.block,
-                            color: AppColors.danger,
-                            tooltip: 'Anular',
-                            onTap: () => _anular(item),
-                          ),
-                    ],
+                    // Con boleta o factura ya enviada, la venta solo se corrige
+                    // con una nota de crédito (desde el sistema web).
+                    if (!anulada && !comprobanteBloqueaVenta(comprobante))
+                      DataCardAction(
+                        icon: Icons.edit_outlined,
+                        color: AppColors.primary,
+                        tooltip: comprobante != null
+                            ? 'Editar (el XML de ${comprobante['documento']} se genera de nuevo)'
+                            : 'Editar',
+                        onTap: () => _editar(item),
+                      ),
+                    if (!anulada && comprobante == null)
+                      DataCardAction(
+                        icon: Icons.block,
+                        color: AppColors.danger,
+                        tooltip: 'Anular',
+                        onTap: () => _anular(item),
+                      ),
                   ],
                 );
               },

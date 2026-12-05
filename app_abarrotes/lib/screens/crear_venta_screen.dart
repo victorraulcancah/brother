@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/crud_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_badge.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_form_section.dart';
 import '../widgets/app_message.dart';
@@ -17,10 +18,14 @@ import '../widgets/metodo_picker.dart';
 import '../widgets/producto_lineas_panel.dart';
 import '../models/pedido.dart';
 import '../utils/almacenes.dart';
+import '../utils/comprobantes.dart';
 import '../utils/stock.dart';
 
 /// Venta al paso: no se identifica al comprador.
 const _clienteGenerico = 'Clientes varios';
+
+/// Por encima de este total, SUNAT pide identificar al cliente de la boleta.
+const _boletaMaximoSinDocumento = 700.0;
 
 String _money(dynamic v) =>
     'S/ ${(double.tryParse('${v ?? 0}') ?? 0).toStringAsFixed(2)}';
@@ -81,6 +86,13 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
   String _tipoPago = 'contado';
   DateTime _fecha = DateTime.now();
   final _observaciones = TextEditingController();
+
+  /// Qué se emite con la venta: nota_venta, boleta o factura.
+  String _comprobante = 'nota_venta';
+  /// Vencimiento de la factura al crédito.
+  DateTime? _vence;
+  /// Al editar: la boleta o factura que ya tiene la venta.
+  Map<String, dynamic>? _comprobanteVenta;
 
   final List<LineaProducto> _lineas = [];
   final List<_Pago> _pagos = [_Pago()];
@@ -153,6 +165,12 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
     _observaciones.text = venta['observaciones']?.toString() ?? '';
     final fecha = DateTime.tryParse('${venta['fecha_emision'] ?? ''}');
     if (fecha != null) _fecha = fecha;
+    _comprobanteVenta = comprobanteDe(venta);
+    _vence = DateTime.tryParse('${_comprobanteVenta?['fecha_vencimiento'] ?? ''}');
+    if (comprobanteBloqueaVenta(_comprobanteVenta)) {
+      _error = 'Esta venta tiene la ${nombreComprobante(_comprobanteVenta!)} ya enviada a SUNAT: '
+          'se corrige con una nota de crédito desde el sistema web.';
+    }
 
     for (final l in _lineas) {
       l.dispose();
@@ -247,6 +265,36 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
   double get _total => _lineas.fold(0, (acc, l) => acc + l.subtotal);
   bool get _esContado => _tipoPago == 'contado';
 
+  bool get _esFactura => _editando
+      ? (_comprobanteVenta?['tipo'] == '01')
+      : _comprobante == 'factura';
+  bool get _pideVencimiento => _esFactura && !_esContado;
+  bool get _bloqueada => _editando && comprobanteBloqueaVenta(_comprobanteVenta);
+
+  Map<String, dynamic>? get _cliente {
+    for (final c in _clientes) {
+      if (c['id'] == _clienteId) return c;
+    }
+    return null;
+  }
+
+  /// Lo mismo que revisa el sistema antes de armar la boleta o factura.
+  String? get _faltaParaComprobante {
+    if (_editando) return null;
+    final doc = '${_cliente?['tipo_documento'] ?? ''}'.toUpperCase();
+    final numero = '${_cliente?['numero_documento'] ?? ''}'.trim();
+    if (_comprobante == 'factura' && (doc != 'RUC' || !RegExp(r'^\d{11}$').hasMatch(numero))) {
+      return 'La factura necesita un cliente con RUC de 11 dígitos.';
+    }
+    if (_comprobante == 'boleta' && _total > _boletaMaximoSinDocumento && numero.isEmpty) {
+      return 'Una boleta de más de S/ 700 necesita un cliente con su documento.';
+    }
+    if (_pideVencimiento && _vence == null) {
+      return 'La factura al crédito necesita la fecha de vencimiento.';
+    }
+    return null;
+  }
+
   /// En modo simple hay un solo cobro que cubre el total.
   List<({String tipo, int? cuentaId, int? billeteraId, double monto})>
   get _pagosEfectivos => _mixto
@@ -278,6 +326,9 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
         'Selecciona el almacén',
         type: AppSnackbarType.error,
       );
+    }
+    if (_bloqueada) {
+      return showAppSnackbar(context, _error!, type: AppSnackbarType.error);
     }
     if (_tipoPago == 'credito' && _clienteId == null) {
       return showAppSnackbar(
@@ -311,6 +362,11 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
       }
     }
 
+    final falta = _faltaParaComprobante;
+    if (falta != null) {
+      return showAppSnackbar(context, falta, type: AppSnackbarType.error);
+    }
+
     final fecha = _fecha.toIso8601String().substring(0, 10);
     final auth = context.read<AuthProvider>();
 
@@ -330,6 +386,10 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
             ? null
             : _observaciones.text.trim(),
         'serie': 'NV01',
+        // Al editar, la boleta o factura ya existe: el sistema vuelve a armar su XML.
+        if (!_editando) 'comprobante': _comprobante,
+        if (_pideVencimiento && _vence != null)
+          'fecha_vencimiento': _vence!.toIso8601String().substring(0, 10),
         'detalles': [
           for (final l in validas)
             {
@@ -377,11 +437,22 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
         await _api.post(ApiEndpoints.notasVenta, body: cuerpo);
       }
 
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      final aviso = _editando
+          ? (_comprobanteVenta != null
+                ? 'Venta actualizada y XML de la ${nombreComprobante(_comprobanteVenta!)} generado de nuevo.'
+                : 'Venta actualizada.')
+          : [
+              _desdePedido ? 'Pedido convertido en venta.' : 'Venta registrada.',
+              if (_comprobante != 'nota_venta')
+                '${_comprobante == 'factura' ? 'Factura' : 'Boleta'} generada: envíala a SUNAT desde Comprobantes electrónicos.',
+            ].join(' ');
+      showAppSnackbar(context, aviso, type: AppSnackbarType.success);
+      Navigator.pop(context, true);
     } catch (e) {
       setState(() => _saving = false);
       if (mounted) {
-        showAppSnackbar(context, 'Error: $e', type: AppSnackbarType.error);
+        showAppSnackbar(context, '$e', type: AppSnackbarType.error);
       }
     }
   }
@@ -605,10 +676,18 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
               ),
 
             const SizedBox(height: 12),
+            _seccionComprobante(),
+            const SizedBox(height: 12),
             AppFormSection(
               title: 'Resumen',
               children: [
                 _resumenFila('Cliente', clienteNombre ?? _clienteGenerico),
+                _resumenFila(
+                  'Comprobante',
+                  _editando
+                      ? (_comprobanteVenta != null ? nombreComprobante(_comprobanteVenta!) : 'Nota de venta')
+                      : const {'nota_venta': 'Nota de venta', 'boleta': 'Boleta electrónica', 'factura': 'Factura electrónica'}[_comprobante]!,
+                ),
                 _resumenFila('Total', _money(_total), destacado: true),
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -635,9 +714,11 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: PrimaryButton(
-                    label: _editando ? 'Guardar cambios' : 'Registrar venta',
+                    label: _comprobanteVenta != null
+                        ? 'Guardar y generar XML'
+                        : (_editando ? 'Guardar cambios' : 'Registrar venta'),
                     loading: _saving,
-                    onPressed: _guardar,
+                    onPressed: _bloqueada ? null : _guardar,
                   ),
                 ),
               ],
@@ -645,6 +726,72 @@ class _CrearVentaScreenState extends State<CrearVentaScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Qué documento sale con la venta. Al editar, la boleta o factura que ya tiene.
+  Widget _seccionComprobante() {
+    final falta = _faltaParaComprobante;
+    final c = _comprobanteVenta;
+    if (_editando && c == null) return const SizedBox.shrink();
+
+    return AppFormSection(
+      title: 'Comprobante',
+      children: [
+        if (_editando)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(nombreComprobante(c!), style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                AppBadge(estadoSunatLabel(c), type: estadoSunatTipo(c)),
+              ],
+            ),
+          )
+        else ...[
+          AppSelect<String>(
+            label: 'Emitir',
+            icon: Icons.receipt_long_outlined,
+            value: _comprobante,
+            options: const [
+              AppSelectOption('nota_venta', 'Nota de venta'),
+              AppSelectOption('boleta', 'Boleta electrónica'),
+              AppSelectOption('factura', 'Factura electrónica'),
+            ],
+            onChanged: (v) => setState(() => _comprobante = v ?? 'nota_venta'),
+          ),
+          if (_comprobante != 'nota_venta')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                falta ??
+                    'Se genera junto con la venta. Luego se envía a SUNAT desde Comprobantes electrónicos.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: falta != null ? AppColors.danger : AppColors.textMuted,
+                ),
+              ),
+            ),
+        ],
+        if (_pideVencimiento)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.event_outlined),
+            title: const Text('Vence el'),
+            subtitle: Text(_vence?.toIso8601String().substring(0, 10) ?? 'Sin fecha'),
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _vence != null && !_vence!.isBefore(_fecha) ? _vence! : _fecha,
+                firstDate: _fecha,
+                lastDate: DateTime(2100),
+              );
+              if (d != null) setState(() => _vence = d);
+            },
+          ),
+      ],
     );
   }
 
