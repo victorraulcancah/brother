@@ -72,13 +72,14 @@ class NotaVentaService
      * Conserva serie y número — es el mismo documento corregido. Su boleta o
      * factura, si aún no se envió, se vuelve a armar con los datos nuevos.
      */
-    public function actualizar(NotaVenta $notaVenta, array $data): NotaVenta
+    public function actualizar(NotaVenta $notaVenta, array $data, bool $rearmarComprobante = true): NotaVenta
     {
         if ($notaVenta->estado !== 'emitida') {
             throw new \InvalidArgumentException('Solo se pueden editar notas de venta emitidas.');
         }
 
-        $porRearmar = $this->comprobantes->queAmparan($notaVenta->comprobantes()->get());
+        // Quien edita el comprobante a mano lo arma él mismo: aquí solo se corrige la venta.
+        $porRearmar = $rearmarComprobante ? $this->comprobantes->queAmparan($notaVenta->comprobantes()->get()) : collect();
 
         if ($enviado = $porRearmar->first(fn ($c) => ! $c->seEdita())) {
             $this->negarPor($enviado);

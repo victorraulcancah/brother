@@ -457,7 +457,7 @@ export default function DataTable({
                             <thead>
                                 <tr className="text-white">
                                     {numerar && (
-                                        <th scope="col" className="px-2 py-1.5">
+                                        <th scope="col" className="px-2 py-1">
                                             <button
                                                 type="button"
                                                 onClick={() => alternarOrden(keyField)}
@@ -486,7 +486,7 @@ export default function DataTable({
                                                 }}
                                                 onDrop={() => soltar(col.key)}
                                                 className={cn(
-                                                    'group relative overflow-hidden px-3 py-1.5',
+                                                    'group relative overflow-hidden px-3 py-1',
                                                     arrastrada === col.key && 'opacity-40',
                                                     arrastrada && destino === col.key && 'bg-white/15',
                                                     col.headerClassName,
@@ -574,7 +574,7 @@ export default function DataTable({
                                             scope="col"
                                             style={{ right: anchoBarra }}
                                             className={cn(
-                                                'sticky z-20 whitespace-nowrap bg-(--grad-end) px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider',
+                                                'sticky z-20 whitespace-nowrap bg-(--grad-end) px-3 py-1 text-center text-[11px] font-semibold uppercase tracking-wider',
                                                 sombra && 'shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.35)]',
                                             )}
                                         >
@@ -611,7 +611,7 @@ export default function DataTable({
                 >
                     <table
                         className={cn(
-                            'w-full table-fixed border-collapse text-sm',
+                            'w-full table-fixed border-collapse text-[13px]',
                             // Sin filas, el aviso queda en el medio del espacio.
                             (loading || filas.length === 0) && (alturaFija || height) && 'h-full',
                         )}
@@ -650,7 +650,7 @@ export default function DataTable({
                                         )}
                                     >
                                         {numerar && (
-                                            <td className="px-2 py-1 text-center text-xs font-semibold tabular-nums text-primary-700">
+                                            <td className="px-2 py-0.5 text-center text-xs font-semibold tabular-nums text-primary-700">
                                                 {numeroDe(fila, i)}
                                             </td>
                                         )}
@@ -658,7 +658,7 @@ export default function DataTable({
                                             <td
                                                 key={col.key}
                                                 className={cn(
-                                                    'truncate px-3 py-1 text-slate-700',
+                                                    'truncate px-3 py-0.5 text-slate-700',
                                                     col.align === 'right' && 'text-right tabular-nums',
                                                 )}
                                             >
@@ -668,7 +668,7 @@ export default function DataTable({
                                         {columnaAcciones && (
                                             <td
                                                 className={cn(
-                                                    'sticky right-0 z-10 whitespace-nowrap bg-inherit px-3 py-1',
+                                                    'sticky right-0 z-10 whitespace-nowrap bg-inherit px-3 py-0.5',
                                                     sombra && 'shadow-[-6px_0_8px_-4px_rgba(0,0,0,0.12)]',
                                                 )}
                                             >

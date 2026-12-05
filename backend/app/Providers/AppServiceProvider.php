@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Services\Facturacion\SunatGateway;
 use App\Services\Facturacion\SunatGreenter;
+use App\Services\Asistente\Conversador;
+use App\Services\Asistente\ConversadorClaude;
+use App\Support\TiempoReal;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -14,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SunatGateway::class, SunatGreenter::class);
+        $this->app->bind(Conversador::class, ConversadorClaude::class);
     }
 
     /**
@@ -21,6 +25,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        TiempoReal::vigilar();
     }
 }

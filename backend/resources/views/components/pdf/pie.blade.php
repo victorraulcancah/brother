@@ -7,7 +7,7 @@
     <div class="sep"></div>
     <div class="center muted" style="font-size: 8px;">
         @if ($generadoEn){{ $generadoEn->format('d/m/Y H:i') }}<br>@endif
-        ¡Gracias por su preferencia!
+        {{ $diseno['mensaje_pie'] ?? '' }}
     </div>
 @else
     <table style="width: 100%;">

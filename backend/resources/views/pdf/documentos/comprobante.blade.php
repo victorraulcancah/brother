@@ -4,7 +4,7 @@
 
 @section('contenido')
     @php
-        $estado = match ($comprobante->estado) {
+        $estado = ($previa ?? false) ? 'VISTA PREVIA · SIN GUARDAR' : match ($comprobante->estado) {
             'rechazado' => 'RECHAZADO POR SUNAT',
             'anulado' => 'ANULADO (BAJA ANTE SUNAT)',
             'pendiente', 'error', 'enviando' => 'PENDIENTE DE ENVÍO',
@@ -28,6 +28,9 @@
         <x-pdf.meta :items="$datosCliente" formato="ticket" />
         <x-pdf.items :filas="$filas" formato="ticket" />
         <x-pdf.totales :lineas="$lineas" :total="$total" :moneda="$moneda" :enLetras="$enLetras" formato="ticket" />
+        @if ($comprobante->observaciones)
+            <p style="margin: 4px 0;"><span class="strong">Obs.:</span> {{ $comprobante->observaciones }}</p>
+        @endif
         <div class="center">
             <img src="{{ $qr }}" style="width: 95px; height: 95px;"><br>
             <span class="muted" style="font-size: 7px;">Resumen: {{ $comprobante->hash }}</span><br>
@@ -39,7 +42,7 @@
         <x-pdf.items
             :columnas="[
                 ['label' => 'Ítem', 'key' => 'n', 'width' => '32px'],
-                ['label' => 'Código', 'key' => 'codigo', 'width' => '72px'],
+                ...($diseno['mostrar_codigo'] ? [['label' => 'Código', 'key' => 'codigo', 'width' => '72px']] : []),
                 ['label' => 'Cant.', 'key' => 'cantidad', 'align' => 'right', 'width' => '55px'],
                 ['label' => 'Und.', 'key' => 'unidad', 'width' => '40px'],
                 ['label' => 'Descripción', 'key' => 'producto'],
@@ -47,8 +50,8 @@
                 ['label' => 'Importe', 'key' => 'subtotal', 'align' => 'right', 'width' => '80px'],
             ]"
             :filas="$filas"
-            :minFilas="8" />
-        <x-pdf.cierre :lineas="$lineas" :total="$total" :moneda="$moneda" :enLetras="$enLetras" />
+            :minFilas="$diseno['filas_minimas']" />
+        <x-pdf.cierre :observaciones="$comprobante->observaciones" :lineas="$lineas" :total="$total" :moneda="$moneda" :enLetras="$enLetras" />
 
         <table style="margin-top: 8px;">
             <tr>

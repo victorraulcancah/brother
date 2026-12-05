@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ban, Download, Edit, FileArchive, FileMinus, FilePlus, Printer, RefreshCw, Send } from 'lucide-react';
 import api, { asList } from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import {
     avisoDeBaja,
     bajaEnCurso,
@@ -42,12 +43,12 @@ export default function Comprobantes() {
     const [detalle, setDetalle] = useState(null);
     const [baja, setBaja] = useState(null); // el comprobante que se va a dar de baja
 
-    const load = useCallback(async () => {
+    const load = useCallback(async ({ silencioso = false } = {}) => {
         setError(null);
         try {
             setFilas(asList(await api.get('/comprobantes')));
         } catch {
-            setError('No se pudieron cargar los comprobantes.');
+            if (!silencioso) setError('No se pudieron cargar los comprobantes.');
         } finally {
             setLoading(false);
         }
@@ -56,6 +57,8 @@ export default function Comprobantes() {
     useEffect(() => {
         load();
     }, [load]);
+
+    useTiempoReal(['comprobantes', 'ventas'], load);
 
     const enviar = async (c) => {
         setEnviando(c.id);
@@ -88,10 +91,10 @@ export default function Comprobantes() {
     const descargar = (c, tipo) =>
         descargarArchivo(c, tipo).catch(() => toast.error('No se pudo descargar el archivo.'));
 
-    /** Una boleta o factura se corrige en su venta; una nota, en su formulario. */
+    /** Una boleta o factura se edita entera con su vista previa; una nota, en su formulario. */
     const editar = (c) => {
         if (c.tipo === '01' || c.tipo === '03') {
-            navigate(`/notas-venta/${c.nota_venta_id}/editar?volver=comprobantes`);
+            navigate(`/comprobantes/${c.id}/editar`);
         } else {
             setNota({ comprobante: c.afectado, tipo: c.tipo, editar: c });
         }
@@ -159,7 +162,7 @@ export default function Comprobantes() {
                     {row.editable && (
                         <button
                             aria-label="Editar antes de enviar"
-                            title="Editar antes de enviar (el XML se genera de nuevo)"
+                            title="Editar antes de enviar (con vista previa; el XML se genera de nuevo)"
                             disabled={enviando !== null}
                             onClick={() => editar(row)}
                             className={claseAccion('editar')}

@@ -4,6 +4,7 @@ namespace App\Services\Facturacion;
 
 use App\Models\Baja;
 use App\Models\Comprobante;
+use App\Models\GuiaRemision;
 use App\Models\ConfiguracionFacturacion;
 use App\Pdf\MontoEnLetras;
 use DateTime;
@@ -11,6 +12,13 @@ use Greenter\Model\Client\Client;
 use Greenter\Model\Company\Address;
 use Greenter\Model\Company\Company;
 use Greenter\Model\DocumentInterface;
+use Greenter\Model\Despatch\Despatch;
+use Greenter\Model\Despatch\DespatchDetail;
+use Greenter\Model\Despatch\Direction;
+use Greenter\Model\Despatch\Driver;
+use Greenter\Model\Despatch\Shipment;
+use Greenter\Model\Despatch\Transportist;
+use Greenter\Model\Despatch\Vehicle;
 use Greenter\Model\Sale\Cuota;
 use Greenter\Model\Sale\Document;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
@@ -34,6 +42,65 @@ class DocumentoGreenter
         return in_array($comprobante->tipo, [Catalogos::FACTURA, Catalogos::BOLETA], true)
             ? $this->venta($comprobante, $config)
             : $this->nota($comprobante, $config);
+    }
+
+    /** Guía de remisión del remitente, versión 2022 (la que recibe la API de SUNAT). */
+    public function guia(GuiaRemision $g, ConfiguracionFacturacion $config): Despatch
+    {
+        $envio = (new Shipment)
+            ->setCodTraslado($g->motivo_codigo)
+            ->setDesTraslado($g->motivo_nombre)
+            ->setModTraslado($g->modalidad)
+            ->setFecTraslado(new DateTime($g->fecha_traslado->format('Y-m-d')))
+            ->setPesoTotal((float) $g->peso_bruto)
+            ->setUndPesoTotal('KGM')
+            ->setPartida(new Direction($g->partida_ubigeo, $g->partida_direccion))
+            ->setLlegada(new Direction($g->llegada_ubigeo, $g->llegada_direccion));
+
+        if ($g->numero_bultos) {
+            $envio->setNumBultos($g->numero_bultos);
+        }
+
+        if ($g->modalidad === '01') {
+            $envio->setTransportista((new Transportist)
+                ->setTipoDoc('6')
+                ->setNumDoc($g->transportista_num_doc)
+                ->setRznSocial($g->transportista_nombre)
+                ->setNroMtc((string) $g->transportista_mtc));
+        } else {
+            $envio->setVehiculo((new Vehicle)->setPlaca($g->vehiculo_placa));
+            $envio->setChoferes([(new Driver)
+                ->setTipo('Principal')
+                ->setTipoDoc($g->conductor_tipo_doc ?: '1')
+                ->setNroDoc($g->conductor_num_doc)
+                ->setNombres($g->conductor_nombres)
+                ->setApellidos($g->conductor_apellidos)
+                ->setLicencia($g->conductor_licencia)]);
+        }
+
+        $guia = (new Despatch)
+            ->setVersion('2022')
+            ->setTipoDoc(Catalogos::GUIA_REMITENTE)
+            ->setSerie($g->serie)
+            ->setCorrelativo((string) $g->numero)
+            ->setFechaEmision(new DateTime($g->fecha_emision->format('Y-m-d').' '.($g->created_at ?? now())->format('H:i:s')))
+            ->setCompany($this->empresa($config))
+            ->setDestinatario((new Client)
+                ->setTipoDoc($g->destinatario_tipo_doc)
+                ->setNumDoc($g->destinatario_num_doc)
+                ->setRznSocial($g->destinatario_nombre))
+            ->setEnvio($envio)
+            ->setDetails($g->detalles->map(fn ($d) => (new DespatchDetail)
+                ->setCantidad((float) $d->cantidad)
+                ->setUnidad($d->unidad)
+                ->setDescripcion($d->descripcion)
+                ->setCodigo($d->codigo ?: '-'))->all());
+
+        if ($g->observaciones) {
+            $guia->setObservacion($g->observaciones);
+        }
+
+        return $guia;
     }
 
     /** La comunicación de baja de una factura, o el resumen diario que anula una boleta. */

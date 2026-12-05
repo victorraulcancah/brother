@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, LogOut, PanelBottom, PanelLeft, PanelRight, PanelTop } from 'lucide-react';
+import { Check, ChevronDown, LogOut, Monitor, Moon, PanelBottom, PanelLeft, PanelRight, PanelTop, Sun } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { useTema } from '../lib/tema';
 import { cn } from './ui';
 
 const FORMATOS = [
     { id: 'lateral', etiqueta: 'Menú lateral', icono: PanelLeft },
     { id: 'barra', etiqueta: 'Barra inferior', icono: PanelBottom },
     { id: 'superior', etiqueta: 'Barra superior', icono: PanelTop },
+];
+
+const TEMAS = [
+    { id: 'claro', etiqueta: 'Claro', icono: Sun },
+    { id: 'oscuro', etiqueta: 'Oscuro', icono: Moon },
+    { id: 'sistema', etiqueta: 'Sistema', icono: Monitor },
 ];
 
 const LADOS = [
@@ -21,6 +28,7 @@ const LADOS = [
  */
 export default function UserMenu({ formato, onFormato, lado, onLado }) {
     const { user, logout } = useAuth();
+    const [tema, setTema] = useTema();
     const [abierto, setAbierto] = useState(false);
     const ref = useRef(null);
 
@@ -125,6 +133,29 @@ export default function UserMenu({ formato, onFormato, lado, onLado }) {
                                 </div>
                             </div>
                         )}
+                    </div>
+
+                    <div className="border-b border-slate-200 py-1">
+                        <p className="px-4 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                            Tema
+                        </p>
+                        {TEMAS.map((t) => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={tema === t.id}
+                                onClick={() => setTema(t.id)}
+                                className={cn(
+                                    'flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm hover:bg-slate-50',
+                                    tema === t.id ? 'font-semibold text-primary-700' : 'text-slate-900',
+                                )}
+                            >
+                                <t.icono size={16} className={tema === t.id ? 'text-primary-600' : 'text-slate-400'} />
+                                <span className="flex-1">{t.etiqueta}</span>
+                                {tema === t.id && <Check size={15} className="text-primary-600" />}
+                            </button>
+                        ))}
                     </div>
 
                     <button

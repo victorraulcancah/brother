@@ -10,6 +10,24 @@ final class Catalogos
     public const NOTA_CREDITO = '07';
     public const NOTA_DEBITO = '08';
 
+    /** Guía de remisión electrónica del remitente. */
+    public const GUIA_REMITENTE = '09';
+
+    /** Catálogo 20: motivos de traslado más usados. */
+    public const MOTIVOS_TRASLADO = [
+        '01' => 'Venta',
+        '14' => 'Venta sujeta a confirmación del comprador',
+        '02' => 'Compra',
+        '04' => 'Traslado entre establecimientos de la misma empresa',
+        '13' => 'Otros',
+    ];
+
+    /** Catálogo 18: modalidad de transporte. */
+    public const MODALIDADES = [
+        '01' => 'Transporte público',
+        '02' => 'Transporte privado',
+    ];
+
     /** Catálogo 01. */
     public const TIPOS = [
         self::FACTURA => 'Factura',
@@ -29,6 +47,7 @@ final class Catalogos
         'nota_credito_boleta' => ['Notas de crédito de boletas', 'BC01', 'B'],
         'nota_debito_factura' => ['Notas de débito de facturas', 'FD01', 'F'],
         'nota_debito_boleta' => ['Notas de débito de boletas', 'BD01', 'B'],
+        'guia_remision' => ['Guías de remisión', 'T001', 'T'],
     ];
 
     /** Catálogo 09: motivos de nota de crédito que se pueden emitir. */
@@ -70,6 +89,23 @@ final class Catalogos
 
     /** Una boleta por encima de este monto necesita identificar al comprador. */
     public const BOLETA_MAXIMO_SIN_IDENTIFICAR = 700.00;
+
+    /** Unidades (catálogo 03) que se pueden elegir al editar un comprobante. */
+    public const UNIDADES_SUNAT = [
+        'NIU' => 'Unidad',
+        'KGM' => 'Kilogramo',
+        'GRM' => 'Gramo',
+        'TNE' => 'Tonelada',
+        'LTR' => 'Litro',
+        'MLT' => 'Mililitro',
+        'MTR' => 'Metro',
+        'SA' => 'Saco',
+        'BG' => 'Bolsa',
+        'BX' => 'Caja',
+        'PK' => 'Paquete',
+        'DZN' => 'Docena',
+        'ZZ' => 'Servicio',
+    ];
 
     /** Unidades de medida (catálogo 03) según la abreviatura de la unidad base. */
     public const UNIDADES = [

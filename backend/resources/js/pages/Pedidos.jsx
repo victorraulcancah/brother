@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ban, Edit, Receipt, User } from 'lucide-react';
 import api, { asList } from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
@@ -41,8 +42,9 @@ export default function Pedidos() {
     const [motivo, setMotivo] = useState('');
     const [cancelando, setCancelando] = useState(false);
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    const load = useCallback(async ({ silencioso = false } = {}) => {
+        // Al refrescarse solo no se vuelve a mostrar "cargando".
+        if (!silencioso) setLoading(true);
         setError(null);
         try {
             const lista = asList(await api.get('/pedidos', { params: { per_page: 100 } }));
@@ -50,7 +52,7 @@ export default function Pedidos() {
             // Se conserva la selección tras recargar (el pedido pudo cambiar de estado).
             setSeleccionado((prev) => lista.find((p) => p.id === prev?.id) ?? null);
         } catch {
-            setError('No se pudieron cargar los pedidos.');
+            if (!silencioso) setError('No se pudieron cargar los pedidos.');
         } finally {
             setLoading(false);
         }
@@ -59,6 +61,8 @@ export default function Pedidos() {
     useEffect(() => {
         load();
     }, [load]);
+
+    useTiempoReal(['pedidos', 'ventas'], load);
 
     const handleCancelar = async () => {
         if (!motivo.trim()) {

@@ -19,6 +19,8 @@ final class RespuestaSunat
         public readonly array $notas = [],
         public readonly ?string $cdr = null,
         public readonly ?string $ticket = null,
+        /** En las guías, el enlace del QR que SUNAT pone en la constancia. */
+        public readonly ?string $referencia = null,
     ) {}
 
     /** SUNAT lo recibió y todavía lo procesa. */
@@ -27,7 +29,7 @@ final class RespuestaSunat
         return new self('en_proceso', mensaje: 'SUNAT todavía lo está procesando.', ticket: $ticket);
     }
 
-    public static function conCdr(string $codigo, ?string $mensaje, array $notas, string $cdr): self
+    public static function conCdr(string $codigo, ?string $mensaje, array $notas, string $cdr, ?string $referencia = null): self
     {
         $estado = match (true) {
             self::esRechazo($codigo) => 'rechazado',
@@ -37,7 +39,7 @@ final class RespuestaSunat
             default => 'error',
         };
 
-        return new self($estado, $codigo, $mensaje, $notas, $cdr);
+        return new self($estado, $codigo, $mensaje, $notas, $cdr, referencia: $referencia);
     }
 
     public static function fallo(?string $codigo, ?string $mensaje): self

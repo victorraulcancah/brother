@@ -41,7 +41,7 @@ const TITULOS = {
     inventario: 'Tablero de inventario',
     tesoreria: 'Tablero de tesorería',
     reportes: 'Tablero de reportes',
-    gestion: 'Tablero de gestión',
+    gestion: 'Tablero de configuración',
 };
 
 /** El servidor nombra el icono de cada cifra. */

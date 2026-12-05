@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Ban, Edit, Eye, FileCheck2, FilePlus2, Printer, User } from 'lucide-react';
+import { Ban, Edit, Eye, FileCheck2, FilePlus2, Printer, Truck, User } from 'lucide-react';
 import api, { asList } from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
@@ -43,15 +44,16 @@ export default function NotasVenta() {
     const [detalle, setDetalle] = useState(null);
     const [detalleLoading, setDetalleLoading] = useState(false);
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    const load = useCallback(async ({ silencioso = false } = {}) => {
+        // Al refrescarse solo no se vuelve a mostrar "cargando".
+        if (!silencioso) setLoading(true);
         setError(null);
         try {
             const res = await api.get('/notas-venta', { params: { per_page: 200 } });
             setNotas(asList(res));
             setResumen(res.data?.resumen ?? null);
         } catch {
-            setError('No se pudieron cargar las ventas.');
+            if (!silencioso) setError('No se pudieron cargar las ventas.');
         } finally {
             setLoading(false);
         }
@@ -60,6 +62,8 @@ export default function NotasVenta() {
     useEffect(() => {
         load();
     }, [load]);
+
+    useTiempoReal(['ventas', 'comprobantes'], load);
 
     const verDetalle = async (row) => {
         setVerOpen(true);
@@ -149,7 +153,7 @@ export default function NotasVenta() {
             type: 'actions',
             key: 'actions',
             label: 'Acciones',
-            width: '224px',
+            width: '256px',
             actions: (row) => (
                 <>
                     <button
@@ -186,6 +190,16 @@ export default function NotasVenta() {
                             className={claseAccion('confirmar')}
                         >
                             <FilePlus2 />
+                        </button>
+                    )}
+                    {row.estado !== 'anulada' && (
+                        <button
+                            aria-label="Guía de remisión"
+                            title="Emitir guía de remisión"
+                            onClick={() => navigate(`/guias-remision/nueva?venta=${row.id}`)}
+                            className={claseAccion('ver')}
+                        >
+                            <Truck className="h-4 w-4" />
                         </button>
                     )}
                     {row.estado !== 'anulada' && (!row.comprobante || row.comprobante.editable) && (

@@ -75,7 +75,7 @@ export function CuandoSeVende({ celdas }) {
                                                 title={texto}
                                                 className="h-8 rounded-md transition hover:ring-2 hover:ring-slate-900/40 motion-safe:animate-[fade-in_0.5s_ease-out_backwards]"
                                                 style={{
-                                                    backgroundColor: celda ? color(celda.ventas) : '#f1f5f9',
+                                                    backgroundColor: celda ? color(celda.ventas) : 'var(--color-slate-100)',
                                                     animationDelay: `${(h + d) * 30}ms`,
                                                 }}
                                             />

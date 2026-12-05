@@ -15,7 +15,7 @@ const TONOS = {
 
 // La base más oscura da el relieve: al pasar el mouse se levanta y al pulsar se hunde.
 const PILDORA = [
-    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-[3px] text-white',
+    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-[2px] text-white',
     '[&_svg]:size-3.5 [&_svg]:stroke-[2.5] shadow-[0_3px_0_var(--base)] transition duration-100',
     'hover:-translate-y-px hover:brightness-110 active:translate-y-[2px] active:shadow-[0_1px_0_var(--base)]',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1',

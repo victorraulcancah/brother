@@ -122,7 +122,7 @@ export default function Sidebar({
         <>
             {mobileOpen && (
                 <div
-                    className="fixed inset-0 z-30 bg-slate-900/30 backdrop-blur-[2px] lg:hidden"
+                    className="fixed inset-0 z-30 bg-black/35 backdrop-blur-[2px] lg:hidden"
                     onClick={onCloseMobile}
                     aria-hidden="true"
                 />

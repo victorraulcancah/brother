@@ -145,6 +145,17 @@ class ComprobanteService
         });
     }
 
+    /**
+     * Reemplaza el contenido de una boleta o factura aún no enviada con lo que
+     * se armó a mano (ver EdicionComprobante): mismo número, XML nuevo.
+     */
+    public function editarDocumento(Comprobante $comprobante, array $cabecera, array $lineas): Comprobante
+    {
+        $config = $this->configuracion->paraEmitir();
+
+        return DB::transaction(fn () => $this->reemplazar($this->bloquearEditable($comprobante), $config, $cabecera, $lineas));
+    }
+
     /** Corrige una nota aún no enviada: mismo número, XML nuevo. */
     public function editarNota(Comprobante $nota, string $motivo, ?string $descripcion, array $items = []): Comprobante
     {

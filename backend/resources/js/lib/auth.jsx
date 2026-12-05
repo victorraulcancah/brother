@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import api from './api';
+import { desconectarTiempoReal } from './tiempoReal';
 
 const AuthContext = createContext(null);
 
@@ -41,6 +42,7 @@ export function AuthProvider({ children }) {
     }, []);
 
     const logout = useCallback(async () => {
+        desconectarTiempoReal();
         try {
             await api.post('/logout');
         } finally {

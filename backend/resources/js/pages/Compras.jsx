@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Ban, CheckCircle2, PackageCheck, Pencil, Printer, ShoppingBag, Trash2 } from 'lucide-react';
 import api, { asList } from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import { useToast } from '../lib/toast';
 import Layout from '../components/Layout';
 import PageHeader, { CreateButton } from '../components/PageHeader';
@@ -43,8 +44,9 @@ export default function Compras() {
     const [seleccionada, setSeleccionada] = useState(null);
     const [verDetalle, setVerDetalle] = useState(false);
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    const load = useCallback(async ({ silencioso = false } = {}) => {
+        // Al refrescarse solo no se vuelve a mostrar "cargando".
+        if (!silencioso) setLoading(true);
         setError(null);
         try {
             const lista = asList(await api.get('/compras'));
@@ -52,7 +54,7 @@ export default function Compras() {
             // Se mantiene la selección tras recargar; si no hay, se toma la primera.
             setSeleccionada((prev) => lista.find((c) => c.id === prev?.id) ?? lista[0] ?? null);
         } catch {
-            setError('No se pudieron cargar las compras.');
+            if (!silencioso) setError('No se pudieron cargar las compras.');
         } finally {
             setLoading(false);
         }
@@ -61,6 +63,8 @@ export default function Compras() {
     useEffect(() => {
         load();
     }, [load]);
+
+    useTiempoReal(['compras'], load);
 
     const anular = async (row) => {
         setActionId(row.id);

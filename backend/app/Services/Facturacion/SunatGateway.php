@@ -33,4 +33,18 @@ interface SunatGateway
      * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
      */
     public function consultarTicket(string $ticket, array $credenciales, string $entorno): RespuestaSunat;
+
+    /**
+     * Envía una guía de remisión por la API de SUNAT (solo producción): responde un ticket.
+     *
+     * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
+     * @param  array{client_id: string, client_secret: string}  $api
+     */
+    public function enviarGuia(string $xml, string $nombre, array $credenciales, array $api): RespuestaSunat;
+
+    /**
+     * @param  array{ruc: string, usuario: string, clave: string}  $credenciales
+     * @param  array{client_id: string, client_secret: string}  $api
+     */
+    public function consultarGuia(string $ticket, array $credenciales, array $api): RespuestaSunat;
 }

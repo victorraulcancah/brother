@@ -38,7 +38,7 @@ function BotonHerramienta({ etiqueta, activo = false, contador = 0, onClick, chi
             <span
                 role="presentation"
                 className={cn(
-                    'pointer-events-none absolute bottom-full right-0 z-40 mb-2 rounded-md bg-slate-800 px-2.5 py-1.5',
+                    'pointer-events-none absolute bottom-full right-0 z-40 mb-2 rounded-md bg-black/85 px-2.5 py-1.5',
                     'whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-wide text-white opacity-0 shadow-lg',
                     !activo && 'group-focus-within/herr:opacity-100 group-hover/herr:opacity-100',
                     'after:absolute after:right-[13px] after:top-full after:border-[5px] after:border-transparent after:border-t-slate-800',

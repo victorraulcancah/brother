@@ -26,6 +26,7 @@ class Empresa extends Model
     {
         return [
             'activa' => 'boolean',
+            'diseno_documentos' => 'array',
         ];
     }
 

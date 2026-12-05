@@ -6,7 +6,8 @@
     if (!$logoPath || !file_exists($logoPath)) {
         $logoPath = public_path('img/brava-horizontal.png');
     }
-    $tieneLogo = $logoPath && file_exists($logoPath);
+    $tieneLogo = ($diseno['mostrar_logo'] ?? true) && $logoPath && file_exists($logoPath);
+    $contacto = $diseno['mostrar_contacto'] ?? true;
     $nombreEmpresa = $empresa->razon_social ?? $empresa->nombre_comercial ?? 'Mi Empresa';
 @endphp
 
@@ -21,8 +22,8 @@
         <td style="vertical-align: middle; text-align: center; padding: 0 8px;">
             <span class="strong" style="font-size: 14px; color: #111;">{{ $nombreEmpresa }}</span><br>
             @if ($empresa?->direccion)<span class="upper" style="font-size: 9px;">{{ $empresa->direccion }}</span><br>@endif
-            @if ($empresa?->telefono)<span class="muted">Cel: {{ $empresa->telefono }}</span>@endif
-            @if ($empresa?->email)<br><span class="muted upper">Email: {{ $empresa->email }}</span>@endif
+            @if ($contacto && $empresa?->telefono)<span class="muted">Cel: {{ $empresa->telefono }}</span>@endif
+            @if ($contacto && $empresa?->email)<br><span class="muted upper">Email: {{ $empresa->email }}</span>@endif
         </td>
         <td style="width: 205px; vertical-align: middle;">
             <table class="docbox">

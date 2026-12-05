@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Package, Store } from 'lucide-react';
 import api, { asList } from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import { Alert, Badge, DataTable, DetalleSheet, LineCards, Tabs, ConResumen } from '../components/ui';
@@ -28,8 +29,9 @@ export default function Existencias() {
     /** Unidad elegida por fila para expresar su stock: { [id de la fila]: nombre }. */
     const [unidadPorFila, setUnidadPorFila] = useState({});
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    const load = useCallback(async ({ silencioso = false } = {}) => {
+        // Al refrescarse solo no se vuelve a mostrar "cargando".
+        if (!silencioso) setLoading(true);
         setError(null);
         try {
             const [almacenesRes, existenciasRes] = await Promise.all([
@@ -42,7 +44,7 @@ export default function Existencias() {
             // Se conserva la selección tras recargar.
             setSeleccionada((prev) => filas.find((f) => f.id === prev?.id) ?? filas[0] ?? null);
         } catch {
-            setError('No se pudieron cargar las existencias.');
+            if (!silencioso) setError('No se pudieron cargar las existencias.');
         } finally {
             setLoading(false);
         }
@@ -51,6 +53,8 @@ export default function Existencias() {
     useEffect(() => {
         load();
     }, [load]);
+
+    useTiempoReal(['stock'], load);
 
     const stockInfo = (row) => {
         const stock = Number(row.stock_actual ?? 0);

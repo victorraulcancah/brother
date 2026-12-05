@@ -6,6 +6,8 @@ import { useAuth } from '../lib/auth';
 import { useFormatoNavegacion, useLadoNavegacion } from '../lib/formatoNavegacion';
 import { VistaEnFondoContexto } from './accesos/contextos';
 import AlertsBell from './AlertsBell';
+import BuscadorVistas from './BuscadorVistas';
+import Asistente from './asistente/Asistente';
 import BarraNavegacion from './BarraNavegacion';
 import { DegradadosIconos } from './iconos';
 import { BarraPestanas, usePestanasTrabajo } from './pestanas';
@@ -168,7 +170,12 @@ function Estructura({ children }) {
         />
     );
 
-    const cuenta = <UserMenu formato={formato} onFormato={setFormato} lado={lado} onLado={setLado} />;
+    const cuenta = (
+        <>
+            <BuscadorVistas onIr={abrir} />
+            <UserMenu formato={formato} onFormato={setFormato} lado={lado} onLado={setLado} />
+        </>
+    );
 
     /** Trae de vuelta el menú oculto: sale del lado donde estaba. */
     const mostrarMenu = (
@@ -255,6 +262,8 @@ function Estructura({ children }) {
                     {children}
                 </main>
             </div>
+
+            <Asistente ruta={pathname} onIr={abrir} elevado={barra} />
         </div>
     );
 }

@@ -18,8 +18,11 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\CompraController;
 use App\Http\Controllers\ComprobanteController;
 use App\Http\Controllers\FacturacionConfiguracionController;
+use App\Http\Controllers\GuiaRemisionController;
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\AsistenteController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DisenoDocumentosController;
 use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\MarcaController;
 use App\Http\Controllers\MetodoPagoController;
@@ -56,6 +59,10 @@ Route::middleware('auth:api')->group(function () {
     // Dashboard / escritorio
     Route::get('dashboard', [DashboardController::class, 'index']);
     Route::get('alertas', [AlertaController::class, 'index']);
+
+    // Asistente: guía el uso del sistema y consulta datos (solo lectura).
+    Route::get('asistente', [AsistenteController::class, 'estado']);
+    Route::post('asistente', [AsistenteController::class, 'responder'])->middleware('throttle:20,1');
     Route::get('tableros/{modulo}', [TableroModuloController::class, 'show'])
         ->whereIn('modulo', ['ventas', 'catalogo', 'compras', 'inventario', 'tesoreria', 'reportes']);
 
@@ -115,12 +122,26 @@ Route::middleware('auth:api')->group(function () {
     Route::get('comprobantes/catalogos', [ComprobanteController::class, 'catalogos']);
     Route::get('comprobantes/{comprobante}', [ComprobanteController::class, 'show']);
     Route::put('comprobantes/{comprobante}', [ComprobanteController::class, 'actualizar']);
+    Route::post('comprobantes/{comprobante}/vista-previa', [ComprobanteController::class, 'vistaPrevia']);
     Route::post('comprobantes/{comprobante}/notas', [ComprobanteController::class, 'nota']);
     Route::post('comprobantes/{comprobante}/enviar', [ComprobanteController::class, 'enviar']);
     Route::post('comprobantes/{comprobante}/baja', [ComprobanteController::class, 'baja']);
     Route::post('bajas/{baja}/seguir', [ComprobanteController::class, 'seguirBaja']);
     Route::get('comprobantes/{comprobante}/xml', [ComprobanteController::class, 'xml']);
     Route::get('comprobantes/{comprobante}/cdr', [ComprobanteController::class, 'cdr']);
+
+    // Guías de remisión electrónicas (API de SUNAT)
+    Route::get('ubigeos', [GuiaRemisionController::class, 'ubigeos']);
+    Route::get('guias-remision', [GuiaRemisionController::class, 'index']);
+    Route::get('guias-remision/borrador', [GuiaRemisionController::class, 'borrador']);
+    Route::post('guias-remision/vista-previa', [GuiaRemisionController::class, 'vistaPrevia']);
+    Route::post('guias-remision', [GuiaRemisionController::class, 'store']);
+    Route::get('guias-remision/{guia}', [GuiaRemisionController::class, 'show']);
+    Route::put('guias-remision/{guia}', [GuiaRemisionController::class, 'update']);
+    Route::post('guias-remision/{guia}/enviar', [GuiaRemisionController::class, 'enviar']);
+    Route::post('guias-remision/{guia}/consultar', [GuiaRemisionController::class, 'consultar']);
+    Route::get('guias-remision/{guia}/xml', [GuiaRemisionController::class, 'xml']);
+    Route::get('guias-remision/{guia}/cdr', [GuiaRemisionController::class, 'cdr']);
 
     // Pedidos: reservan stock hasta que se conviertan en venta o se cancelen
     Route::get('pedidos', [PedidoController::class, 'index']);
@@ -169,6 +190,11 @@ Route::post('movimientos-caja', [MovimientoCajaController::class, 'store']);
         Route::apiResource('roles', RoleController::class);
 
         Route::get('tableros/gestion', [TableroModuloController::class, 'gestion']);
+
+        // Cómo se ven los documentos impresos.
+        Route::get('documentos/diseno', [DisenoDocumentosController::class, 'show']);
+        Route::put('documentos/diseno', [DisenoDocumentosController::class, 'update']);
+        Route::post('documentos/diseno/vista-previa', [DisenoDocumentosController::class, 'vistaPrevia']);
 
         // La firma electrónica y los datos SOL permiten emitir a nombre de la empresa.
         Route::get('facturacion/configuracion', [FacturacionConfiguracionController::class, 'show']);

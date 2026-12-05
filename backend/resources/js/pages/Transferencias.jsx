@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Ban, Edit, ListChecks, Lock, PackageCheck, PlusCircle, Printer, Repeat, Send, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Ban, Edit, ListChecks, Lock, PackageCheck, PlusCircle, Printer, Repeat, Send, Trash2, Truck } from 'lucide-react';
 import api, { asList } from '../lib/api';
 import { opcionesAlmacen } from '../lib/almacenes';
 import { useToast } from '../lib/toast';
@@ -45,6 +46,7 @@ const fecha = (f) => (f ? new Date(f).toLocaleDateString('es-PE') : '—');
 
 export default function Transferencias() {
     const toast = useToast();
+    const navigate = useNavigate();
     const [transferencias, setTransferencias] = useState([]);
     const [almacenes, setAlmacenes] = useState([]);
     const [productos, setProductos] = useState([]);
@@ -491,6 +493,13 @@ export default function Transferencias() {
             width: '264px',
             actions: (row) => (
                 <>
+                    {row.estado !== 'cancelada' && (
+                        <button aria-label="Guía de remisión electrónica" title="Emitir guía de remisión electrónica"
+                            onClick={() => navigate(`/guias-remision/nueva?traslado=${row.id}`)}
+                            className={claseAccion('confirmar')}>
+                            <Truck className="h-4 w-4" />
+                        </button>
+                    )}
                     <button aria-label="Imprimir" title="Imprimir / PDF"
                         onClick={(e) => { e.stopPropagation(); setPdfTarget(row); }}
                         className={claseAccion('documento')}>

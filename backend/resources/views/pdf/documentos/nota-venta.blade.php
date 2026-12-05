@@ -68,7 +68,7 @@
         <x-pdf.items
             :columnas="[
                 ['label' => 'Ítem', 'key' => 'n', 'width' => '32px'],
-                ['label' => 'Código', 'key' => 'codigo', 'width' => '72px'],
+                ...($diseno['mostrar_codigo'] ? [['label' => 'Código', 'key' => 'codigo', 'width' => '72px']] : []),
                 ['label' => 'Cant.', 'key' => 'cantidad', 'align' => 'right', 'width' => '55px'],
                 ['label' => 'Unidad', 'key' => 'unidad', 'width' => '90px'],
                 ['label' => 'Descripción', 'key' => 'producto'],
@@ -76,7 +76,7 @@
                 ['label' => 'Importe', 'key' => 'subtotal', 'align' => 'right', 'width' => '80px'],
             ]"
             :filas="$filas"
-            :minFilas="8" />
+            :minFilas="$diseno['filas_minimas']" />
 
         <x-pdf.cierre
             :observaciones="$venta->observaciones"

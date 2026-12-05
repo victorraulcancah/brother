@@ -39,6 +39,7 @@ return [
         'compra' => \App\Pdf\Documentos\CompraPdf::class,
         'recepcion-compra' => \App\Pdf\Documentos\RecepcionCompraPdf::class,
         'guia-traslado' => \App\Pdf\Documentos\GuiaTrasladoPdf::class,
+        'guia-remision' => \App\Pdf\Documentos\GuiaRemisionPdf::class,
         'prestamo' => \App\Pdf\Documentos\PrestamoPdf::class,
         'ajuste' => \App\Pdf\Documentos\AjustePdf::class,
         'cierre-caja' => \App\Pdf\Documentos\CierreCajaPdf::class,

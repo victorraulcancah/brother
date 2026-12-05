@@ -420,6 +420,84 @@ class FacturacionElectronicaTest extends TestCase
         $this->assertCount(1, $this->sunat->resumenes);
     }
 
+    /** Lo que manda la pantalla de edición, a partir del comprobante. */
+    private function edicion(Comprobante $c, array $cambios = []): array
+    {
+        return $cambios + [
+            'cliente_tipo_doc' => 'sin',
+            'cliente_nombre' => $c->cliente_nombre,
+            'fecha_emision' => $c->fecha_emision->toDateString(),
+            'items' => $c->detalles->map(fn ($d) => [
+                'producto_presentacion_id' => $d->producto_presentacion_id,
+                'descripcion' => $d->descripcion,
+                'unidad' => $d->unidad,
+                'cantidad' => (float) $d->cantidad,
+                'precio_unitario' => (float) $d->precio_unitario,
+                'afectacion' => $d->afectacion,
+            ])->all(),
+        ];
+    }
+
+    public function test_la_boleta_se_edita_entera_y_la_venta_se_corrige_con_ella(): void
+    {
+        $venta = $this->vender(['comprobante' => 'boleta']);
+        $boleta = $venta->comprobantes->sole();
+        $datos = $this->edicion($boleta, [
+            'cliente_tipo_doc' => '1', 'cliente_num_doc' => '45678912', 'cliente_nombre' => 'María Quispe',
+            'cliente_direccion' => 'Jr. Los Olivos 234', 'observaciones' => 'Entregar en almacén',
+        ]);
+        $datos['items'][0]['cantidad'] = 5;
+        $datos['items'][0]['descripcion'] = 'Arroz extra (saco abierto)';
+
+        $this->putJson("/api/comprobantes/{$boleta->id}", $datos)
+            ->assertOk()
+            ->assertJsonPath('documento', 'B001-1')
+            ->assertJsonPath('total', '31.80')
+            ->assertJsonPath('observaciones', 'Entregar en almacén');
+
+        $boleta->refresh();
+        $this->assertSame('45678912', $boleta->cliente_num_doc);
+        $this->assertSame('Arroz extra (saco abierto)', $boleta->detalles()->first()->descripcion);
+        $this->assertStringContainsString('Arroz extra (saco abierto)', app(ComprobanteService::class)->xmlDe($boleta));
+        $this->assertSame('31.80', $this->xml($boleta)->evaluate('string(//cac:LegalMonetaryTotal/cbc:PayableAmount)'));
+        // La venta dice lo mismo: total, stock y cobro.
+        $this->assertSame('31.80', $venta->fresh()->total);
+        $this->assertSame(95.0, $this->stock($this->arroz));
+        $this->assertEquals(31.8, $venta->fresh()->pagos->sum('monto'));
+    }
+
+    public function test_cambiar_solo_textos_no_toca_la_venta(): void
+    {
+        $venta = $this->vender(['comprobante' => 'boleta']);
+        $boleta = $venta->comprobantes->sole();
+        $movimientos = \App\Models\MovimientoInventario::count();
+        $datos = $this->edicion($boleta, ['cliente_nombre' => 'Cliente del mostrador']);
+        $datos['items'][1]['descripcion'] = 'Leche entera 1 L';
+        $datos['items'][1]['unidad'] = 'LTR';
+
+        $this->putJson("/api/comprobantes/{$boleta->id}", $datos)->assertOk();
+
+        $this->assertSame($movimientos, \App\Models\MovimientoInventario::count());
+        $this->assertSame('LTR', $boleta->detalles()->latest('id')->first()->unidad);
+    }
+
+    public function test_la_vista_previa_no_guarda_y_avisa_lo_que_falta(): void
+    {
+        $venta = $this->vender(['comprobante' => 'factura', 'cliente_id' => $this->bodega->id]);
+        $factura = $venta->comprobantes->sole();
+        $datos = $this->edicion($factura, ['cliente_tipo_doc' => '1', 'cliente_num_doc' => '45678912']);
+
+        $respuesta = $this->postJson("/api/comprobantes/{$factura->id}/vista-previa?formato=a4", $datos)->assertOk();
+
+        $this->assertStringStartsWith('%PDF', $respuesta->getContent());
+        $this->assertSame('La factura necesita un cliente con RUC de 11 dígitos.', rawurldecode($respuesta->headers->get('X-Aviso')));
+        $this->assertSame('20987654321', $factura->fresh()->cliente_num_doc);
+
+        $this->putJson("/api/comprobantes/{$factura->id}", $datos)->assertStatus(422);
+        $this->postJson("/api/comprobantes/{$factura->id}/vista-previa?formato=ticket", $this->edicion($factura, ['cliente_tipo_doc' => '6', 'cliente_num_doc' => '20987654321']))
+            ->assertOk()->assertHeaderMissing('X-Aviso');
+    }
+
     public function test_el_pdf_se_genera_en_a4_y_ticket(): void
     {
         $boleta = $this->vender(['comprobante' => 'boleta'])->comprobantes->sole();

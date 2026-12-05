@@ -8,6 +8,9 @@ use App\Models\NotaVenta;
 use App\Services\Facturacion\BajaService;
 use App\Services\Facturacion\Catalogos;
 use App\Services\Facturacion\ComprobanteService;
+use App\Services\Facturacion\EdicionComprobante;
+use App\Pdf\Documentos\ComprobantePdf;
+use App\Pdf\PdfService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -47,6 +50,8 @@ class ComprobanteController extends Controller
             'motivos_credito' => $lista(Catalogos::MOTIVOS_CREDITO),
             'motivos_credito_totales' => Catalogos::MOTIVOS_CREDITO_TOTALES,
             'motivos_debito' => $lista(Catalogos::MOTIVOS_DEBITO),
+            'unidades' => collect(Catalogos::UNIDADES_SUNAT)
+                ->map(fn (string $nombre, string $codigo) => compact('codigo', 'nombre'))->values(),
         ]);
     }
 
@@ -79,9 +84,15 @@ class ComprobanteController extends Controller
         ), 201));
     }
 
-    /** Corrige una nota aún no enviada. Las boletas y facturas se corrigen desde su venta. */
-    public function actualizar(Request $request, Comprobante $comprobante)
+    /** Corrige un comprobante que todavía no salió a SUNAT. */
+    public function actualizar(Request $request, Comprobante $comprobante, EdicionComprobante $edicion)
     {
+        if (in_array($comprobante->tipo, [Catalogos::FACTURA, Catalogos::BOLETA], true)) {
+            $datos = $request->validate($this->reglasDeDocumento());
+
+            return $this->conMensajes(fn () => response()->json($edicion->guardar($comprobante, $datos)));
+        }
+
         $datos = $request->validate($this->reglasDeNota());
 
         return $this->conMensajes(fn () => response()->json($this->comprobantes->editarNota(
@@ -90,6 +101,26 @@ class ComprobanteController extends Controller
             $datos['descripcion'] ?? null,
             $datos['items'] ?? [],
         )));
+    }
+
+    /**
+     * El PDF de una boleta o factura con los cambios que se están haciendo, sin
+     * guardarlos. Si algo no se podría guardar, el motivo va en X-Aviso.
+     */
+    public function vistaPrevia(Request $request, Comprobante $comprobante, EdicionComprobante $edicion, PdfService $pdf, ComprobantePdf $documento)
+    {
+        $datos = $request->validate($this->reglasDeDocumento());
+
+        return $this->conMensajes(function () use ($request, $comprobante, $datos, $edicion, $pdf, $documento) {
+            [$copia, $aviso] = $edicion->vistaPrevia($comprobante, $datos);
+
+            $respuesta = response($pdf->generarCon($documento, $documento->datosDe($copia, previa: true), $request->query('formato', 'a4'))->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'no-store',
+            ]);
+
+            return $aviso ? $respuesta->header('X-Aviso', rawurlencode($aviso)) : $respuesta;
+        });
     }
 
     public function enviar(Comprobante $comprobante)
@@ -129,6 +160,27 @@ class ComprobanteController extends Controller
         abort_unless($comprobante->cdr_path && Storage::disk('local')->exists($comprobante->cdr_path), 404);
 
         return Storage::disk('local')->download($comprobante->cdr_path, "R-{$comprobante->nombre_archivo}.zip");
+    }
+
+    private function reglasDeDocumento(): array
+    {
+        return [
+            'cliente_id' => 'nullable|exists:clientes,id',
+            'cliente_tipo_doc' => 'required|in:'.EdicionComprobante::SIN_DOCUMENTO.',1,4,6,7',
+            'cliente_num_doc' => 'nullable|string|max:15',
+            'cliente_nombre' => 'required|string|max:255',
+            'cliente_direccion' => 'nullable|string|max:255',
+            'fecha_emision' => 'required|date',
+            'fecha_vencimiento' => 'nullable|date',
+            'observaciones' => 'nullable|string|max:500',
+            'items' => 'required|array|min:1',
+            'items.*.producto_presentacion_id' => 'required|integer|exists:producto_presentaciones,id',
+            'items.*.descripcion' => 'required|string|max:500',
+            'items.*.unidad' => 'required|in:'.implode(',', array_keys(Catalogos::UNIDADES_SUNAT)),
+            'items.*.cantidad' => 'required|numeric|gt:0',
+            'items.*.precio_unitario' => 'required|numeric|gt:0',
+            'items.*.afectacion' => 'required|in:gravado,exonerado,inafecto',
+        ];
     }
 
     private function reglasDeNota(): array

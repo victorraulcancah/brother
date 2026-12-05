@@ -46,6 +46,10 @@ import Utilidades from './pages/Utilidades';
 import Ganancias from './pages/Ganancias';
 import EnConstruccion from './pages/EnConstruccion';
 import Comprobantes from './pages/Comprobantes';
+import EditarComprobante from './pages/EditarComprobante';
+import GuiasRemision from './pages/GuiasRemision';
+import EditarGuia from './pages/EditarGuia';
+import DisenoDocumentos from './pages/DisenoDocumentos';
 
 const routes = [
     // La raíz lleva al escritorio; sin esto caía en el comodín "*" y mostraba
@@ -86,6 +90,11 @@ const routes = [
     { path: '/clientes', element: <Clientes /> },
     { path: '/notas-venta', element: <NotasVenta /> },
     { path: '/comprobantes', element: <Comprobantes /> },
+    { path: '/comprobantes/:id/editar', element: <EditarComprobante /> },
+    { path: '/guias-remision', element: <GuiasRemision /> },
+    { path: '/guias-remision/nueva', element: <EditarGuia /> },
+    { path: '/guias-remision/:id/editar', element: <EditarGuia /> },
+    { path: '/diseno-documentos', element: <DisenoDocumentos />, soloAdmin: true },
     { path: '/notas-venta/nueva', element: <CrearVenta /> },
     { path: '/notas-venta/:id/editar', element: <CrearVenta /> },
     { path: '/pedidos', element: <Pedidos /> },

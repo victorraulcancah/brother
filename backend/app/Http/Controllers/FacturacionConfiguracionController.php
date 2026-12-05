@@ -34,6 +34,8 @@ class FacturacionConfiguracionController extends Controller
             'ubigeo' => 'nullable|digits:6',
             'usuario_sol' => 'nullable|string|max:50',
             'clave_sol' => 'nullable|string|max:100',
+            'gre_client_id' => 'nullable|string|max:100',
+            'gre_client_secret' => 'nullable|string|max:200',
             'certificado' => 'nullable|file|max:512',
             'certificado_clave' => 'nullable|string|max:100',
             'series' => 'array',
@@ -49,7 +51,12 @@ class FacturacionConfiguracionController extends Controller
                     'entorno' => $datos['entorno'],
                     'ubigeo' => $datos['ubigeo'] ?? null,
                     'usuario_sol' => $datos['usuario_sol'] ?? null,
+                    'gre_client_id' => $datos['gre_client_id'] ?? null,
                 ]);
+
+                if (! empty($datos['gre_client_secret'])) {
+                    $config->gre_client_secret = $datos['gre_client_secret'];
+                }
 
                 // La clave solo se reemplaza cuando se escribe una nueva.
                 if (! empty($datos['clave_sol'])) {
@@ -100,6 +107,9 @@ class FacturacionConfiguracionController extends Controller
             'ubigeo' => $config->ubigeo,
             'usuario_sol' => $config->usuario_sol,
             'tiene_clave' => (bool) $config->getRawOriginal('clave_sol'),
+            'gre_client_id' => $config->gre_client_id,
+            'tiene_gre_secret' => (bool) $config->getRawOriginal('gre_client_secret'),
+            'pendientes_guias' => app(\App\Services\Facturacion\GuiaRemisionService::class)->pendientes($config),
             'certificado' => $config->getRawOriginal('certificado') ? [
                 'titular' => $config->certificado_titular,
                 'rucs' => $config->certificado_rucs,

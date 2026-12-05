@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertOctagon, AlertTriangle, Bell, Info, RefreshCw, X } from 'lucide-react';
 import api from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import { cn } from './ui';
 
 const NIVEL = {
@@ -27,12 +28,15 @@ export default function AlertsBell() {
         }
     }, []);
 
-    // Carga inicial + refresco cada 2 minutos.
+    // Carga inicial; después se actualiza cuando cambia el stock, la caja o las deudas.
+    // Cada 5 minutos se pide igual, por si se cortó la conexión en vivo.
     useEffect(() => {
         load();
-        const t = setInterval(load, 120000);
+        const t = setInterval(load, 300000);
         return () => clearInterval(t);
     }, [load]);
+
+    useTiempoReal(['stock', 'cuentas', 'caja', 'compras'], load);
 
     // Cerrar al hacer clic fuera.
     useEffect(() => {

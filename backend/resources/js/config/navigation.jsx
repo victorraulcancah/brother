@@ -36,6 +36,7 @@ import {
     LineChart,
     TrendingUp,
     FileCheck2,
+    Palette,
 } from 'lucide-react';
 
 export const navigation = [
@@ -50,6 +51,7 @@ export const navigation = [
             { label: 'Pedidos', icon: ClipboardList, to: '/pedidos' },
             { label: 'Notas de Venta', icon: ReceiptText, to: '/notas-venta' },
             { label: 'Comprobantes electrónicos', icon: FileCheck2, to: '/comprobantes' },
+            { label: 'Guías de remisión', icon: Truck, to: '/guias-remision' },
         ],
     },
     {
@@ -118,7 +120,7 @@ export const navigation = [
         ],
     },
     {
-        label: 'Gestión',
+        label: 'Configuración',
         sys: 'gestion',
         soloAdmin: true,
         icon: SlidersHorizontal,
@@ -127,6 +129,7 @@ export const navigation = [
             { label: 'Roles', icon: Shield, to: '/roles' },
             { label: 'Usuarios', icon: Users, to: '/usuarios' },
             { label: 'Empresa', icon: Building2, to: '/empresa' },
+            { label: 'Diseño de documentos', icon: Palette, to: '/diseno-documentos' },
         ],
     },
 ];

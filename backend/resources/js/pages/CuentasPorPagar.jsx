@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Wallet } from 'lucide-react';
 import api, { asList } from '../lib/api';
+import { useTiempoReal } from '../lib/tiempoReal';
 import Layout from '../components/Layout';
 import PageHeader from '../components/PageHeader';
 import PagosCuentaModal from '../components/PagosCuentaModal';
@@ -31,13 +32,14 @@ export default function CuentasPorPagar() {
     const [error, setError] = useState(null);
     const [pagoCuenta, setPagoCuenta] = useState(null);
 
-    const load = useCallback(async () => {
-        setLoading(true);
+    const load = useCallback(async ({ silencioso = false } = {}) => {
+        // Al refrescarse solo no se vuelve a mostrar "cargando".
+        if (!silencioso) setLoading(true);
         setError(null);
         try {
             setRows(asList(await api.get('/cuentas-por-pagar')));
         } catch {
-            setError('No se pudieron cargar las cuentas por pagar.');
+            if (!silencioso) setError('No se pudieron cargar las cuentas por pagar.');
         } finally {
             setLoading(false);
         }
@@ -46,6 +48,8 @@ export default function CuentasPorPagar() {
     useEffect(() => {
         load();
     }, [load]);
+
+    useTiempoReal(['cuentas', 'compras'], load);
 
     const columns = [
         { key: 'id', label: '#', render: (row) => <Badge variant="blue">{String(row.id).padStart(2, '0')}</Badge> },

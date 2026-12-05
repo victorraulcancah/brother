@@ -7,7 +7,7 @@
     if (!$logoPath || !file_exists($logoPath)) {
         $logoPath = public_path('img/brava-horizontal.png');
     }
-    $tieneLogo = $logoPath && file_exists($logoPath);
+    $tieneLogo = ($diseno['mostrar_logo'] ?? true) && $logoPath && file_exists($logoPath);
 @endphp
 
 @if ($formato === 'ticket')

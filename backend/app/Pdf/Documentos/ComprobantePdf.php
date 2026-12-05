@@ -24,7 +24,12 @@ class ComprobantePdf implements DocumentoPdf
 
     public function datos(int $id): array
     {
-        $comprobante = Comprobante::with('detalles', 'afectado', 'notaVenta.vendedor:id,name')->findOrFail($id);
+        return $this->datosDe(Comprobante::with('detalles', 'afectado', 'notaVenta.vendedor:id,name')->findOrFail($id));
+    }
+
+    /** @param  bool  $previa  un comprobante que se está editando y aún no se guarda */
+    public function datosDe(Comprobante $comprobante, bool $previa = false): array
+    {
         $numero = fn ($valor, int $decimales = 2) => number_format((float) $valor, $decimales);
 
         $filas = $comprobante->detalles->map(fn ($d, $i) => [
@@ -49,6 +54,7 @@ class ComprobantePdf implements DocumentoPdf
 
         return [
             'comprobante' => $comprobante,
+            'previa' => $previa,
             'titulo' => strtoupper(match ($comprobante->tipo) {
                 Catalogos::FACTURA => 'Factura electrónica',
                 Catalogos::BOLETA => 'Boleta electrónica',

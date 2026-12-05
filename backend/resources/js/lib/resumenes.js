@@ -339,6 +339,27 @@ export const cifrasDe = {
         };
     },
 
+    guias: (guias) => {
+        const enviable = (g) => g.estado === 'pendiente' || g.estado === 'error';
+        const aceptada = (g) => g.estado === 'aceptado' || g.estado === 'observado';
+        const enProceso = (g) => g.estado === 'en_proceso' || g.estado === 'enviando';
+        const rechazada = conEstado('rechazado');
+
+        return {
+            tarjetas: [
+                grupo('Emitidas este mes', guias, (g) => esDeEsteMes(g.fecha_emision), FileCheck, 'modulo', { conParte: false }),
+                grupo('Por enviar', guias, enviable, Send, 'ambar'),
+                grupo('Aceptadas', guias, aceptada, CircleCheck, 'verde'),
+                grupo('Rechazadas', guias, rechazada, CircleX, 'rojo'),
+            ],
+            reparto: reparto('Estado en SUNAT', [
+                ['Aceptadas', cuantos(guias, aceptada), BIEN],
+                ['Por enviar o en proceso', cuantos(guias, (g) => enviable(g) || enProceso(g)), ATENCION],
+                ['Rechazadas', cuantos(guias, rechazada), MAL],
+            ]),
+        };
+    },
+
     clientes: (clientes) => {
         const conRuc = (c) => c.tipo_documento === 'RUC';
         const conDni = (c) => c.tipo_documento === 'DNI';

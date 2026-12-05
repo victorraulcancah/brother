@@ -44,6 +44,8 @@ export default function FacturacionSunat() {
             ubigeo: respuesta.ubigeo ?? '',
             usuario_sol: respuesta.usuario_sol ?? '',
             clave_sol: '',
+            gre_client_id: respuesta.gre_client_id ?? '',
+            gre_client_secret: '',
             certificado_clave: '',
             series: respuesta.series.map((s) => ({ ...s, numero_actual: String(s.numero_actual) })),
         });
@@ -73,7 +75,7 @@ export default function FacturacionSunat() {
     const guardar = async (e) => {
         e.preventDefault();
         const cuerpo = new FormData();
-        ['entorno', 'ubigeo', 'usuario_sol', 'clave_sol', 'certificado_clave'].forEach((campo) =>
+        ['entorno', 'ubigeo', 'usuario_sol', 'clave_sol', 'gre_client_id', 'gre_client_secret', 'certificado_clave'].forEach((campo) =>
             cuerpo.append(campo, form[campo]),
         );
         if (certificado) cuerpo.append('certificado', certificado);
@@ -189,6 +191,36 @@ export default function FacturacionSunat() {
                     El RUC, la razón social y la dirección salen de la pestaña Datos de la empresa. El usuario y la clave
                     SOL solo se usan en producción.
                 </p>
+            </Seccion>
+
+            <Seccion titulo="Guías de remisión (API de SUNAT)">
+                <div className="grid gap-4 md:grid-cols-2">
+                    <Input
+                        label="GRE Client ID"
+                        autoComplete="off"
+                        value={form.gre_client_id}
+                        onChange={cambiar('gre_client_id')}
+                    />
+                    <Input
+                        label={datos.tiene_gre_secret ? 'GRE Client Secret (guardado)' : 'GRE Client Secret'}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder={datos.tiene_gre_secret ? 'Escribe solo para cambiarlo' : ''}
+                        value={form.gre_client_secret}
+                        onChange={cambiar('gre_client_secret')}
+                    />
+                </div>
+                <p className="mt-2 text-xs text-warm-500">
+                    Las guías van por la API nueva de SUNAT. El Client ID y el Client Secret se generan en SUNAT
+                    Operaciones en Línea › Empresas › Credenciales de API SUNAT, y se usan junto con el usuario y la
+                    clave SOL. SUNAT no tiene ambiente de pruebas para guías: en modo pruebas se generan y firman, pero
+                    no se envían.
+                </p>
+                {datos.pendientes_guias?.length > 0 && (
+                    <p className="mt-2 text-xs font-semibold text-amber-600">
+                        Para enviar guías falta: {datos.pendientes_guias.join(' y ')}.
+                    </p>
+                )}
             </Seccion>
 
             <Seccion titulo="Series y último número emitido">

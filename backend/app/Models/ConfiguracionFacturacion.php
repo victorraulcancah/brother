@@ -18,18 +18,21 @@ class ConfiguracionFacturacion extends Model
         'ubigeo',
         'usuario_sol',
         'clave_sol',
+        'gre_client_id',
+        'gre_client_secret',
         'certificado',
         'certificado_titular',
         'certificado_rucs',
         'certificado_vence',
     ];
 
-    protected $hidden = ['clave_sol', 'certificado'];
+    protected $hidden = ['clave_sol', 'gre_client_secret', 'certificado'];
 
     protected function casts(): array
     {
         return [
             'clave_sol' => 'encrypted',
+            'gre_client_secret' => 'encrypted',
             'certificado' => 'encrypted',
             'certificado_vence' => 'date',
         ];
