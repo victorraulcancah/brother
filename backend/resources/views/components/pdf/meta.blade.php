@@ -29,9 +29,9 @@
     <table class="marco" style="margin-bottom: 6px;">
         @for ($i = 0; $i < $filas; $i++)
             <tr>
-                <td class="strong upper" style="width: 13%;">{{ $izqK[$i] ?? '' }}</td>
+                <td class="strong upper etiqueta" style="width: 13%;">{{ $izqK[$i] ?? '' }}</td>
                 <td style="width: 37%;">{{ isset($izqV[$i]) ? ': ' . $izqV[$i] : '' }}</td>
-                <td class="strong upper" style="width: 14%;">{{ $derK[$i] ?? '' }}</td>
+                <td class="strong upper etiqueta" style="width: 14%;">{{ $derK[$i] ?? '' }}</td>
                 <td style="width: 36%;">{{ isset($derV[$i]) ? ': ' . $derV[$i] : '' }}</td>
             </tr>
         @endfor

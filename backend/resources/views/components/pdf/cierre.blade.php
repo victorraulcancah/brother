@@ -8,7 +8,7 @@
 
 @if ($enLetras)
     <table class="marco" style="margin-bottom: 6px;">
-        <tr><td><span class="strong">SON:</span> {{ $enLetras }}</td></tr>
+        <tr><td><span class="strong etiqueta">SON:</span> {{ $enLetras }}</td></tr>
     </table>
 @endif
 
@@ -17,7 +17,7 @@
         <td style="vertical-align: top; padding-right: 8px;">
             <table class="marco">
                 <tr><td>
-                    <span class="strong upper" style="font-size: 8px;">Observaciones</span><br>
+                    <span class="strong upper etiqueta" style="font-size: 8px;">Observaciones</span><br>
                     {{ $observaciones ?: '—' }}
                 </td></tr>
             </table>

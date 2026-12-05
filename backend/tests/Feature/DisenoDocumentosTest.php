@@ -19,6 +19,7 @@ class DisenoDocumentosTest extends TestCase
     private User $usuario;
 
     private array $diseno = [
+        'estilo' => 'minimalista', 'fuente' => 'helvetica', 'color_texto' => '#111827', 'color_secundario' => '#4b5563',
         'color' => '#059669', 'mostrar_logo' => false, 'mostrar_contacto' => true, 'mostrar_codigo' => false,
         'filas_minimas' => 4, 'tamano_letra' => 11, 'ticket_ancho' => 58, 'mensaje_pie' => 'Vuelva pronto',
     ];
@@ -53,9 +54,13 @@ class DisenoDocumentosTest extends TestCase
         $this->putJson('/api/documentos/diseno', $this->diseno + ['otra_cosa' => 'x'])
             ->assertOk()
             ->assertJsonPath('ticket_ancho', 58)
-            ->assertJsonPath('color_oscuro', '#047b56');
+            ->assertJsonPath('color_oscuro', '#047b56')
+            ->assertJsonPath('color_sobre', '#ffffff')
+            ->assertJsonPath('fuente_css', 'Helvetica, Arial, sans-serif');
+        $this->putJson('/api/documentos/diseno', ['fuente' => 'comic-sans'] + $this->diseno)->assertStatus(422);
+        $this->putJson('/api/documentos/diseno', ['tamano_letra' => 20] + $this->diseno)->assertStatus(422);
 
-        $this->assertSame($this->diseno, Empresa::activa()->diseno_documentos);
+        $this->assertEquals($this->diseno, Empresa::activa()->diseno_documentos);
         $this->assertSame('Vuelva pronto', app(DisenoDocumentos::class)->actual()['mensaje_pie']);
     }
 

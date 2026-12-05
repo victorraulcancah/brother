@@ -10,6 +10,10 @@ import { Alert, Button, Input, Seccion, Spinner, cn } from '../components/ui';
 
 /** El diseño de siempre (igual que DisenoDocumentos::PREDETERMINADO en el servidor). */
 const ORIGINAL = {
+    estilo: 'moderno',
+    fuente: 'dejavu-sans',
+    color_texto: '#1f2937',
+    color_secundario: '#6b7280',
     color: '#2563eb',
     mostrar_logo: true,
     mostrar_contacto: true,
@@ -30,6 +34,73 @@ const COLORES = [
     ['Morado', '#7c3aed'],
     ['Grafito', '#334155'],
 ];
+
+/** Los tres estilos, cada uno con un dibujito de cómo queda. */
+const ESTILOS = [
+    { value: 'moderno', label: 'Moderno', ayuda: 'Franjas de color y filas alternadas' },
+    { value: 'clasico', label: 'Clásico', ayuda: 'Todo en recuadros, formato tradicional' },
+    { value: 'minimalista', label: 'Minimalista', ayuda: 'Sin fondos, solo líneas finas' },
+];
+
+/** Las letras que trae el generador de PDF (todas con tildes y ñ). */
+const FUENTES = [
+    { value: 'dejavu-sans', label: 'DejaVu Sans', css: "'DejaVu Sans', Verdana, sans-serif" },
+    { value: 'helvetica', label: 'Helvetica', css: 'Helvetica, Arial, sans-serif' },
+    { value: 'dejavu-serif', label: 'DejaVu Serif', css: "'DejaVu Serif', Georgia, serif" },
+    { value: 'times', label: 'Times', css: "'Times New Roman', Times, serif" },
+    { value: 'courier', label: 'Courier', css: "'Courier New', Courier, monospace" },
+];
+
+/** Miniatura de un estilo con el color elegido. */
+function Miniatura({ estilo, color }) {
+    const linea = 'h-1 rounded-full bg-slate-300';
+    return (
+        <span aria-hidden="true" className="block w-full rounded-lg border border-edge bg-white p-2">
+            <span className="flex items-center justify-between gap-2">
+                <span className="h-2 w-8 rounded-sm" style={{ backgroundColor: estilo === 'moderno' ? color : '#cbd5e1' }} />
+                <span
+                    className="h-3 w-9 rounded-sm"
+                    style={
+                        estilo === 'minimalista'
+                            ? { borderLeft: `3px solid ${color}` }
+                            : estilo === 'clasico'
+                              ? { border: `1px solid ${color}`, background: `linear-gradient(${color} 45%, transparent 45%)` }
+                              : { border: `1.5px solid ${color}`, background: `linear-gradient(transparent 35%, ${color} 35% 70%, transparent 70%)` }
+                    }
+                />
+            </span>
+            <span
+                className={cn('mt-1.5 block h-3 rounded-sm', estilo === 'clasico' && 'border border-slate-300')}
+                style={estilo === 'moderno' ? { backgroundColor: `${color}1a` } : estilo === 'minimalista' ? { borderBottom: `1px solid ${color}55` } : undefined}
+            />
+            <span
+                className="mt-1.5 block h-1.5 rounded-sm"
+                style={estilo === 'minimalista' ? { borderBottom: `2px solid ${color}` } : { backgroundColor: color }}
+            />
+            {[0, 1, 2].map((i) => (
+                <span
+                    key={i}
+                    className="mt-1 block px-0.5 py-px"
+                    style={estilo === 'moderno' && i % 2 ? { backgroundColor: `${color}12` } : undefined}
+                >
+                    <span className={cn(linea, 'block w-3/4')} />
+                </span>
+            ))}
+        </span>
+    );
+}
+
+function ColorTexto({ etiqueta, valor, onCambiar }) {
+    return (
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-edge bg-white px-3 py-2 text-sm font-medium text-warm-900">
+            {etiqueta}
+            <span className="inline-flex items-center gap-2 text-xs tabular-nums text-warm-500">
+                {valor}
+                <input type="color" value={valor} onChange={(e) => onCambiar(e.target.value)} className="h-7 w-9 cursor-pointer border-0 bg-transparent p-0" />
+            </span>
+        </label>
+    );
+}
 
 const DOCUMENTOS = [
     { value: 'comprobante', label: 'Boleta / factura' },
@@ -170,7 +241,69 @@ export default function DisenoDocumentos() {
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
                 <div className="min-w-0 space-y-4">
-                    <Seccion title="Color">
+                    <Seccion title="Estilo">
+                        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Estilo">
+                            {ESTILOS.map((e) => (
+                                <button
+                                    key={e.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={diseno.estilo === e.value}
+                                    onClick={() => cambiar('estilo', e.value)}
+                                    className={cn(
+                                        'flex cursor-pointer flex-col gap-2 rounded-xl border p-2.5 text-left transition',
+                                        diseno.estilo === e.value ? 'border-primary-600 ring-2 ring-primary-600' : 'border-edge hover:bg-slate-50',
+                                    )}
+                                >
+                                    <Miniatura estilo={e.value} color={diseno.color} />
+                                    <span className="text-sm font-bold text-warm-900">{e.label}</span>
+                                    <span className="-mt-1.5 text-[11px] leading-tight text-warm-500">{e.ayuda}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </Seccion>
+
+                    <Seccion title="Letra">
+                        <div className="grid gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Tipo de letra">
+                            {FUENTES.map((f) => (
+                                <button
+                                    key={f.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={diseno.fuente === f.value}
+                                    onClick={() => cambiar('fuente', f.value)}
+                                    className={cn(
+                                        'cursor-pointer rounded-xl border px-2 py-2.5 text-center transition',
+                                        diseno.fuente === f.value ? 'border-primary-600 bg-primary-600/10 ring-1 ring-primary-600' : 'border-edge hover:bg-slate-50',
+                                    )}
+                                >
+                                    <span className="block text-xl text-warm-900" style={{ fontFamily: f.css }}>Aa ñ</span>
+                                    <span className="mt-0.5 block text-[11px] font-semibold text-warm-500">{f.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <label className="mt-4 block text-sm font-medium text-warm-900">
+                            <span className="flex items-center justify-between">
+                                Tamaño de letra (A4)
+                                <span className="tabular-nums text-warm-500">{diseno.tamano_letra} pt</span>
+                            </span>
+                            <input
+                                type="range"
+                                min="8"
+                                max="12"
+                                step="1"
+                                value={diseno.tamano_letra}
+                                onChange={(e) => cambiar('tamano_letra', Number(e.target.value))}
+                                className="mt-2 w-full cursor-pointer accent-primary-600"
+                            />
+                            <span className="flex justify-between text-[11px] text-warm-500">
+                                <span>Más pequeña</span>
+                                <span>Más grande</span>
+                            </span>
+                        </label>
+                    </Seccion>
+
+                    <Seccion title="Color principal">
                         <div className="flex flex-wrap items-center gap-2">
                             {COLORES.map(([nombre, valor]) => (
                                 <button
@@ -195,6 +328,11 @@ export default function DisenoDocumentos() {
                                     className="h-6 w-8 cursor-pointer border-0 bg-transparent p-0"
                                 />
                             </label>
+                        </div>
+                        <p className="mt-2 text-xs text-warm-500">El texto sobre el color se pone blanco u oscuro solo, para que siempre se lea.</p>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                            <ColorTexto etiqueta="Color del texto" valor={diseno.color_texto} onCambiar={(v) => cambiar('color_texto', v)} />
+                            <ColorTexto etiqueta="Color de etiquetas" valor={diseno.color_secundario} onCambiar={(v) => cambiar('color_secundario', v)} />
                         </div>
                     </Seccion>
 
@@ -222,12 +360,6 @@ export default function DisenoDocumentos() {
                                 max="15"
                                 value={diseno.filas_minimas}
                                 onChange={(e) => cambiar('filas_minimas', Math.min(15, Math.max(0, Number(e.target.value) || 0)))}
-                            />
-                            <Opciones
-                                etiqueta="Tamaño de letra (A4)"
-                                valor={diseno.tamano_letra}
-                                opciones={[['Pequeña', 9], ['Normal', 10], ['Grande', 11]]}
-                                onCambiar={(v) => cambiar('tamano_letra', v)}
                             />
                             <Opciones
                                 etiqueta="Ancho del ticket"
