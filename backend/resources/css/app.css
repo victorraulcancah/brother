@@ -336,7 +336,8 @@
 :root[data-tema='oscuro'] .bg-white\/60,
 :root[data-tema='oscuro'] .bg-white\/70,
 :root[data-tema='oscuro'] .bg-white\/80,
-:root[data-tema='oscuro'] .bg-white\/90 {
+:root[data-tema='oscuro'] .bg-white\/90,
+:root[data-tema='oscuro'] .bg-white\/95 {
     background-color: color-mix(in oklab, #111a2e 85%, transparent);
 }
 

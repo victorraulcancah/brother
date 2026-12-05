@@ -146,7 +146,7 @@ export default function Asistente({ ruta, onIr, elevado = false }) {
                 aria-expanded={abierto}
                 className={cn(
                     'fixed right-4 z-40 grid size-14 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-[0_12px_30px_-8px_rgb(37_99_235/0.7)] transition hover:scale-105 sm:right-6',
-                    elevado ? 'bottom-20' : 'bottom-5',
+                    elevado ? 'bottom-20' : 'bottom-20 lg:bottom-5',
                 )}
             >
                 {abierto ? <X size={22} /> : <Bot size={24} />}
@@ -162,7 +162,7 @@ export default function Asistente({ ruta, onIr, elevado = false }) {
                     aria-label="Asistente"
                     className={cn(
                         'fixed inset-x-3 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-edge bg-white shadow-[0_24px_60px_-20px_rgb(15_23_42/0.45)] motion-safe:animate-[dropdown-in_0.15s_ease-out] sm:inset-x-auto sm:right-6 sm:w-[25rem]',
-                        elevado ? 'bottom-36' : 'bottom-24',
+                        elevado ? 'bottom-36' : 'bottom-36 lg:bottom-24',
                     )}
                 >
                     <header className="flex items-center gap-3 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-white">

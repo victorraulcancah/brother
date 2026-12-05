@@ -7,6 +7,7 @@ import { useFormatoNavegacion, useLadoNavegacion } from '../lib/formatoNavegacio
 import { VistaEnFondoContexto } from './accesos/contextos';
 import AlertsBell from './AlertsBell';
 import BuscadorVistas from './BuscadorVistas';
+import NavegacionMovil from './NavegacionMovil';
 import Asistente from './asistente/Asistente';
 import BarraNavegacion from './BarraNavegacion';
 import { DegradadosIconos } from './iconos';
@@ -208,7 +209,13 @@ function Estructura({ children }) {
                 />
             )}
 
-            {barra && <BarraNavegacion colocacion="inferior" active={pathname} onSelect={abrir} />}
+            {/* En el celular manda la navegación móvil; la barra inferior queda para pantallas grandes. */}
+            {barra && (
+                <div className="hidden lg:block">
+                    <BarraNavegacion colocacion="inferior" active={pathname} onSelect={abrir} />
+                </div>
+            )}
+            <NavegacionMovil ruta={pathname} onIr={abrir} />
 
             <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200', margen)}>
                 {/* Con la barra arriba: una fila blanca con los módulos y la cuenta, y debajo
@@ -257,7 +264,7 @@ function Estructura({ children }) {
 
                 <main
                     data-vista={claveDeRuta(pathname)}
-                    className={cn('flex-1 px-4 pt-3 sm:px-6', barra ? 'pb-[3.75rem]' : 'pb-3 sm:pb-4')}
+                    className={cn('flex-1 px-4 pt-3 sm:px-6', 'pb-20', barra ? 'lg:pb-[3.75rem]' : 'lg:pb-4')}
                 >
                     {children}
                 </main>
